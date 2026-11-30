@@ -89,11 +89,82 @@ DEFAULT_DATABASE_PATH = HERE.parents[1] / "compounddatabase" / "compound_databas
 RESULTS_DIR = HERE / "results"
 
 # ---------------------------------------------------------------- settings
-REACTIONS = [
+REACTIONS_AS_WRITTEN = [
     "F + A + I + G --> D + H",
     "F + A + I + G --> E + H",
     "F + A + I + G --> J + H",
 ]
+# Mass balance. With the database molecular weights the reactants weigh
+# 493.26 g/mol, and the products as written 282.17 (D + H), 356.21 (E + H)
+# and 280.05 (J + H): 137-213 g/mol vanishes per mol of product (CR02R's
+# 1.2 % mass gap in the flowsheet). With CLOSE_MASS_WITH_H, each reaction
+# makes the whole number of H (at least 1) whose product mass comes closest
+# to the reactants', computed from the database (``mass_closing_h``):
+# D + 5 H, E + 3 H and J + 5 H, leaving +29.1, -16.9 and +27.0 g/mol
+# (+5.9 %, -3.4 %, +5.5 %); whole numbers of H (60.05 g/mol) cannot do better.
+# The rate laws (orders on the reactants) are unchanged. Flowsheets can turn
+# it off with set_mass_closing_h(False) before building.
+CLOSE_MASS_WITH_H = True
+MASS_CLOSING_SPECIES = "H"
+
+
+def _terms(side: str) -> list[tuple[float, str]]:
+    """'2 A + C' -> [(2.0, 'A'), (1.0, 'C')]."""
+    terms = []
+    for term in side.split("+"):
+        parts = term.split()
+        terms.append((float(parts[0]) if len(parts) > 1 else 1.0, parts[-1]))
+    return terms
+
+
+def molecular_weights(database_path=None) -> dict[str, float]:
+    import json
+    path = Path(database_path or os.environ.get("PHARMAPY_DATABASE",
+                                                DEFAULT_DATABASE_PATH))
+    with open(path) as handle:
+        return {name: float(entry["mw"]) for name, entry in json.load(handle).items()
+                if isinstance(entry, dict) and "mw" in entry}
+
+
+def mass_closing_h(reaction: str, mw: Mapping[str, float],
+                   species: str = MASS_CLOSING_SPECIES) -> str:
+    """``reaction`` with the whole number of ``species`` (>= 1) on the
+    product side that brings the product mass closest to the reactants'."""
+    left, right = reaction.split("-->")
+    reactant_mass = sum(n * mw[s] for n, s in _terms(left))
+    others = [(n, s) for n, s in _terms(right) if s != species]
+    other_mass = sum(n * mw[s] for n, s in others)
+    count = max(1, int(round((reactant_mass - other_mass) / mw[species])))
+    products = [f"{s}" if n == 1 else f"{n:g} {s}" for n, s in others]
+    products.append(species if count == 1 else f"{count} {species}")
+    return f"{left.strip()} --> {' + '.join(products)}"
+
+
+def mass_imbalance(reaction: str, mw: Mapping[str, float]) -> float:
+    """Product minus reactant mass [g/mol] of ``reaction``."""
+    left, right = reaction.split("-->")
+    return (sum(n * mw[s] for n, s in _terms(right))
+            - sum(n * mw[s] for n, s in _terms(left)))
+
+
+def set_mass_closing_h(on: bool = True, database_path=None) -> list[str]:
+    """Write the reactions with (True) or without (False) the mass-closing H.
+
+    Sets CLOSE_MASS_WITH_H and REACTIONS, which the builders (R02R's and
+    CR02R's) read at build time.
+    """
+    global CLOSE_MASS_WITH_H, REACTIONS
+    CLOSE_MASS_WITH_H = bool(on)
+    if CLOSE_MASS_WITH_H:
+        mw = molecular_weights(database_path)
+        REACTIONS = [mass_closing_h(r, mw) for r in REACTIONS_AS_WRITTEN]
+    else:
+        REACTIONS = list(REACTIONS_AS_WRITTEN)
+    return REACTIONS
+
+
+REACTIONS = list(REACTIONS_AS_WRITTEN)
+set_mass_closing_h(CLOSE_MASS_WITH_H)
 # Orders for each reaction, keyed by reactant. I is deliberately not given
 # an order: PharmaPy needs one per reactant, so it gets 0 (C_I**0 = 1).
 REACTION_ORDERS = [

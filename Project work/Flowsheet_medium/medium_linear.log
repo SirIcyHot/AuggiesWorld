@@ -1,0 +1,6 @@
+DirectTransfer law: linear
+Solving each unit's ConcurrentVessel in process order:
+  CR01H    114 states     0.6 min  (fresh feeds only)
+  CR02H    114 states     1.2 min  (fed by CR01H)
+  D02H     113 states     0.7 min  (fed by CR02H via F01H)
+  D01H     113 states     0.7 min  (fed by D02H via F02H)

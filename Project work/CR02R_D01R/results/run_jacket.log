@@ -1,0 +1,20 @@
+﻿
+CR02R + D01R as ONE ConcurrentVessel (jacket): 642 + 138 states, wall 128.7 min
+
+  t = 9.9 h (before the step)
+    CR02R  T  60.00 C; crystallized D 18.5%, E 16.1%, J 15.6%
+    link   crystals F 0.0004, D 0.0226, E 0.0358, J 0.0042 g/s
+    D01R   crystallized D 99.59%, E 99.84%, J 0.01%; crystals held D 0.266, E 0.484, J 0.000 kg
+
+  t = 16.0 h (end of run)
+    CR02R  T  58.00 C; crystallized D 6.9%, E 27.5%, J 35.4%
+    link   crystals F 0.0004, D 0.0070, E 0.0666, J 0.0115 g/s
+    D01R   crystallized D 99.50%, E 99.85%, J 0.03%; crystals held D 0.218, E 0.530, J 0.000 kg
+
+  F crystals dissolved in the link (last evaluation): 3.74e-04 g/s
+
+  settling before the step (spread over the last 10 %): CR02R T 6.1e-09, D01R D crystals 4.7e-03, E crystals 3.0e-03
+  saved C:\Users\17asi\Coding\AuggiesWorld\Project work\CR02R_D01R\results\CR02R_D01R_jacket.png
+  saved C:\Users\17asi\Coding\AuggiesWorld\Project work\CR02R_D01R\results\CR02R_D01R_jacket_step.png
+
+

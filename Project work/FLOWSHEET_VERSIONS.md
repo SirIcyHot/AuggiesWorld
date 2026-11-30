@@ -159,6 +159,8 @@ wrong.
 - Imports `Flowsheet.py` for the link classes, then restores CR02R's
   standalone F grid; the product grid is the flowsheet's 50 um one (or the
   standalone 20 um with `--fine`).
+- **Run time:** 128.7 min for 16 h (642 + 138 states, default flowsheet
+  tolerances).
 - **Results:** `CR02R_D01R/results/`. Details in [CONTROL.md](CONTROL.md).
 
 ### `Flowsheet/Flowsheet_dae.py` — main version on the DAE solver

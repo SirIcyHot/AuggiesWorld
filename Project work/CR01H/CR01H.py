@@ -20,8 +20,9 @@ the exception: PharmaPy evaluates the rate law on molar concentrations, so
 rate constants stay in L/mol/s.
 
 The crystallizer is jacketed rather than isothermal. The liquid reaction is
-``2 A + C -> F`` and the custom rate law is
-``k_rate * exp(-[A]) * [C]``. F crystallizes with a temperature- and
+``2 A + C -> F + B`` (R01H's ``2 A + C -> F`` with the B that closes its mass
+balance; ``PRODUCE_B`` / ``set_produce_b`` turn that off) and the custom rate
+law is ``k_rate * exp(-[A]) * [C]``. F crystallizes with a temperature- and
 A-dependent solubility correlation.
 
 Run it with::
@@ -93,18 +94,89 @@ from R01H import (  # noqa: E402
     REACTOR_DIAMETER,
     REACTOR_H_CONV,
     REACTOR_VOLUME,
-    REACTIONS,
+    REACTIONS as R01H_REACTIONS,
     SERIES_COLORS,
     NUM_RESIDENCE_TIMES,
     STEADY_STATE_TOL,
     TEXT_MUTED,
     TEXT_PRIMARY,
-    build_kinetics,
     database_solvent,
     database_species,
     make_feed,
     named_mass_fraction,
 )
+from PharmaPy.Kinetics import RxnKinetics  # noqa: E402
+
+
+# ---------------------------------------------------------------- reaction
+# Mass balance. With the database molecular weights, R01H's 2 A + C --> F
+# takes 2 x 63.01 + 140.19 = 266.21 g/mol to 248.12 g/mol: 18.09 g/mol of
+# mass vanishes with every mol of F, exactly one B (18.015, the solvent).
+# In the flowsheet that was 0.025 g/s out of CR01H's 1.235 g/s (2 %).
+# PRODUCE_B = True writes the reaction as 2 A + C --> F + B, which closes the
+# balance to 0.075 g/mol (0.03 %). The rate law is unchanged. Flowsheets can
+# turn it off with set_produce_b(False) before building.
+PRODUCE_B = True
+REACTIONS = list(R01H_REACTIONS)
+
+
+def set_produce_b(on: bool = True) -> list[str]:
+    """Write the reaction with (True) or without (False) B as a product.
+
+    Sets PRODUCE_B and REACTIONS, which build_kinetics reads at build time.
+    """
+    global PRODUCE_B, REACTIONS
+    PRODUCE_B = bool(on)
+    REACTIONS = ([f"{r} + B" for r in R01H_REACTIONS] if PRODUCE_B
+                 else list(R01H_REACTIONS))
+    return REACTIONS
+
+
+set_produce_b(PRODUCE_B)
+
+
+def rate_model_by_name(partic_species):
+    """R01H's custom rate law, ``exp(-[A]) [C]``, and its derivative, with A
+    and C found by name among the reacting species.
+
+    R01H's own functions read them as columns 0 and 1. PharmaPy orders the
+    reacting species as the database does (A, B, C, F, ...), so once B takes
+    part, column 1 is B rather than C.
+    """
+    a = list(partic_species).index("A")
+    c = list(partic_species).index("C")
+
+    def model(conc, params_f):
+        conc = np.asarray(conc)
+        rate = np.exp(-conc[..., a]) * conc[..., c]
+        return rate[..., np.newaxis]
+
+    def derivative(conc, params_f):
+        conc = np.asarray(conc)
+        factor = np.exp(-conc[..., a])
+        out = np.zeros(conc.shape[:-1] + (1, conc.shape[-1]))
+        out[..., 0, a] = -factor * conc[..., c]
+        out[..., 0, c] = factor
+        return out[0] if conc.ndim == 1 else out
+
+    return model, derivative
+
+
+def build_kinetics(database_path: Path) -> RxnKinetics:
+    """R01H.build_kinetics, for this module's REACTIONS (B produced when
+    PRODUCE_B), with the rate law looked up by name."""
+    kinetics = RxnKinetics(
+        path=str(database_path),
+        rxn_list=REACTIONS,
+        k_params=RATE_CONSTANTS,
+        ea_params=ACTIVATION_ENERGIES,
+        params_f=PARAMS_F_DUMMY,
+        temp_ref=KINETICS_TEMP_REF,
+        delta_hrxn=HEAT_OF_REACTION,
+    )
+    kinetics.kinetic_model, kinetics.df_dstates = rate_model_by_name(
+        kinetics.partic_species)
+    return kinetics
 
 
 # Crystallization-only settings.

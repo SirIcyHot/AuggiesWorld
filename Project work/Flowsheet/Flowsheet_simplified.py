@@ -161,6 +161,16 @@ from continuous_filter import (  # noqa: E402
 
 DB_PATH = F01H.DB_PATH
 
+# Mass-closing reactions. With the database molecular weights the reactions as
+# R01H and R02R write them destroy mass (CR01H 2 %, CR02R 1.2 % of what
+# enters). CR01H (and CR02H, which takes CR01H's) runs 2 A + C --> F + B, and
+# R02R (and CR02R, which takes R02R's) makes the whole number of H that comes
+# closest to closing each reaction (D + 5 H, E + 3 H, J + 5 H). Both are the
+# unit scripts' defaults; set here so this flowsheet runs them on purpose.
+# Pass False to run the reactions as written.
+CR01H.set_produce_b(True)
+R02R.set_mass_closing_h(True)
+
 # ---------------------------------------------------------------- settings
 # 16 h: CR02R and D01R are the slow units (tau ~1.1 h and ~0.7 h, D01R needing
 # 12 of them), and D01R only starts settling once CR02R has.

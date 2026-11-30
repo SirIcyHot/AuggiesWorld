@@ -134,6 +134,16 @@ from continuous_filter import (  # noqa: E402
 
 DB_PATH = F01H.DB_PATH
 
+# Mass-closing reactions. With the database molecular weights the reactions as
+# R01H and R02R write them destroy mass (CR01H 2 %, CR02R 1.2 % of what
+# enters). CR01H (and CR02H, which takes CR01H's) runs 2 A + C --> F + B, and
+# R02R (and CR02R, which takes R02R's) makes the whole number of H that comes
+# closest to closing each reaction (D + 5 H, E + 3 H, J + 5 H). Both are the
+# unit scripts' defaults; set here so this flowsheet runs them on purpose.
+# Pass False to run the reactions as written.
+CR01H.set_produce_b(True)
+R02R.set_mass_closing_h(True)
+
 # ---------------------------------------------------------------- settings
 # 16 h: CR02R and D01R are the slow units (tau ~1.1 h and ~0.7 h, D01R needing
 # 12 of them), and D01R only starts settling once CR02R has.
@@ -172,10 +182,13 @@ CR02R.PRODUCT_SIZE_GRID = R_CRYSTAL_SIZE_GRID
 
 # CR02H's mother liquor at steady state [kg/s liquid], which fixes the S0 of
 # D02H and D01H (D01H.solubility_s0 reads the cake liquid's [F]) and their
-# temperature.
-CAKE_LIQUID_DESIGN = {"A": 1.4445e-4, "B": 8.2248e-4, "C": 8.76e-8,
-                      "F": 2.846e-6}
-CAKE_TEMPERATURE_DESIGN = 281.01  # K
+# temperature. A design copy because the live CR02H link is empty when the
+# vessels are built, and S0 is fixed then. Taken from the run with CR01H's
+# 2 A + C --> F + B (was A 1.4445e-4, B 8.2248e-4, C 8.76e-8, F 2.846e-6 at
+# 281.01 K without the B); CR02H does not depend on it, so one pass settles it.
+CAKE_LIQUID_DESIGN = {"A": 1.4428e-4, "B": 8.4642e-4, "C": 8.417e-8,
+                      "F": 3.030e-6}
+CAKE_TEMPERATURE_DESIGN = 281.12  # K
 CAKE_DESIGN_TOL = 0.05  # relative; the report warns beyond this
 
 # Categorical slots, fixed per species across every panel.

@@ -1,0 +1,85 @@
+DirectTransfer law: exponential
+Solving each unit's ConcurrentVessel in process order:
+  CR01H    114 states     0.6 min  (fresh feeds only)
+  CR02H    114 states     1.2 min  (fed by CR01H)
+  D02H     113 states     0.7 min  (fed by CR02H via F01H)
+  D01H     113 states     0.7 min  (fed by D02H via F02H)
+  CR02R    240 states     8.9 min  (fed by D01H)
+  D01R     108 states     1.1 min  (fed by CR02R)
+  D02R      96 states     1.6 min  (fed by D01R via F01R)
+  D03R     108 states     0.3 min  (fed by D02R via F02R)
+
+Medium-resolution solve: 8 ConcurrentVessels, one per unit, 1006 states in all, 481 saved points, t = 16.0 h, 15.1 min wall, linear solver krylov
+
+Streams at the final time [g/s]:
+  stream           T [K]     total  crystals  main components
+  Feed A          293.15    1.0280    0.0000  B 0.809, A 0.219
+  Feed C          293.15    0.2070    0.0000  C 0.1944, B 0.01263
+  CR01H out       286.40    1.2583    0.2892  B 0.8464, F 0.0751, A 0.04581, C 0.00175 | solid F 0.2892
+  A push          293.15    0.1000    0.0000  A 0.1
+  CR02H out       281.12    1.3580    0.3642  B 0.8464, A 0.1443, F 0.00303, C 8.417e-05 | solid F 0.3642
+  F01H cake       281.12    0.4242    0.3606  B 0.05419, A 0.009237, F 0.000194, C 5.389e-06 | solid F 0.3606
+  Filtrate 1      281.12    0.9338    0.0036  B 0.7922, A 0.135, F 0.002836, C 7.878e-05 | solid F 0.003642
+  W02H wash H     298.15    0.5000    0.0000  H 0.5
+  W02H cake       281.12    0.4196    0.3566  H 0.05579, B 0.006048, A 0.001031, F 6.487e-05 | solid F 0.3566
+  W02H filtrate   281.12    0.5046    0.0036  H 0.4442, B 0.04815, A 0.008208, F 0.0005164 | solid F 0.003602
+  Feed H          298.15    0.5000    0.0000  H 0.5
+  D01H out        281.12    0.9196    0.3562  H 0.5558, B 0.006049, A 0.001031, F 0.0005138 | solid F 0.3562
+  CR02R makeup    303.15   18.1323    0.0000  G 7.966, H 5.274, A 3.579, I 1.314
+  CR02R out       332.95   19.0576    0.0683  G 7.819, H 6.169, A 3.49, I 1.199 | solid F 0.0009478, D 0.02172, E 0.04051, J 0.005135
+  Feed B          298.15   20.0000    0.0000  B 20
+  D01R out        293.15   39.0524    0.3415  B 20.01, G 7.819, H 6.168, A 3.49 | solid D 0.1188, E 0.2227
+  F01R cake       293.15    0.4830    0.3381  B 0.07488, G 0.02927, H 0.02309, A 0.01306 | solid D 0.1176, E 0.2205
+  Filtrate 2      293.15   38.5694    0.0034  B 19.93, G 7.79, H 6.145, A 3.477 | solid D 0.001188, E 0.002227
+  W02R wash B     298.15    0.5000    0.0000  B 0.5
+  W02R cake       293.15    0.4782    0.3348  B 0.1279, G 0.006512, H 0.005137, A 0.002906 | solid D 0.1164, E 0.2183
+  W02R filtrate   293.15    0.5048    0.0034  B 0.447, G 0.02276, H 0.01795, A 0.01016 | solid D 0.001176, E 0.002205
+  Feed L          298.15    8.0000    0.0000  L 8
+  D03R product    293.15    8.4784    0.0000  L 8, E 0.2185, B 0.128, D 0.1166
+
+Mass closure [g/s], (in - out) at the final time:
+  CR01H   in    1.2350  out    1.2583  gap  -0.02327 ( -1.88%)
+  CR02H   in    1.3583  out    1.3580  gap   0.00026 (  0.02%)
+  F01H    in    1.3580  out    1.3580  gap   0.00000 (  0.00%)
+  W02H    in    0.9242  out    0.9242  gap  -0.00001 ( -0.00%)
+  D01H    in    0.9196  out    0.9196  gap  -0.00003 ( -0.00%)
+  CR02R   in   19.0519  out   19.0576  gap  -0.00573 ( -0.03%)
+  D01R    in   39.0576  out   39.0524  gap   0.00519 (  0.01%)
+  F01R    in   39.0524  out   39.0524  gap   0.00000 (  0.00%)
+  W02R    in    0.9830  out    0.9830  gap  -0.00003 ( -0.00%)
+  D03R    in    8.4782  out    8.4784  gap  -0.00013 ( -0.00%)
+  Plant   in   48.9673  out   48.9910  gap  -0.02375 ( -0.05%)
+  F01H link vs ContinuousFilter: 5.11e-16 relative
+
+Wash blocks (cake in -> cake out):
+  W02H: D02H dissolves 0.09% of the 0.3606 g/s of crystals; non-H liquor in the cake 0.0636 -> 0.0071 g/s (88.8% washed out)
+  W02R: D02R dissolves -0.02% of the 0.3381 g/s of crystals; non-B liquor in the cake 0.0700 -> 0.0156 g/s (77.7% washed out)
+
+Key results:
+  D01H dissolves 0.12% of the F crystals fed (0.3566 g/s); CR02R dissolves 99.73% of the 0.3562 g/s left.
+  F reaching CR02R 0.3567 g/s, against 1.8677 g/s in R02R's standalone feed; 99.7% converted.
+  CR02R crystallizes D 18.0%, E 18.0%, J 18.7% of the products it makes.
+  D01R dissolves 100.00% of CR02R's 0.0051 g/s of J crystals.
+  Dissolved inside links: F crystals CR02R -> D01R 9.48e-04 g/s, J crystals in the F01R cake -> D02R 0.00e+00 g/s.
+  D03R D: crystals fed 0.1164 g/s, leaving 0.0000 g/s, 100.0% of the D in the product is dissolved.
+  D03R E: crystals fed 0.2183 g/s, leaving 0.0000 g/s, 100.0% of the E in the product is dissolved.
+
+Change over the last 10 % of the run (settled below ~1 %):
+  CR01H       0.00%
+  CR02H       0.03%
+  D02H        0.01%
+  D01H        0.00%
+  CR02R       0.52%
+  D01R        0.16%
+  D02R        0.18%
+  D03R        0.26%
+
+DirectTransfer feed solids at the final time (saturation-limited):
+  D01R J: liquid at 3.5% of saturation; 0.0532 g held, changing -5.01e-08 g/s over the last 10 %
+  D03R D: liquid at 11.2% of saturation; 1.3106 g held, changing -4.67e-07 g/s over the last 10 %
+  D03R E: liquid at 13.8% of saturation; 2.5313 g held, changing -8.09e-07 g/s over the last 10 %
+  (a feed solid never leaves: a held mass that keeps growing means that liquid has saturated)
+  F crystals dissolved inside the CR02R -> D01R link: 9.48e-04 g/s
+
+Streams saved to C:\Users\17asi\Coding\AuggiesWorld\Project work\Flowsheet_medium\results_medium\flowsheet_medium_streams.json
+Figures saved to C:\Users\17asi\Coding\AuggiesWorld\Project work\Flowsheet_medium\results_medium
