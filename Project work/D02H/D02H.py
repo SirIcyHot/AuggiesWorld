@@ -1,31 +1,29 @@
-"""D02H: H wash of the F01H filter cake (the dissolver half of block W02H).
+"""D02H: H wash of a cake of F crystals (the dissolver half of block W02H).
 
-The flowsheet is::
+The unit::
 
-                                         +----------- W02H -----------+
-    CR01H --> CR02H --> F01H --cake----> | D02H --> F02H -------cake--+--> D01H
-                          |              |  ^         |               |
-                          |              +--|---------|---------------+
-                          +--> filtrate    FEED_H     +--> wash filtrate
+    cake (F crystals + B-based mother liquor) --+
+                                                +--> D02H --> wash slurry
+    FEED_H (pure H) ----------------------------+
 
-W02H is a reslurry wash: D02H re-suspends F01H's cake in fresh H and F02H
-filters it again, so the cake reaching D01H carries H instead of most of the
-B-based mother liquor. The two are separate unit ops, shown as one block in
-the flowsheet.
+W02H is a reslurry wash in two unit ops: D02H re-suspends a filter cake in
+fresh H and F02H filters it again, so the washed cake carries H instead of
+most of the B-based mother liquor.
 
 D02H is identical to D01H: the same ``ContinuousCrystallizer`` charged with H,
 the same F solubility, kinetics, size grid and tank settings, all read from
 ``D01H`` so the two cannot drift apart (``build_dissolver`` is D01H's own).
-Standalone it is fed F01H's cake (``f01h_cake`` solves R01H -> F01H, as D01H
-used to before the wash went in) and pure H, and so dissolves the same few
-per mille of the crystals D01H does.
+It dissolves a few per mille of the crystals, as D01H does.
+
+Standalone it is fed ``DESIGN_FEED``: a fixed cake (temperature, liquid mass
+flow of each species, and the F crystals as a mass flow with its real size
+distribution (``design_feed_csd.json``)). ``run_unit(cake, cake_flow)`` runs it on any other cake.
 
 Solubility of F (mol/L), with H as antisolvent (see ``D01H``)::
 
     c_sat = S0 * exp(-K_H * [H])
 
-S0 is the cake liquid's F concentration, F01H's mother liquor being
-saturated.
+S0 is the cake liquid's F concentration, the mother liquor being saturated.
 
 The residence time comes from the solvent charge::
 
@@ -50,7 +48,6 @@ Figures are written to ``results/`` next to this file:
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -67,18 +64,17 @@ from PharmaPy.Streams_Refactored import LiquidStream
 # Built from this file's location, so they work whichever folder Python is
 # started from. Update them here if any of these files move.
 HERE = Path(__file__).resolve().parent          # Project work/D02H
-F01H_DIR = HERE.parent / "F01H"
 D01H_DIR = HERE.parent / "D01H"
 RESULTS_DIR = HERE / "results"
 
-sys.path[:0] = [str(F01H_DIR), str(D01H_DIR)]
+sys.path[:0] = [str(D01H_DIR)]
 
-import F01H  # noqa: E402  (puts R01H and CustomUnitOps on the path)
+import D01H  # noqa: E402  (puts R01H and CustomUnitOps on the path)
 import R01H  # noqa: E402
-import D01H  # noqa: E402
 from continuous_filter import SlurryFlow, stream_from_flow  # noqa: E402
+import design_feed  # noqa: E402
 
-DB_PATH = F01H.DEFAULT_DATABASE_PATH
+DB_PATH = D01H.DB_PATH
 
 # ---------------------------------------------------------------- settings
 # Identical to D01H: every setting is D01H's, so change them there.
@@ -107,6 +103,21 @@ CRYSTAL_KV = D01H.CRYSTAL_KV
 NUM_RESIDENCE_TIMES = D01H.NUM_RESIDENCE_TIMES
 STEADY_STATE_TOL = D01H.STEADY_STATE_TOL
 
+# The cake washed standalone [kg/s]; crystals as (mass flow [kg/s], mean
+# [um], std [um]) summarising its size
+# distribution; the shape itself is in design_feed_csd.json.
+DESIGN_FEED = {  # F01H cake, full/Coupled flowsheet, 16 h, no recycle (2026-12-02); crystal mean/std summarise its size distribution, stored in design_feed_csd.json
+    "temp": 281.12,  # K
+    "liquid": {"B": 5.4206e-05, "A": 9.2397e-06, "F": 1.9405e-07,
+               "C": 5.3903e-09},
+    "crystals": {"F": (0.00036065, 2485, 1239)},
+}
+# The real size distribution of each species' crystals (the shape; the
+# mass flows above set the amount).
+DESIGN_FEED["csd"] = design_feed.load_csd(HERE / "design_feed_csd.json")
+
+DESIGN_FEED_SOLVENT = "B"  # the cake liquor's solvent
+
 # Categorical slots 1-2 (blue, orange): fed vs leaving / liquid vs c_sat.
 SERIES_COLORS = ("#2a78d6", "#eb6834")
 TEXT_PRIMARY = "#0b0b0b"
@@ -119,31 +130,12 @@ def species_names() -> tuple[str, ...]:
     return R01H.database_species(DB_PATH)
 
 
-def regrid(flow: SlurryFlow, grid=CRYSTAL_SIZE_GRID) -> SlurryFlow:
-    """``flow`` with its crystals re-binned onto ``grid``.
-
-    The mass density (number * x**3) is interpolated linearly, since the
-    number density of a mass-shaped distribution goes as 1/x**3 and would
-    invent mass between coarse nodes. It is then scaled so the crystal mass
-    flow is unchanged. The liquid is untouched.
-    """
-    grid = np.asarray(grid, dtype=float)
-    mass_shape = np.interp(grid, flow.x_grid,
-                           flow.crystal_flow * flow.x_grid**3, right=0.0)
-    number = mass_shape / grid**3
-    new = dataclasses.replace(flow, x_grid=grid, crystal_flow=number,
-                              dx=None)
-    new.crystal_flow = number * flow.solid_mass_flow / new.solid_mass_flow
-    return new
-
-
-def f01h_cake():
-    """Solve R01H -> F01H and re-bin the cake onto CRYSTAL_SIZE_GRID.
-
-    Returns (cake MixedStream, cake SlurryFlow), both on D02H's grid.
-    """
-    *_, filt = F01H.run_flowsheet(DB_PATH)
-    cake_flow = regrid(filt.cake_flow)
+def design_cake():
+    """``DESIGN_FEED`` on D02H's grid. Returns (cake MixedStream, cake
+    SlurryFlow)."""
+    cake_flow = design_feed.slurry_flow(
+        DESIGN_FEED, DB_PATH, species_names(), DESIGN_FEED_SOLVENT,
+        CRYSTAL_SIZE_GRID, CRYSTAL_KV, [CRYSTAL_SPECIES])
     return stream_from_flow(cake_flow, include_solid=True), cake_flow
 
 
@@ -184,9 +176,14 @@ def build_dissolver(cake: MixedStream, s0: float | None = None
     return D01H.build_dissolver(cake, s0)
 
 
-def run_flowsheet(runtime: float | None = None):
-    """R01H -> F01H -> D02H. Returns (cake, cake flow, dissolver)."""
-    cake, cake_flow = f01h_cake()
+def run_unit(cake: MixedStream | None = None,
+             cake_flow: SlurryFlow | None = None,
+             runtime: float | None = None):
+    """Solve D02H on ``cake`` (default: ``DESIGN_FEED``). ``cake_flow`` is
+    the same cake as a SlurryFlow, for the report. Returns (cake, cake
+    flow, dissolver)."""
+    if cake is None:
+        cake, cake_flow = design_cake()
     tank = build_dissolver(cake)
 
     if runtime is None:
@@ -372,7 +369,7 @@ def plot_profiles(cake, profiles):
         axis.set_xlabel("Time [min]")
         _style(axis)
 
-    fig.suptitle(f"D02H - H wash of the F01H cake (W02H)  (residence time "
+    fig.suptitle(f"D02H - H wash of an F cake (W02H)  (residence time "
                  f"{tau:.1f} min, run {t[-1] / tau:.0f} residence times)")
     fig.tight_layout()
     return fig
@@ -387,7 +384,7 @@ def plot_csd(tank, cake_flow):
     distrib = np.asarray(tank.result.distrib_solid0)[-1]
     fig, ax = plt.subplots(figsize=(9, 5))
     for number, label, color, style in (
-            (cake_flow.crystal_flow, "fed (F01H cake)", SERIES_COLORS[0],
+            (cake_flow.crystal_flow, "fed (cake)", SERIES_COLORS[0],
              "-"),
             (distrib, "leaving D02H", SERIES_COLORS[1], "--")):
         mass = np.asarray(number) * x**3 * dx
@@ -424,7 +421,7 @@ def settings_rows(cake, cake_flow, profiles, balance):
          f"{dissolver_temperature(cake):.2f} K (isothermal, cake T)"),
         ("Tank", "Residence time",
          f"{tau:.1f} s ({tau / 60:.2f} min) = charge / feed"),
-        ("Feeds", "F01H cake",
+        ("Feeds", "Cake",
          f"{cake_flow.solid_mass_flow * 1e3:.4g} g/s crystals + "
          f"{cake_flow.liquid_mass_flow * 1e3:.4g} g/s liquid at "
          f"{cake_flow.temp:.4g} K"),
@@ -548,7 +545,7 @@ if __name__ == "__main__":
         import matplotlib
         matplotlib.use("Agg")
 
-    d02h_cake, d02h_cake_flow, d02h = run_flowsheet()
+    d02h_cake, d02h_cake_flow, d02h = run_unit()
     d02h_balance = final_balance(d02h)
     print_report(d02h_cake, d02h_cake_flow, d02h, d02h_balance)
     save_figures(d02h_cake, d02h_cake_flow, d02h, balance=d02h_balance)

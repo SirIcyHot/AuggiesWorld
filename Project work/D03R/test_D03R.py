@@ -1,6 +1,6 @@
-"""Tests for D03R, the L dissolver on the F02R cake.
+"""Tests for D03R, the L dissolver on a washed D/E cake.
 
-Each fixture solves the R02R -> F02R -> D03R chain once.
+Each fixture solves D03R once on its design feed.
 
 Units: mass flow [kg/s], concentration and solubility [kg/kg L], time [s].
 """
@@ -11,7 +11,6 @@ import warnings
 import numpy as np
 import pytest
 
-# D03R puts F02R, D02R, F01R, R02R and CustomUnitOps on the path, so it is imported first.
 import D03R
 
 
@@ -22,7 +21,7 @@ def solve(**settings):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            cake, cake_flow, tank = D03R.run_flowsheet()
+            cake, cake_flow, tank = D03R.run_unit()
             return (cake, cake_flow, tank, D03R.history(tank, cake_flow),
                     D03R.final_balance(tank))
     finally:
@@ -46,7 +45,7 @@ def test_l_is_in_the_database():
 
 def test_split_cake_keeps_each_species_crystals(default_run):
     _, cake_flow, *_ = default_run
-    densities = D03R.F01R.solid_densities(D03R.DB_PATH)
+    densities = D03R.design_feed.solid_densities(D03R.DB_PATH, D03R.CRYSTAL_SPECIES)
     numbers = D03R.split_cake(cake_flow)
     fed = D03R.crystals_fed(cake_flow)
 

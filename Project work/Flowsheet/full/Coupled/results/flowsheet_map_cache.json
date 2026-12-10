@@ -1,0 +1,636 @@
+{
+ "streams": {
+  "Feed A": {
+   "temp": 293.15,
+   "liquid": {
+    "A": 0.000218964,
+    "B": 0.0008090360000000001
+   },
+   "solid": {}
+  },
+  "Feed C": {
+   "temp": 293.15,
+   "liquid": {
+    "B": 1.2627000000000011e-05,
+    "C": 0.000194373
+   },
+   "solid": {}
+  },
+  "CR01H out": {
+   "temp": 286.3981073822617,
+   "liquid": {
+    "A": 4.581072380423961e-05,
+    "B": 0.0008464158667724557,
+    "C": 1.7499418355534755e-06,
+    "F": 7.510408848540527e-05
+   },
+   "solid": {
+    "F": 0.00028919326566676006
+   },
+   "holdup_L": 1.0009032716563424
+  },
+  "A push": {
+   "temp": 293.15,
+   "liquid": {
+    "A": 0.0001
+   },
+   "solid": {}
+  },
+  "CR02H out": {
+   "temp": 281.1176752724155,
+   "liquid": {
+    "A": 0.00014431329243167013,
+    "B": 0.0008466296309863619,
+    "C": 8.419087168290431e-08,
+    "F": 3.0308313793451455e-06
+   },
+   "solid": {
+    "F": 0.00036429575396619703
+   },
+   "holdup_L": 0.9900456087101684
+  },
+  "F01H cake": {
+   "temp": 281.1176752724155,
+   "liquid": {
+    "A": 9.239665975520783e-06,
+    "B": 5.420550569862619e-05,
+    "C": 5.390324892672567e-09,
+    "F": 1.9404913505480042e-07
+   },
+   "solid": {
+    "F": 0.0003606527964265351
+   }
+  },
+  "Filtrate 1": {
+   "temp": 281.1176752724155,
+   "liquid": {
+    "A": 0.00013507362645614934,
+    "B": 0.0007924241252877357,
+    "C": 7.880054679023174e-08,
+    "F": 2.836782244290345e-06
+   },
+   "solid": {
+    "F": 3.642957539661917e-06
+   }
+  },
+  "W02H wash H": {
+   "temp": 298.15,
+   "liquid": {
+    "H": 0.0005
+   },
+   "solid": {}
+  },
+  "W02H cake": {
+   "temp": 281.12,
+   "liquid": {
+    "A": 1.0310615968901679e-06,
+    "B": 6.048835035155494e-06,
+    "C": 6.015105964189153e-10,
+    "F": 6.487496672389053e-08,
+    "H": 5.579537420759866e-05
+   },
+   "solid": {
+    "F": 0.0003566642347961329
+   }
+  },
+  "W02H filtrate": {
+   "temp": 281.12,
+   "liquid": {
+    "A": 8.20860695674051e-06,
+    "B": 4.815668578823256e-05,
+    "C": 4.7888158003458325e-09,
+    "F": 5.164900960080701e-07,
+    "H": 0.0004442045928738265
+   },
+   "solid": {
+    "F": 3.602669038344755e-06
+   },
+   "holdup_L": 0.9489009810924786
+  },
+  "Feed H": {
+   "temp": 298.15,
+   "liquid": {
+    "H": 0.0005
+   },
+   "solid": {}
+  },
+  "D01H out": {
+   "temp": 281.12,
+   "liquid": {
+    "A": 1.0310616585720886e-06,
+    "B": 6.048835397019192e-06,
+    "C": 6.015106324035048e-10,
+    "F": 5.137925763720043e-07,
+    "H": 0.0005557953746227468
+   },
+   "solid": {
+    "F": 0.0003562168634669627
+   },
+   "holdup_L": 0.9488774980068967
+  },
+  "CR02R makeup": {
+   "temp": 303.15,
+   "liquid": {
+    "A": 0.000683626839770243,
+    "G": 0.0015214346716046004,
+    "H": 0.0010072400538217636,
+    "I": 0.00025096413115128873
+   },
+   "solid": {}
+  },
+  "CR02R out": {
+   "temp": 335.55904732563766,
+   "liquid": {
+    "A": 0.000594190951455136,
+    "B": 6.0488088562013604e-06,
+    "C": 6.015078698077924e-10,
+    "D": 0.00012369496378688698,
+    "E": 0.00013719575078833838,
+    "F": 9.272229939645646e-08,
+    "G": 0.0013748569756011448,
+    "H": 0.001923974553842628,
+    "I": 0.00013604410010538114,
+    "J": 2.6190955262060865e-05
+   },
+   "solid": {
+    "F": 1.1507793219411867e-06,
+    "D": 3.1203897208497234e-05,
+    "E": 3.499251532377243e-05,
+    "J": 6.867440185063653e-06
+   },
+   "holdup_L": 14.559118904376383
+  },
+  "Feed B": {
+   "temp": 298.15,
+   "liquid": {
+    "B": 0.00382
+   },
+   "solid": {}
+  },
+  "D01R out": {
+   "temp": 333.8507379364251,
+   "liquid": {
+    "A": 0.0005941892382019526,
+    "B": 0.0035934826758280136,
+    "C": 6.01505322878709e-10,
+    "D": 2.267669781423723e-07,
+    "E": 1.602353457700508e-07,
+    "F": 1.2435016088103437e-06,
+    "G": 5.693014275000866e-05,
+    "H": 0.003473332383990699,
+    "I": 0.00013604377561852256,
+    "J": 3.3182039965093885e-05
+   },
+   "solid": {
+    "D": 0.00015398751076623125,
+    "E": 0.00017129270402395017,
+    "J": 8.903277509168474e-09
+   },
+   "holdup_L": 15.327078833342874
+  },
+  "F01R cake": {
+   "temp": 333.8507379364251,
+   "liquid": {
+    "A": 1.0395425151881981e-05,
+    "B": 6.286849001876106e-05,
+    "D": 3.967320504374867e-09,
+    "E": 2.8033401424082174e-09,
+    "F": 2.175523733777088e-08,
+    "G": 9.96000936729397e-07,
+    "H": 6.0766443590671655e-05,
+    "I": 2.3801051851785803e-06,
+    "J": 5.805245040918288e-07
+   },
+   "solid": {
+    "D": 0.00015244763565856894,
+    "E": 0.00016957977698371066,
+    "J": 8.81424473407679e-09
+   }
+  },
+  "Filtrate 2": {
+   "temp": 333.8507379364251,
+   "liquid": {
+    "A": 0.0005837938130500706,
+    "B": 0.0035306141858092526,
+    "C": 5.9098190178585e-10,
+    "D": 2.2279965763799743e-07,
+    "E": 1.5743200562764257e-07,
+    "F": 1.2217463714725729e-06,
+    "G": 5.593414181327926e-05,
+    "H": 0.003412565940400027,
+    "I": 0.00013366367043334397,
+    "J": 3.2601515461002056e-05
+   },
+   "solid": {
+    "D": 1.539875107662306e-06,
+    "E": 1.7129270402395087e-06
+   }
+  },
+  "W02R wash B": {
+   "temp": 298.15,
+   "liquid": {
+    "B": 0.0005
+   },
+   "solid": {}
+  },
+  "W02R cake": {
+   "temp": 333.15,
+   "liquid": {
+    "A": 2.226339530024106e-06,
+    "B": 0.00012054214398591489,
+    "D": 8.496607193285824e-10,
+    "E": 6.003769808855989e-10,
+    "F": 4.659228207588156e-09,
+    "G": 2.1330898504327393e-07,
+    "H": 1.3012451769292059e-05,
+    "I": 5.097362173036059e-07,
+    "J": 1.2622321594193197e-07
+   },
+   "solid": {
+    "D": 0.00015092868316750568,
+    "E": 0.00016788938568657318
+   }
+  },
+  "W02R filtrate": {
+   "temp": 333.15,
+   "liquid": {
+    "A": 8.169368540908622e-06,
+    "B": 0.000442319415188908,
+    "D": 3.1177596486612964e-09,
+    "E": 2.203033613781005e-09,
+    "F": 1.7096652074255996e-08,
+    "G": 7.827196563710126e-07,
+    "H": 4.774811419846383e-05,
+    "I": 1.8704348378330018e-06,
+    "J": 4.631656382785287e-07
+   },
+   "solid": {
+    "D": 1.5245321532071144e-06,
+    "E": 1.6958523806724635e-06
+   },
+   "holdup_L": 1.004245682838656
+  },
+  "Feed L": {
+   "temp": 298.15,
+   "liquid": {
+    "L": 0.001528
+   },
+   "solid": {}
+  },
+  "D03R product": {
+   "temp": 333.15,
+   "liquid": {
+    "A": 2.2271256488513953e-06,
+    "B": 0.00012056088394042591,
+    "D": 0.00015165179276071966,
+    "E": 0.0001685685488979631,
+    "F": 4.660937343401992e-09,
+    "G": 2.1338521231739783e-07,
+    "H": 1.3017085873078692e-05,
+    "I": 5.099192709868808e-07,
+    "J": 1.2630622936663324e-07,
+    "L": 0.0015279393241278852
+   },
+   "solid": {
+    "D": 9.38366446932048e-07,
+    "E": 1.1233511537026582e-06
+   },
+   "holdup_L": 5.3857474852743845
+  }
+ },
+ "units": {
+  "CR01H": {
+   "class": {
+    "name": "ContinuousReactiveCrystallizer",
+    "module": "PharmaPy.Reactive_Crystallizers",
+    "subclass": null,
+    "mixins": []
+   },
+   "solids": [
+    "F"
+   ],
+   "reactions": [],
+   "settling": 7.395935946123694e-16,
+   "k_d": []
+  },
+  "CR02H": {
+   "class": {
+    "name": "ContinuousReactiveCrystallizer",
+    "module": "PharmaPy.Reactive_Crystallizers",
+    "subclass": null,
+    "mixins": [
+     "SlurryFeedMassFlow"
+    ]
+   },
+   "solids": [
+    "F"
+   ],
+   "reactions": [],
+   "settling": 7.347538578326864e-07,
+   "k_d": []
+  },
+  "D02H": {
+   "class": {
+    "name": "ContinuousCrystallizer",
+    "module": "PharmaPy.Crystallizers_Refactored",
+    "subclass": null,
+    "mixins": [
+     "SlurryFeedMassFlow"
+    ]
+   },
+   "solids": [
+    "F"
+   ],
+   "reactions": [],
+   "settling": 1.560755164830713e-07,
+   "k_d": []
+  },
+  "D01H": {
+   "class": {
+    "name": "ContinuousCrystallizer",
+    "module": "PharmaPy.Crystallizers_Refactored",
+    "subclass": null,
+    "mixins": [
+     "SlurryFeedMassFlow"
+    ]
+   },
+   "solids": [
+    "F"
+   ],
+   "reactions": [],
+   "settling": 3.6844068443368554e-08,
+   "k_d": []
+  },
+  "CR02R": {
+   "class": {
+    "name": "ContinuousReactiveCrystallizer",
+    "module": "PharmaPy.Reactive_Crystallizers",
+    "subclass": null,
+    "mixins": [
+     "SlurryFeedMassFlow"
+    ]
+   },
+   "solids": [
+    "F",
+    "D",
+    "E",
+    "J"
+   ],
+   "reactions": [],
+   "settling": 0.000975611539462715,
+   "k_d": [
+    50.0
+   ]
+  },
+  "D01R": {
+   "class": {
+    "name": "ContinuousReactiveCrystallizer",
+    "module": "PharmaPy.Reactive_Crystallizers",
+    "subclass": null,
+    "mixins": [
+     "SlurryFeedMassFlow"
+    ]
+   },
+   "solids": [
+    "D",
+    "E",
+    "J"
+   ],
+   "reactions": [],
+   "settling": 0.0003393521359414294,
+   "k_d": [
+    50.0
+   ]
+  },
+  "D02R": {
+   "class": {
+    "name": "ContinuousCrystallizer",
+    "module": "PharmaPy.Crystallizers_Refactored",
+    "subclass": null,
+    "mixins": [
+     "SlurryFeedMassFlow"
+    ]
+   },
+   "solids": [
+    "D",
+    "E"
+   ],
+   "reactions": [],
+   "settling": 0.0008803435755194264,
+   "k_d": []
+  },
+  "D03R": {
+   "class": {
+    "name": "ContinuousCrystallizer",
+    "module": "PharmaPy.Crystallizers_Refactored",
+    "subclass": null,
+    "mixins": [
+     "SlurryFeedMassFlow"
+    ]
+   },
+   "solids": [
+    "D",
+    "E"
+   ],
+   "reactions": [],
+   "settling": 0.0012397980499051276,
+   "k_d": [
+    10.0
+   ]
+  }
+ },
+ "links": [
+  {
+   "name": null,
+   "source": "CR01H",
+   "sink": "CR02H",
+   "coupling": "CoupledInlet",
+   "coupling_bases": []
+  },
+  {
+   "name": "F01H",
+   "source": "CR02H",
+   "sink": "D02H",
+   "coupling": "SlurryInlet",
+   "coupling_bases": [
+    "AlgebraicInlet",
+    "CoupledInlet"
+   ],
+   "separator": {
+    "class": "ContinuousFilter",
+    "module": "continuous_filter",
+    "solids_loss": 0.01,
+    "cake_moisture": 0.15
+   }
+  },
+  {
+   "name": "F02H",
+   "source": "D02H",
+   "sink": "D01H",
+   "coupling": "SlurryInlet",
+   "coupling_bases": [
+    "AlgebraicInlet",
+    "CoupledInlet"
+   ],
+   "separator": {
+    "class": "ContinuousFilter",
+    "module": "continuous_filter",
+    "solids_loss": 0.01,
+    "cake_moisture": 0.15
+   }
+  },
+  {
+   "name": "D01H->CR02R",
+   "source": "D01H",
+   "sink": "CR02R",
+   "coupling": "SlurryInlet",
+   "coupling_bases": [
+    "AlgebraicInlet",
+    "CoupledInlet"
+   ]
+  },
+  {
+   "name": "CR02R->D01R",
+   "source": "CR02R",
+   "sink": "D01R",
+   "coupling": "SlurryInlet",
+   "coupling_bases": [
+    "AlgebraicInlet",
+    "CoupledInlet"
+   ]
+  },
+  {
+   "name": "F01R",
+   "source": "D01R",
+   "sink": "D02R",
+   "coupling": "SlurryInlet",
+   "coupling_bases": [
+    "AlgebraicInlet",
+    "CoupledInlet"
+   ],
+   "separator": {
+    "class": "ContinuousFilter",
+    "module": "continuous_filter",
+    "solids_loss": 0.01,
+    "cake_moisture": 0.3
+   }
+  },
+  {
+   "name": "F02R",
+   "source": "D02R",
+   "sink": "D03R",
+   "coupling": "SlurryInlet",
+   "coupling_bases": [
+    "AlgebraicInlet",
+    "CoupledInlet"
+   ],
+   "separator": {
+    "class": "ContinuousFilter",
+    "module": "continuous_filter",
+    "solids_loss": 0.01,
+    "cake_moisture": 0.3
+   }
+  }
+ ],
+ "balances": {
+  "CR01H": [
+   [
+    "Feed A",
+    "Feed C"
+   ],
+   [
+    "CR01H out"
+   ]
+  ],
+  "CR02H": [
+   [
+    "CR01H out",
+    "A push"
+   ],
+   [
+    "CR02H out"
+   ]
+  ],
+  "F01H": [
+   [
+    "CR02H out"
+   ],
+   [
+    "F01H cake",
+    "Filtrate 1"
+   ]
+  ],
+  "W02H": [
+   [
+    "F01H cake",
+    "W02H wash H"
+   ],
+   [
+    "W02H cake",
+    "W02H filtrate"
+   ]
+  ],
+  "D01H": [
+   [
+    "W02H cake",
+    "Feed H"
+   ],
+   [
+    "D01H out"
+   ]
+  ],
+  "CR02R": [
+   [
+    "D01H out",
+    "CR02R makeup"
+   ],
+   [
+    "CR02R out"
+   ]
+  ],
+  "D01R": [
+   [
+    "CR02R out",
+    "Feed B"
+   ],
+   [
+    "D01R out"
+   ]
+  ],
+  "F01R": [
+   [
+    "D01R out"
+   ],
+   [
+    "F01R cake",
+    "Filtrate 2"
+   ]
+  ],
+  "W02R": [
+   [
+    "F01R cake",
+    "W02R wash B"
+   ],
+   [
+    "W02R cake",
+    "W02R filtrate"
+   ]
+  ],
+  "D03R": [
+   [
+    "W02R cake",
+    "Feed L"
+   ],
+   [
+    "D03R product"
+   ]
+  ]
+ },
+ "system": {
+  "class": "ConcurrentVessel",
+  "module": "PharmaPy.ConcurrentVessel",
+  "states": 1025,
+  "integrator": "AssimuloBackend",
+  "time_h": 16.0
+ }
+}

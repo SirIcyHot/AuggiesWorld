@@ -1,0 +1,1858 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xml:space="preserve" style="white-space: pre" xmlns:xlink="http://www.w3.org/1999/xlink" width="1980pt" height="1190.322581pt" viewBox="0 0 1980 1190.322581" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-08T14:24:38.557434</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 1190.322581 
+L 1980 1190.322581 
+L 1980 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 178.261875 161.708903 
+L 178.261875 213.605187 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 287.96625 161.708903 
+L 287.96625 213.605187 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 330.629062 292.670702 
+L 531.75375 292.670702 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 330.629062 299.386692 
+L 531.75375 299.386692 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 629.26875 161.708903 
+L 629.26875 213.605187 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 726.78375 292.670702 
+L 927.908437 292.670702 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 726.78375 299.386692 
+L 927.908437 299.386692 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_8">
+    <path d="M 1028.775516 378.452206 
+L 1028.775516 395.547453 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 1022.071359 378.452206 
+L 1022.071359 395.547453 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_10">
+    <path d="M 1122.938437 292.670702 
+L 1324.063125 292.670702 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_11">
+    <path d="M 1122.938437 299.386692 
+L 1324.063125 299.386692 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_12">
+    <path d="M 1421.578125 161.708903 
+L 1421.578125 213.605187 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_13">
+    <path d="M 1424.930203 378.452206 
+L 1424.930203 395.547453 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_14">
+    <path d="M 1418.226047 378.452206 
+L 1418.226047 395.547453 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_15">
+    <path d="M 1519.093125 292.670702 
+L 1720.217812 292.670702 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_16">
+    <path d="M 1519.093125 299.386692 
+L 1720.217812 299.386692 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_17">
+    <path d="M 1817.732812 161.708903 
+L 1817.732812 213.605187 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_18">
+    <path d="M 1821.084891 378.452206 
+L 1821.084891 395.547453 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_19">
+    <path d="M 1814.380734 378.452206 
+L 1814.380734 395.547453 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_20">
+    <path d="M 1821.084891 470.033884 
+L 1821.084891 491.708214 
+L 702.405 491.708214 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_21">
+    <path d="M 1814.380734 470.033884 
+L 1814.380734 484.992225 
+L 702.405 484.992225 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_22">
+    <path d="M 458.6175 491.708214 
+L 291.318328 491.708214 
+L 291.318328 592.142787 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_23">
+    <path d="M 458.6175 484.992225 
+L 284.614172 484.992225 
+L 284.614172 592.142787 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_24">
+    <path d="M 166.0725 573.826452 
+L 166.0725 592.142787 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_25">
+    <path d="M 330.629062 671.208302 
+L 531.75375 671.208302 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_26">
+    <path d="M 330.629062 677.924292 
+L 531.75375 677.924292 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_27">
+    <path d="M 629.26875 786.295943 
+L 629.26875 756.989806 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_28">
+    <path d="M 726.78375 671.208302 
+L 927.908437 671.208302 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_29">
+    <path d="M 726.78375 677.924292 
+L 927.908437 677.924292 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_30">
+    <path d="M 1028.775516 756.989806 
+L 1028.775516 786.295943 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_31">
+    <path d="M 1022.071359 756.989806 
+L 1022.071359 786.295943 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_32">
+    <path d="M 1122.938437 671.208302 
+L 1324.063125 671.208302 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_33">
+    <path d="M 1122.938437 677.924292 
+L 1324.063125 677.924292 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_34">
+    <path d="M 1421.578125 573.826452 
+L 1421.578125 592.142787 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_35">
+    <path d="M 1424.930203 756.989806 
+L 1424.930203 786.295943 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_36">
+    <path d="M 1418.226047 756.989806 
+L 1418.226047 786.295943 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_37">
+    <path d="M 1519.093125 671.208302 
+L 1720.217812 671.208302 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_38">
+    <path d="M 1519.093125 677.924292 
+L 1720.217812 677.924292 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_39">
+    <path d="M 1817.732812 573.826452 
+L 1817.732812 592.142787 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_40">
+    <path d="M 1821.084891 756.989806 
+L 1821.084891 786.295943 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #2a78d6; stroke-width: 2.2"/>
+   </g>
+   <g id="line2d_41">
+    <path d="M 1814.380734 756.989806 
+L 1814.380734 786.295943 
+" clip-path="url(#p27bba93276)" style="fill: none; stroke: #eb6834; stroke-width: 2.2"/>
+   </g>
+   <g id="patch_2">
+    <path d="M 140.474813 378.452206 
+L 325.753312 378.452206 
+Q 330.629062 378.452206 330.629062 373.56785 
+L 330.629062 218.489543 
+Q 330.629062 213.605187 325.753312 213.605187 
+L 140.474813 213.605187 
+Q 135.599063 213.605187 135.599063 218.489543 
+L 135.599063 373.56785 
+Q 135.599063 378.452206 140.474813 378.452206 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 536.6295 378.452206 
+L 721.908 378.452206 
+Q 726.78375 378.452206 726.78375 373.56785 
+L 726.78375 218.489543 
+Q 726.78375 213.605187 721.908 213.605187 
+L 536.6295 213.605187 
+Q 531.75375 213.605187 531.75375 218.489543 
+L 531.75375 373.56785 
+Q 531.75375 378.452206 536.6295 378.452206 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 932.784187 378.452206 
+L 1118.062688 378.452206 
+Q 1122.938437 378.452206 1122.938437 373.56785 
+L 1122.938437 218.489543 
+Q 1122.938437 213.605187 1118.062688 213.605187 
+L 932.784187 213.605187 
+Q 927.908437 213.605187 927.908437 218.489543 
+L 927.908437 373.56785 
+Q 927.908437 378.452206 932.784187 378.452206 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke-dasharray: 5.2,2.6; stroke-dashoffset: 0; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 1328.938875 378.452206 
+L 1514.217375 378.452206 
+Q 1519.093125 378.452206 1519.093125 373.56785 
+L 1519.093125 218.489543 
+Q 1519.093125 213.605187 1514.217375 213.605187 
+L 1328.938875 213.605187 
+Q 1324.063125 213.605187 1324.063125 218.489543 
+L 1324.063125 373.56785 
+Q 1324.063125 378.452206 1328.938875 378.452206 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 1725.093562 378.452206 
+L 1910.372062 378.452206 
+Q 1915.247812 378.452206 1915.247812 373.56785 
+L 1915.247812 218.489543 
+Q 1915.247812 213.605187 1910.372062 213.605187 
+L 1725.093562 213.605187 
+Q 1720.217812 213.605187 1720.217812 218.489543 
+L 1720.217812 373.56785 
+Q 1720.217812 378.452206 1725.093562 378.452206 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 140.474813 756.989806 
+L 325.753312 756.989806 
+Q 330.629062 756.989806 330.629062 752.10545 
+L 330.629062 597.027143 
+Q 330.629062 592.142787 325.753312 592.142787 
+L 140.474813 592.142787 
+Q 135.599063 592.142787 135.599063 597.027143 
+L 135.599063 752.10545 
+Q 135.599063 756.989806 140.474813 756.989806 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 536.6295 756.989806 
+L 721.908 756.989806 
+Q 726.78375 756.989806 726.78375 752.10545 
+L 726.78375 597.027143 
+Q 726.78375 592.142787 721.908 592.142787 
+L 536.6295 592.142787 
+Q 531.75375 592.142787 531.75375 597.027143 
+L 531.75375 752.10545 
+Q 531.75375 756.989806 536.6295 756.989806 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 932.784187 756.989806 
+L 1118.062688 756.989806 
+Q 1122.938437 756.989806 1122.938437 752.10545 
+L 1122.938437 597.027143 
+Q 1122.938437 592.142787 1118.062688 592.142787 
+L 932.784187 592.142787 
+Q 927.908437 592.142787 927.908437 597.027143 
+L 927.908437 752.10545 
+Q 927.908437 756.989806 932.784187 756.989806 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke-dasharray: 5.2,2.6; stroke-dashoffset: 0; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 1328.938875 756.989806 
+L 1514.217375 756.989806 
+Q 1519.093125 756.989806 1519.093125 752.10545 
+L 1519.093125 597.027143 
+Q 1519.093125 592.142787 1514.217375 592.142787 
+L 1328.938875 592.142787 
+Q 1324.063125 592.142787 1324.063125 597.027143 
+L 1324.063125 752.10545 
+Q 1324.063125 756.989806 1328.938875 756.989806 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 1725.093562 756.989806 
+L 1910.372062 756.989806 
+Q 1915.247812 756.989806 1915.247812 752.10545 
+L 1915.247812 597.027143 
+Q 1915.247812 592.142787 1910.372062 592.142787 
+L 1725.093562 592.142787 
+Q 1720.217812 592.142787 1720.217812 597.027143 
+L 1720.217812 752.10545 
+Q 1720.217812 756.989806 1725.093562 756.989806 
+z
+" clip-path="url(#p27bba93276)" style="fill: #f7f6f3; stroke: #52514e; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 178.261875 161.708903 
+Q 178.261875 187.657045 178.261875 213.605187 
+" style="fill: none"/>
+    <path d="M 181.661875 206.805187 
+L 178.261875 213.605187 
+L 174.861875 206.805187 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 287.96625 161.708903 
+Q 287.96625 187.657045 287.96625 213.605187 
+" style="fill: none"/>
+    <path d="M 291.36625 206.805187 
+L 287.96625 213.605187 
+L 284.56625 206.805187 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 330.629062 296.028697 
+Q 431.191406 296.028697 531.75375 296.028697 
+" style="fill: none"/>
+    <path d="M 524.95375 292.628697 
+L 531.75375 296.028697 
+L 524.95375 299.428697 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 629.26875 161.708903 
+Q 629.26875 187.657045 629.26875 213.605187 
+" style="fill: none"/>
+    <path d="M 632.66875 206.805187 
+L 629.26875 213.605187 
+L 625.86875 206.805187 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 726.78375 296.028697 
+Q 827.346094 296.028697 927.908437 296.028697 
+" style="fill: none"/>
+    <path d="M 921.108438 292.628697 
+L 927.908437 296.028697 
+L 921.108438 299.428697 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 1025.423438 378.452206 
+Q 1025.423438 386.99983 1025.423438 395.547453 
+" style="fill: none"/>
+    <path d="M 1028.823438 388.747453 
+L 1025.423438 395.547453 
+L 1022.023438 388.747453 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 1122.938437 296.028697 
+Q 1223.500781 296.028697 1324.063125 296.028697 
+" style="fill: none"/>
+    <path d="M 1317.263125 292.628697 
+L 1324.063125 296.028697 
+L 1317.263125 299.428697 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 1421.578125 161.708903 
+Q 1421.578125 187.657045 1421.578125 213.605187 
+" style="fill: none"/>
+    <path d="M 1424.978125 206.805187 
+L 1421.578125 213.605187 
+L 1418.178125 206.805187 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 1421.578125 378.452206 
+Q 1421.578125 386.99983 1421.578125 395.547453 
+" style="fill: none"/>
+    <path d="M 1424.978125 388.747453 
+L 1421.578125 395.547453 
+L 1418.178125 388.747453 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 1519.093125 296.028697 
+Q 1619.655469 296.028697 1720.217812 296.028697 
+" style="fill: none"/>
+    <path d="M 1713.417812 292.628697 
+L 1720.217812 296.028697 
+L 1713.417812 299.428697 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 1817.732812 161.708903 
+Q 1817.732812 187.657045 1817.732812 213.605187 
+" style="fill: none"/>
+    <path d="M 1821.132812 206.805187 
+L 1817.732812 213.605187 
+L 1814.332812 206.805187 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 1817.732812 378.452206 
+Q 1817.732812 386.99983 1817.732812 395.547453 
+" style="fill: none"/>
+    <path d="M 1821.132812 388.747453 
+L 1817.732812 395.547453 
+L 1814.332812 388.747453 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 287.96625 488.350219 
+Q 287.96625 540.246503 287.96625 592.142787 
+" style="fill: none"/>
+    <path d="M 291.36625 585.342787 
+L 287.96625 592.142787 
+L 284.56625 585.342787 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 166.0725 573.826452 
+Q 166.0725 582.984619 166.0725 592.142787 
+" style="fill: none"/>
+    <path d="M 169.4725 585.342787 
+L 166.0725 592.142787 
+L 162.6725 585.342787 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 330.629062 674.566297 
+Q 431.191406 674.566297 531.75375 674.566297 
+" style="fill: none"/>
+    <path d="M 524.95375 671.166297 
+L 531.75375 674.566297 
+L 524.95375 677.966297 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 629.26875 786.295943 
+Q 629.26875 771.642875 629.26875 756.989806 
+" style="fill: none"/>
+    <path d="M 625.86875 763.789806 
+L 629.26875 756.989806 
+L 632.66875 763.789806 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_28">
+    <path d="M 726.78375 674.566297 
+Q 827.346094 674.566297 927.908437 674.566297 
+" style="fill: none"/>
+    <path d="M 921.108438 671.166297 
+L 927.908437 674.566297 
+L 921.108438 677.966297 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_29">
+    <path d="M 1025.423438 756.989806 
+Q 1025.423438 771.642875 1025.423438 786.295943 
+" style="fill: none"/>
+    <path d="M 1028.823438 779.495943 
+L 1025.423438 786.295943 
+L 1022.023438 779.495943 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_30">
+    <path d="M 1122.938437 674.566297 
+Q 1223.500781 674.566297 1324.063125 674.566297 
+" style="fill: none"/>
+    <path d="M 1317.263125 671.166297 
+L 1324.063125 674.566297 
+L 1317.263125 677.966297 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_31">
+    <path d="M 1421.578125 573.826452 
+Q 1421.578125 582.984619 1421.578125 592.142787 
+" style="fill: none"/>
+    <path d="M 1424.978125 585.342787 
+L 1421.578125 592.142787 
+L 1418.178125 585.342787 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_32">
+    <path d="M 1421.578125 756.989806 
+Q 1421.578125 771.642875 1421.578125 786.295943 
+" style="fill: none"/>
+    <path d="M 1424.978125 779.495943 
+L 1421.578125 786.295943 
+L 1418.178125 779.495943 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_33">
+    <path d="M 1519.093125 674.566297 
+Q 1619.655469 674.566297 1720.217812 674.566297 
+" style="fill: none"/>
+    <path d="M 1713.417812 671.166297 
+L 1720.217812 674.566297 
+L 1713.417812 677.966297 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="patch_34">
+    <path d="M 1817.732812 573.826452 
+Q 1817.732812 582.984619 1817.732812 592.142787 
+" style="fill: none"/>
+    <path d="M 1821.132812 585.342787 
+L 1817.732812 592.142787 
+L 1814.332812 585.342787 
+z
+" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_35">
+    <path d="M 1817.732812 756.989806 
+Q 1817.732812 771.642875 1817.732812 786.295943 
+" style="fill: none"/>
+    <path d="M 1821.132812 779.495943 
+L 1817.732812 786.295943 
+L 1814.332812 779.495943 
+z
+" style="fill: #0b0b0b"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 10.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="35.036719" y="55.805456" transform="rotate(-0 35.036719 55.805456)">Population balances as moments mu0..mu3 instead of finite volumes. Flows at t = 16 h from full/Coupled/Flowsheet_mom.py (CVode); card contents in g/s.</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="35.036719" y="75.689284" transform="rotate(-0 35.036719 75.689284)">Solved by:  full/Coupled/Flowsheet_mom.py  (Coupled, CVode, 8.5 min, 159 states)   ·   full/Coupled/Flowsheet_mom_dae.py  (Coupled, IDA, 21.0 min, 159 states)   ·   full/Coupled/Flowsheet_mom_alg.py  (Coupled, IDA, links algebraic, 19.4 min, 303 states)</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 11.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="35.036719" y="939.585853" transform="rotate(-0 35.036719 939.585853)">What this model assumes</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 967.255923)">M1  Every population balance is carried as moments mu0..mu3. Exact for nucleation and growth, since every unit's</text>
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 979.506899)">      growth is size independent.</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 1005.090151)">M2  Dissolution uses a self-similar closure: every moment shrinks at the same relative rate (3 D mu2/mu3), which</text>
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 1017.360659)">      removes the FVM's dissolved mass but keeps mean sizes fixed while dissolving.</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="35.036719" y="1042.943911" transform="rotate(-0 35.036719 1042.943911)">M3  No filter check against ContinuousFilter (it needs a resolved size distribution).</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 1065.55359)">M4  A solid the next unit has no phase for dissolves inside the link, conserving mass: CR02R's leftover F</text>
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 1077.804566)">      crystals into D01R, and the J crystals in the F01R cake into D02R. Both are trace flows.</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 1103.387818)">M5  D02R's crystals pass through unchanged (no nucleation, growth or dissolution): in ~55 mol/L B, c_sat ~1e-7</text>
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(35.036719 1115.79817)">      mol/L, so the wash could dissolve ~5e-11 mol/s at most.</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 11.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1010.186719" y="939.585853" transform="rotate(-0 1010.186719 939.585853)">Shared by every model</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(1010.186719 967.236391)">S1  F01H, F02H, F01R and F02R are steady-state splits evaluated inside the links (ContinuousFilter settings, no</text>
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(1010.186719 979.487368)">      holdup), not vessels. F02H and F02R use the settings of F01H and F01R.</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1010.186719" y="1005.090151" transform="rotate(-0 1010.186719 1005.090151)">S2  The solubility S0 of D02H and D01H is fixed at CR02H's design mother liquor (CAKE_LIQUID_DESIGN).</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(1010.186719 1027.69983)">S3  CR02R's Apelblat solubilities are made up: F's is high so its crystals dissolve, and D's, E's and J's are</text>
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(1010.186719 1039.950806)">      set so ~20 % of each crystallizes there. D01R gives J a fixed high solubility, so J only dissolves.</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(1010.186719 1065.534058)">S4  W02H and W02R are each two unit ops, a dissolver vessel (D02H, D02R) and a filter link (F02H, F02R), drawn</text>
+    <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(1010.186719 1078.781129)">      as one block.</text>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 700; font-size: 11.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1010.186719" y="1121.416263" transform="rotate(-0 1010.186719 1121.416263)">Warnings: none</text>
+   </g>
+   <g id="patch_36">
+    <path d="M 35.036719 161.708903 
+L 217.877344 161.708903 
+L 217.877344 87.222472 
+L 35.036719 87.222472 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_37">
+    <path d="M 227.019375 161.708903 
+L 409.86 161.708903 
+L 409.86 87.222472 
+L 227.019375 87.222472 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_38">
+    <path d="M 339.771094 283.817806 
+L 522.611719 283.817806 
+L 522.611719 209.331375 
+L 339.771094 209.331375 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_39">
+    <path d="M 537.848437 161.708903 
+L 720.689062 161.708903 
+L 720.689062 87.222472 
+L 537.848437 87.222472 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_40">
+    <path d="M 735.925781 283.817806 
+L 918.766406 283.817806 
+L 918.766406 209.331375 
+L 735.925781 209.331375 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_41">
+    <path d="M 934.003125 470.033884 
+L 1116.84375 470.033884 
+L 1116.84375 395.547453 
+L 934.003125 395.547453 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_42">
+    <path d="M 1132.080469 283.817806 
+L 1314.921094 283.817806 
+L 1314.921094 209.331375 
+L 1132.080469 209.331375 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_43">
+    <path d="M 1330.157812 161.708903 
+L 1512.998437 161.708903 
+L 1512.998437 87.222472 
+L 1330.157812 87.222472 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_44">
+    <path d="M 1330.157812 470.033884 
+L 1512.998437 470.033884 
+L 1512.998437 395.547453 
+L 1330.157812 395.547453 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_45">
+    <path d="M 1528.235156 283.817806 
+L 1711.075781 283.817806 
+L 1711.075781 209.331375 
+L 1528.235156 209.331375 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_46">
+    <path d="M 1726.3125 161.708903 
+L 1909.153125 161.708903 
+L 1909.153125 87.222472 
+L 1726.3125 87.222472 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_47">
+    <path d="M 1726.3125 470.033884 
+L 1909.153125 470.033884 
+L 1909.153125 395.547453 
+L 1726.3125 395.547453 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_48">
+    <path d="M 35.036719 573.826452 
+L 217.877344 573.826452 
+L 217.877344 499.340021 
+L 35.036719 499.340021 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_49">
+    <path d="M 339.771094 662.355406 
+L 522.611719 662.355406 
+L 522.611719 587.868975 
+L 339.771094 587.868975 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_50">
+    <path d="M 537.848437 860.782374 
+L 720.689062 860.782374 
+L 720.689062 786.295943 
+L 537.848437 786.295943 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_51">
+    <path d="M 735.925781 662.355406 
+L 918.766406 662.355406 
+L 918.766406 587.868975 
+L 735.925781 587.868975 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_52">
+    <path d="M 934.003125 860.782374 
+L 1116.84375 860.782374 
+L 1116.84375 786.295943 
+L 934.003125 786.295943 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_53">
+    <path d="M 1132.080469 662.355406 
+L 1314.921094 662.355406 
+L 1314.921094 587.868975 
+L 1132.080469 587.868975 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_54">
+    <path d="M 1330.157812 573.826452 
+L 1512.998437 573.826452 
+L 1512.998437 499.340021 
+L 1330.157812 499.340021 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_55">
+    <path d="M 1330.157812 860.782374 
+L 1512.998437 860.782374 
+L 1512.998437 786.295943 
+L 1330.157812 786.295943 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_56">
+    <path d="M 1528.235156 662.355406 
+L 1711.075781 662.355406 
+L 1711.075781 587.868975 
+L 1528.235156 587.868975 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_57">
+    <path d="M 1726.3125 573.826452 
+L 1909.153125 573.826452 
+L 1909.153125 499.340021 
+L 1726.3125 499.340021 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_58">
+    <path d="M 1726.3125 860.782374 
+L 1909.153125 860.782374 
+L 1909.153125 786.295943 
+L 1726.3125 786.295943 
+z
+" clip-path="url(#p27bba93276)" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="142.912688" y="231.983841" transform="rotate(-0 142.912688 231.983841)">CR01H</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="142.912688" y="248.225843" transform="rotate(-0 142.912688 248.225843)">reactive crystallizer</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="142.912688" y="266.886923" transform="rotate(-0 142.912688 266.886923)">solids model</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="142.912688" y="278.779679" transform="rotate(-0 142.912688 278.779679)">F crystallizes</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="539.067375" y="231.983841" transform="rotate(-0 539.067375 231.983841)">CR02H</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="539.067375" y="248.225843" transform="rotate(-0 539.067375 248.225843)">reactive crystallizer, A push</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="539.067375" y="266.886923" transform="rotate(-0 539.067375 266.886923)">solids model</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="539.067375" y="278.779679" transform="rotate(-0 539.067375 278.779679)">F crystallizes</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="231.983841" transform="rotate(-0 935.222062 231.983841)">F01H</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="935.222062" y="248.226175" transform="rotate(-0 935.222062 248.226175)">filter</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="935.222062" y="266.886923" transform="rotate(-0 935.222062 266.886923)">model</text>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="278.779679" transform="rotate(-0 935.222062 278.779679)">steady-state split</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="290.990905" transform="rotate(-0 935.222062 290.990905)">inside the link, no states</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 7.5px; font-family: 'Consolas', 'DejaVu Sans Mono', monospace; text-anchor: start; fill: #52514e" x="935.222062" y="302.733121" transform="rotate(-0 935.222062 302.733121)">settings: F01H.build_filter</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="320.297042" transform="rotate(-0 935.222062 320.297042)">evaluated in the link</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="335.560654" transform="rotate(-0 935.222062 335.560654)">solids loss 1%, cake LOD 15%</text>
+   </g>
+   <g id="text_31">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="231.983841" transform="rotate(-0 1331.37675 231.983841)">W02H</text>
+   </g>
+   <g id="text_32">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1331.37675" y="248.209242" transform="rotate(-0 1331.37675 248.209242)">wash: D02H dissolver (H) + F02H filter</text>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1331.37675" y="266.886923" transform="rotate(-0 1331.37675 266.886923)">solids model</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="278.762882" transform="rotate(-0 1331.37675 278.762882)">D02H: F: all kinetics (wash in H)</text>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="290.990569" transform="rotate(-0 1331.37675 290.990569)">F02H: split in the link</text>
+   </g>
+   <g id="text_36">
+    <text style="font-size: 7.5px; font-family: 'Consolas', 'DejaVu Sans Mono', monospace; text-anchor: start; fill: #52514e" x="1331.37675" y="302.733121" transform="rotate(-0 1331.37675 302.733121)">link: solids loss 1%, cake LOD 15%</text>
+   </g>
+   <g id="text_37">
+    <text style="font-weight: 700; font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="320.338362" transform="rotate(-0 1331.37675 320.338362)">product: dissolves 0.1% of crystals fed</text>
+   </g>
+   <g id="text_38">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1727.531437" y="231.983841" transform="rotate(-0 1727.531437 231.983841)">D01H</text>
+   </g>
+   <g id="text_39">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1727.531437" y="248.209242" transform="rotate(-0 1727.531437 248.209242)">dissolver (H)</text>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1727.531437" y="266.886923" transform="rotate(-0 1727.531437 266.886923)">solids model</text>
+   </g>
+   <g id="text_41">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1727.531437" y="278.780014" transform="rotate(-0 1727.531437 278.780014)">F dissolves</text>
+   </g>
+   <g id="text_42">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="142.912688" y="610.521441" transform="rotate(-0 142.912688 610.521441)">CR02R</text>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="142.912688" y="626.763443" transform="rotate(-0 142.912688 626.763443)">reactive crystallizer, R02R's reactions</text>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="142.912688" y="645.424523" transform="rotate(-0 142.912688 645.424523)">solids model</text>
+   </g>
+   <g id="text_45">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="142.912688" y="657.317279" transform="rotate(-0 142.912688 657.317279)">F dissolves; D, E, J crystallize</text>
+   </g>
+   <g id="text_46">
+    <text style="font-weight: 700; font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="142.912688" y="674.454181" transform="rotate(-0 142.912688 674.454181)">crystallized  D 18%  E 18%  J 19%</text>
+   </g>
+   <g id="text_47">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="539.067375" y="610.521441" transform="rotate(-0 539.067375 610.521441)">D01R</text>
+   </g>
+   <g id="text_48">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="539.067375" y="626.746842" transform="rotate(-0 539.067375 626.746842)">antisolvent crystallizer (B); G + B -&gt; 2 H, jacketed</text>
+   </g>
+   <g id="text_49">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="539.067375" y="645.424523" transform="rotate(-0 539.067375 645.424523)">solids model</text>
+   </g>
+   <g id="text_50">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="539.067375" y="657.317279" transform="rotate(-0 539.067375 657.317279)">D, E crystallize; J dissolves</text>
+   </g>
+   <g id="text_51">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="610.521441" transform="rotate(-0 935.222062 610.521441)">F01R</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="935.222062" y="626.763775" transform="rotate(-0 935.222062 626.763775)">filter</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="935.222062" y="645.424523" transform="rotate(-0 935.222062 645.424523)">model</text>
+   </g>
+   <g id="text_54">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="657.317279" transform="rotate(-0 935.222062 657.317279)">steady-state split</text>
+   </g>
+   <g id="text_55">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="669.528505" transform="rotate(-0 935.222062 669.528505)">inside the link, no states</text>
+   </g>
+   <g id="text_56">
+    <text style="font-size: 7.5px; font-family: 'Consolas', 'DejaVu Sans Mono', monospace; text-anchor: start; fill: #52514e" x="935.222062" y="681.270721" transform="rotate(-0 935.222062 681.270721)">settings: F01R.build_filter</text>
+   </g>
+   <g id="text_57">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="698.834642" transform="rotate(-0 935.222062 698.834642)">evaluated in the link</text>
+   </g>
+   <g id="text_58">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="935.222062" y="714.098254" transform="rotate(-0 935.222062 714.098254)">solids loss 1%, cake LOD 30%</text>
+   </g>
+   <g id="text_59">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="610.521441" transform="rotate(-0 1331.37675 610.521441)">W02R</text>
+   </g>
+   <g id="text_60">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1331.37675" y="626.746842" transform="rotate(-0 1331.37675 626.746842)">wash: D02R dissolver (B) + F02R filter</text>
+   </g>
+   <g id="text_61">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1331.37675" y="645.424523" transform="rotate(-0 1331.37675 645.424523)">solids model</text>
+   </g>
+   <g id="text_62">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="657.317279" transform="rotate(-0 1331.37675 657.317279)">D02R: D, E carried unchanged</text>
+   </g>
+   <g id="text_63">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="669.528505" transform="rotate(-0 1331.37675 669.528505)">      zero kinetics</text>
+   </g>
+   <g id="text_64">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="681.739059" transform="rotate(-0 1331.37675 681.739059)">F02R: split in the link</text>
+   </g>
+   <g id="text_65">
+    <text style="font-size: 7.5px; font-family: 'Consolas', 'DejaVu Sans Mono', monospace; text-anchor: start; fill: #52514e" x="1331.37675" y="693.481612" transform="rotate(-0 1331.37675 693.481612)">link: solids loss 1%, cake LOD 30%</text>
+   </g>
+   <g id="text_66">
+    <text style="font-weight: 700; font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1331.37675" y="711.086852" transform="rotate(-0 1331.37675 711.086852)">product: dissolves 0.0% of crystals fed</text>
+   </g>
+   <g id="text_67">
+    <text style="font-weight: 700; font-size: 14px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1727.531437" y="610.521441" transform="rotate(-0 1727.531437 610.521441)">D03R</text>
+   </g>
+   <g id="text_68">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1727.531437" y="626.746842" transform="rotate(-0 1727.531437 626.746842)">dissolver (L)</text>
+   </g>
+   <g id="text_69">
+    <text style="font-size: 7.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1727.531437" y="645.424523" transform="rotate(-0 1727.531437 645.424523)">solids model</text>
+   </g>
+   <g id="text_70">
+    <text style="font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1727.531437" y="657.317614" transform="rotate(-0 1727.531437 657.317614)">D, E dissolve in L</text>
+   </g>
+   <g id="text_71">
+    <text style="font-weight: 700; font-size: 8.6px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1727.531437" y="674.454181" transform="rotate(-0 1727.531437 674.454181)">product dissolved  D 100%  E 100%</text>
+   </g>
+   <g id="text_72">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="39.912469" y="100.176006" transform="rotate(-0 39.912469 100.176006)">Feed A</text>
+   </g>
+   <g id="text_73">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="39.912469" y="113.90605" transform="rotate(-0 39.912469 113.90605)">liquid · 1.03 g/s · 293 K</text>
+   </g>
+   <g id="patch_59">
+    <path d="M 39.912469 125.686777 
+L 213.001594 125.686777 
+L 213.001594 120.191876 
+L 39.912469 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_60">
+    <path d="M 213.001594 125.686777 
+L 213.001594 125.686777 
+L 213.001594 120.191876 
+L 213.001594 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_74">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="39.912469" y="138.938375" transform="rotate(-0 39.912469 138.938375)">liq  B 0.81  A 0.22</text>
+   </g>
+   <g id="text_75">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="39.912469" y="152.370686" transform="rotate(-0 39.912469 152.370686)">sol  -</text>
+   </g>
+   <g id="text_76">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="231.895125" y="100.176006" transform="rotate(-0 231.895125 100.176006)">Feed C</text>
+   </g>
+   <g id="text_77">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="231.895125" y="113.90605" transform="rotate(-0 231.895125 113.90605)">liquid · 0.207 g/s · 293 K</text>
+   </g>
+   <g id="patch_61">
+    <path d="M 231.895125 125.686777 
+L 404.98425 125.686777 
+L 404.98425 120.191876 
+L 231.895125 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_62">
+    <path d="M 404.98425 125.686777 
+L 404.98425 125.686777 
+L 404.98425 120.191876 
+L 404.98425 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_78">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="231.895125" y="138.938375" transform="rotate(-0 231.895125 138.938375)">liq  C 0.19  B 0.013</text>
+   </g>
+   <g id="text_79">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="231.895125" y="152.370686" transform="rotate(-0 231.895125 152.370686)">sol  -</text>
+   </g>
+   <g id="text_80">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="344.646844" y="222.238708" transform="rotate(-0 344.646844 222.238708)">CR01H out</text>
+   </g>
+   <g id="text_81">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="344.646844" y="236.014953" transform="rotate(-0 344.646844 236.014953)">slurry · 1.26 g/s · 286 K</text>
+   </g>
+   <g id="patch_63">
+    <path d="M 344.646844 247.79568 
+L 476.458972 247.79568 
+L 476.458972 242.300779 
+L 344.646844 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_64">
+    <path d="M 478.287378 247.79568 
+L 517.735969 247.79568 
+L 517.735969 242.300779 
+L 478.287378 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_82">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="344.646844" y="261.047278" transform="rotate(-0 344.646844 261.047278)">liq  B 0.85  F 0.075  A 0.046</text>
+   </g>
+   <g id="text_83">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="344.646844" y="274.47959" transform="rotate(-0 344.646844 274.47959)">sol  F 0.29</text>
+   </g>
+   <g id="text_84">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="542.724187" y="100.175635" transform="rotate(-0 542.724187 100.175635)">A push</text>
+   </g>
+   <g id="text_85">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="542.724187" y="113.90605" transform="rotate(-0 542.724187 113.90605)">liquid · 0.1 g/s · 293 K</text>
+   </g>
+   <g id="patch_65">
+    <path d="M 542.724187 125.686777 
+L 715.813312 125.686777 
+L 715.813312 120.191876 
+L 542.724187 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_66">
+    <path d="M 715.813312 125.686777 
+L 715.813312 125.686777 
+L 715.813312 120.191876 
+L 715.813312 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_86">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="542.724187" y="138.938375" transform="rotate(-0 542.724187 138.938375)">liq  A 0.1</text>
+   </g>
+   <g id="text_87">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="542.724187" y="152.370686" transform="rotate(-0 542.724187 152.370686)">sol  -</text>
+   </g>
+   <g id="text_88">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="740.801531" y="222.238708" transform="rotate(-0 740.801531 222.238708)">CR02H out</text>
+   </g>
+   <g id="text_89">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="740.801531" y="236.014953" transform="rotate(-0 740.801531 236.014953)">slurry · 1.36 g/s · 281 K</text>
+   </g>
+   <g id="patch_67">
+    <path d="M 740.801531 247.79568 
+L 866.037048 247.79568 
+L 866.037048 242.300779 
+L 740.801531 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_68">
+    <path d="M 867.865454 247.79568 
+L 913.890656 247.79568 
+L 913.890656 242.300779 
+L 867.865454 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_90">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="740.801531" y="261.047278" transform="rotate(-0 740.801531 261.047278)">liq  B 0.85  A 0.14</text>
+   </g>
+   <g id="text_91">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="740.801531" y="274.47959" transform="rotate(-0 740.801531 274.47959)">sol  F 0.37</text>
+   </g>
+   <g id="text_92">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="938.878875" y="408.500987" transform="rotate(-0 938.878875 408.500987)">Filtrate 1</text>
+   </g>
+   <g id="text_93">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="938.878875" y="422.23103" transform="rotate(-0 938.878875 422.23103)">slurry · 0.934 g/s · 281 K</text>
+   </g>
+   <g id="patch_69">
+    <path d="M 938.878875 434.011757 
+L 1109.469642 434.011757 
+L 1109.469642 428.516857 
+L 938.878875 428.516857 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_70">
+    <path d="M 1111.298048 434.011757 
+L 1111.968 434.011757 
+L 1111.968 428.516857 
+L 1111.298048 428.516857 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_94">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="938.878875" y="447.263356" transform="rotate(-0 938.878875 447.263356)">liq  B 0.79  A 0.14</text>
+   </g>
+   <g id="text_95">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="938.878875" y="460.695667" transform="rotate(-0 938.878875 460.695667)">sol  F 0.0037</text>
+   </g>
+   <g id="text_96">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1136.956219" y="222.28491" transform="rotate(-0 1136.956219 222.28491)">F01H cake</text>
+   </g>
+   <g id="text_97">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1136.956219" y="236.014953" transform="rotate(-0 1136.956219 236.014953)">wet cake · 0.425 g/s · 281 K</text>
+   </g>
+   <g id="patch_71">
+    <path d="M 1136.956219 247.79568 
+L 1162.645327 247.79568 
+L 1162.645327 242.300779 
+L 1136.956219 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_72">
+    <path d="M 1164.473733 247.79568 
+L 1310.045344 247.79568 
+L 1310.045344 242.300779 
+L 1164.473733 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_98">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1136.956219" y="261.047278" transform="rotate(-0 1136.956219 261.047278)">liq  B 0.054  A 0.0093</text>
+   </g>
+   <g id="text_99">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1136.956219" y="274.47959" transform="rotate(-0 1136.956219 274.47959)">sol  F 0.36</text>
+   </g>
+   <g id="text_100">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="100.176006" transform="rotate(-0 1335.033562 100.176006)">W02H wash H</text>
+   </g>
+   <g id="text_101">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1335.033562" y="113.90605" transform="rotate(-0 1335.033562 113.90605)">liquid · 0.5 g/s · 298 K</text>
+   </g>
+   <g id="patch_73">
+    <path d="M 1335.033562 125.686777 
+L 1508.122687 125.686777 
+L 1508.122687 120.191876 
+L 1335.033562 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_74">
+    <path d="M 1508.122687 125.686777 
+L 1508.122687 125.686777 
+L 1508.122687 120.191876 
+L 1508.122687 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_102">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="138.938375" transform="rotate(-0 1335.033562 138.938375)">liq  H 0.5</text>
+   </g>
+   <g id="text_103">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="152.370686" transform="rotate(-0 1335.033562 152.370686)">sol  -</text>
+   </g>
+   <g id="text_104">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="408.500987" transform="rotate(-0 1335.033562 408.500987)">W02H filtrate</text>
+   </g>
+   <g id="text_105">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1335.033562" y="422.23103" transform="rotate(-0 1335.033562 422.23103)">slurry · 0.505 g/s · 281 K</text>
+   </g>
+   <g id="patch_75">
+    <path d="M 1335.033562 434.011757 
+L 1505.06838 434.011757 
+L 1505.06838 428.516857 
+L 1335.033562 428.516857 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_76">
+    <path d="M 1506.896787 434.011757 
+L 1508.122688 434.011757 
+L 1508.122688 428.516857 
+L 1506.896787 428.516857 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_106">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="447.263356" transform="rotate(-0 1335.033562 447.263356)">liq  H 0.44  B 0.048  A 0.0082</text>
+   </g>
+   <g id="text_107">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="460.695667" transform="rotate(-0 1335.033562 460.695667)">sol  F 0.0036</text>
+   </g>
+   <g id="text_108">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1533.110906" y="222.28491" transform="rotate(-0 1533.110906 222.28491)">W02H cake</text>
+   </g>
+   <g id="text_109">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1533.110906" y="236.014953" transform="rotate(-0 1533.110906 236.014953)">wet cake · 0.421 g/s · 281 K</text>
+   </g>
+   <g id="patch_77">
+    <path d="M 1533.110906 247.79568 
+L 1558.800014 247.79568 
+L 1558.800014 242.300779 
+L 1533.110906 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_78">
+    <path d="M 1560.62842 247.79568 
+L 1706.200031 247.79568 
+L 1706.200031 242.300779 
+L 1560.62842 242.300779 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_110">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1533.110906" y="261.047278" transform="rotate(-0 1533.110906 261.047278)">liq  H 0.056  B 0.0061  A 0.001</text>
+   </g>
+   <g id="text_111">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1533.110906" y="274.47959" transform="rotate(-0 1533.110906 274.47959)">sol  F 0.36</text>
+   </g>
+   <g id="text_112">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="100.176006" transform="rotate(-0 1731.18825 100.176006)">Feed H</text>
+   </g>
+   <g id="text_113">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1731.18825" y="113.90605" transform="rotate(-0 1731.18825 113.90605)">liquid · 0.5 g/s · 298 K</text>
+   </g>
+   <g id="patch_79">
+    <path d="M 1731.18825 125.686777 
+L 1904.277375 125.686777 
+L 1904.277375 120.191876 
+L 1731.18825 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_80">
+    <path d="M 1904.277375 125.686777 
+L 1904.277375 125.686777 
+L 1904.277375 120.191876 
+L 1904.277375 120.191876 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_114">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="138.938375" transform="rotate(-0 1731.18825 138.938375)">liq  H 0.5</text>
+   </g>
+   <g id="text_115">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="152.370686" transform="rotate(-0 1731.18825 152.370686)">sol  -</text>
+   </g>
+   <g id="text_116">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="408.454786" transform="rotate(-0 1731.18825 408.454786)">D01H out</text>
+   </g>
+   <g id="text_117">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1731.18825" y="422.23103" transform="rotate(-0 1731.18825 422.23103)">slurry · 0.921 g/s · 281 K</text>
+   </g>
+   <g id="patch_81">
+    <path d="M 1731.18825 434.011757 
+L 1836.008954 434.011757 
+L 1836.008954 428.516857 
+L 1731.18825 428.516857 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_82">
+    <path d="M 1837.83736 434.011757 
+L 1904.277375 434.011757 
+L 1904.277375 428.516857 
+L 1837.83736 428.516857 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_118">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="447.263356" transform="rotate(-0 1731.18825 447.263356)">liq  H 0.56  B 0.0061</text>
+   </g>
+   <g id="text_119">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="460.695667" transform="rotate(-0 1731.18825 460.695667)">sol  F 0.36</text>
+   </g>
+   <g id="text_120">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="39.912469" y="512.293184" transform="rotate(-0 39.912469 512.293184)">CR02R makeup</text>
+   </g>
+   <g id="text_121">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="39.912469" y="526.023598" transform="rotate(-0 39.912469 526.023598)">liquid · 18.1 g/s · 303 K</text>
+   </g>
+   <g id="patch_83">
+    <path d="M 39.912469 537.804325 
+L 213.001594 537.804325 
+L 213.001594 532.309425 
+L 39.912469 532.309425 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_84">
+    <path d="M 213.001594 537.804325 
+L 213.001594 537.804325 
+L 213.001594 532.309425 
+L 213.001594 532.309425 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_122">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="39.912469" y="551.055923" transform="rotate(-0 39.912469 551.055923)">liq  G 8  H 5.3  A 3.6  I 1.3</text>
+   </g>
+   <g id="text_123">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="39.912469" y="564.488235" transform="rotate(-0 39.912469 564.488235)">sol  -</text>
+   </g>
+   <g id="text_124">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="344.646844" y="600.776308" transform="rotate(-0 344.646844 600.776308)">CR02R out</text>
+   </g>
+   <g id="text_125">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="344.646844" y="614.552553" transform="rotate(-0 344.646844 614.552553)">slurry · 19.1 g/s · 333 K</text>
+   </g>
+   <g id="patch_85">
+    <path d="M 344.646844 626.33328 
+L 515.282338 626.33328 
+L 515.282338 620.838379 
+L 344.646844 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_86">
+    <path d="M 517.110744 626.33328 
+L 517.735969 626.33328 
+L 517.735969 620.838379 
+L 517.110744 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_126">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="344.646844" y="639.584878" transform="rotate(-0 344.646844 639.584878)">liq  G 7.8  H 6.2  A 3.5  I 1.2  E 0.19</text>
+   </g>
+   <g id="text_127">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="344.646844" y="653.01719" transform="rotate(-0 344.646844 653.01719)">sol  E 0.041  D 0.022  J 0.0053  F 0.00094</text>
+   </g>
+   <g id="text_128">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="542.724187" y="799.249477" transform="rotate(-0 542.724187 799.249477)">Feed B</text>
+   </g>
+   <g id="text_129">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="542.724187" y="812.979521" transform="rotate(-0 542.724187 812.979521)">liquid · 20 g/s · 298 K</text>
+   </g>
+   <g id="patch_87">
+    <path d="M 542.724187 824.760248 
+L 715.813312 824.760248 
+L 715.813312 819.265347 
+L 542.724187 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_88">
+    <path d="M 715.813312 824.760248 
+L 715.813312 824.760248 
+L 715.813312 819.265347 
+L 715.813312 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_130">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="542.724187" y="838.011846" transform="rotate(-0 542.724187 838.011846)">liq  B 20</text>
+   </g>
+   <g id="text_131">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="542.724187" y="851.444157" transform="rotate(-0 542.724187 851.444157)">sol  -</text>
+   </g>
+   <g id="text_132">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="740.801531" y="600.776308" transform="rotate(-0 740.801531 600.776308)">D01R out</text>
+   </g>
+   <g id="text_133">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="740.801531" y="614.552553" transform="rotate(-0 740.801531 614.552553)">slurry · 39.1 g/s · 293 K</text>
+   </g>
+   <g id="patch_89">
+    <path d="M 740.801531 626.33328 
+L 910.541094 626.33328 
+L 910.541094 620.838379 
+L 740.801531 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_90">
+    <path d="M 912.3695 626.33328 
+L 913.890656 626.33328 
+L 913.890656 620.838379 
+L 912.3695 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_134">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="740.801531" y="639.584878" transform="rotate(-0 740.801531 639.584878)">liq  B 20  G 7.8  H 6.2  A 3.5  I 1.2</text>
+   </g>
+   <g id="text_135">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="740.801531" y="653.01719" transform="rotate(-0 740.801531 653.01719)">sol  E 0.23  D 0.12</text>
+   </g>
+   <g id="text_136">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="938.878875" y="799.249477" transform="rotate(-0 938.878875 799.249477)">Filtrate 2</text>
+   </g>
+   <g id="text_137">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="938.878875" y="812.979521" transform="rotate(-0 938.878875 812.979521)">slurry · 38.6 g/s · 293 K</text>
+   </g>
+   <g id="patch_91">
+    <path d="M 938.878875 824.760248 
+L 1110.124189 824.760248 
+L 1110.124189 819.265347 
+L 938.878875 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_92">
+    <path d="M 1111.952595 824.760248 
+L 1111.968 824.760248 
+L 1111.968 819.265347 
+L 1111.952595 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_138">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="938.878875" y="838.011846" transform="rotate(-0 938.878875 838.011846)">liq  B 20  G 7.8  H 6.1  A 3.5  I 1.2</text>
+   </g>
+   <g id="text_139">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="938.878875" y="851.444157" transform="rotate(-0 938.878875 851.444157)">sol  E 0.0023  D 0.0012</text>
+   </g>
+   <g id="text_140">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1136.956219" y="600.82251" transform="rotate(-0 1136.956219 600.82251)">F01R cake</text>
+   </g>
+   <g id="text_141">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1136.956219" y="614.552553" transform="rotate(-0 1136.956219 614.552553)">wet cake · 0.491 g/s · 293 K</text>
+   </g>
+   <g id="patch_93">
+    <path d="M 1136.956219 626.33328 
+L 1188.334434 626.33328 
+L 1188.334434 620.838379 
+L 1136.956219 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_94">
+    <path d="M 1190.16284 626.33328 
+L 1310.045344 626.33328 
+L 1310.045344 620.838379 
+L 1190.16284 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_142">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1136.956219" y="639.584878" transform="rotate(-0 1136.956219 639.584878)">liq  B 0.076  G 0.03  H 0.023  A 0.013  I 0.0046</text>
+   </g>
+   <g id="text_143">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1136.956219" y="653.01719" transform="rotate(-0 1136.956219 653.01719)">sol  E 0.22  D 0.12</text>
+   </g>
+   <g id="text_144">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="512.293555" transform="rotate(-0 1335.033562 512.293555)">W02R wash B</text>
+   </g>
+   <g id="text_145">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1335.033562" y="526.023598" transform="rotate(-0 1335.033562 526.023598)">liquid · 0.5 g/s · 298 K</text>
+   </g>
+   <g id="patch_95">
+    <path d="M 1335.033562 537.804325 
+L 1508.122687 537.804325 
+L 1508.122687 532.309425 
+L 1335.033562 532.309425 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_96">
+    <path d="M 1508.122687 537.804325 
+L 1508.122687 537.804325 
+L 1508.122687 532.309425 
+L 1508.122687 532.309425 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_146">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="551.055923" transform="rotate(-0 1335.033562 551.055923)">liq  B 0.5</text>
+   </g>
+   <g id="text_147">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="564.488235" transform="rotate(-0 1335.033562 564.488235)">sol  -</text>
+   </g>
+   <g id="text_148">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="799.249477" transform="rotate(-0 1335.033562 799.249477)">W02R filtrate</text>
+   </g>
+   <g id="text_149">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1335.033562" y="812.979521" transform="rotate(-0 1335.033562 812.979521)">slurry · 0.505 g/s · 293 K</text>
+   </g>
+   <g id="patch_97">
+    <path d="M 1335.033562 824.760248 
+L 1505.12935 824.760248 
+L 1505.12935 819.265347 
+L 1335.033562 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_98">
+    <path d="M 1506.957756 824.760248 
+L 1508.122687 824.760248 
+L 1508.122687 819.265347 
+L 1506.957756 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_150">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="838.011846" transform="rotate(-0 1335.033562 838.011846)">liq  B 0.45  G 0.023  H 0.018  A 0.01  I 0.0035</text>
+   </g>
+   <g id="text_151">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1335.033562" y="851.444157" transform="rotate(-0 1335.033562 851.444157)">sol  E 0.0022  D 0.0012</text>
+   </g>
+   <g id="text_152">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1533.110906" y="600.82251" transform="rotate(-0 1533.110906 600.82251)">W02R cake</text>
+   </g>
+   <g id="text_153">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1533.110906" y="614.552553" transform="rotate(-0 1533.110906 614.552553)">wet cake · 0.486 g/s · 293 K</text>
+   </g>
+   <g id="patch_99">
+    <path d="M 1533.110906 626.33328 
+L 1584.489122 626.33328 
+L 1584.489122 620.838379 
+L 1533.110906 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_100">
+    <path d="M 1586.317528 626.33328 
+L 1706.200031 626.33328 
+L 1706.200031 620.838379 
+L 1586.317528 620.838379 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_154">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1533.110906" y="639.584878" transform="rotate(-0 1533.110906 639.584878)">liq  B 0.13  G 0.0067  H 0.0053  A 0.003  I 0.001</text>
+   </g>
+   <g id="text_155">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1533.110906" y="653.01719" transform="rotate(-0 1533.110906 653.01719)">sol  E 0.22  D 0.12</text>
+   </g>
+   <g id="text_156">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="512.293555" transform="rotate(-0 1731.18825 512.293555)">Feed L</text>
+   </g>
+   <g id="text_157">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1731.18825" y="526.023598" transform="rotate(-0 1731.18825 526.023598)">liquid · 8 g/s · 298 K</text>
+   </g>
+   <g id="patch_101">
+    <path d="M 1731.18825 537.804325 
+L 1904.277375 537.804325 
+L 1904.277375 532.309425 
+L 1731.18825 532.309425 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_102">
+    <path d="M 1904.277375 537.804325 
+L 1904.277375 537.804325 
+L 1904.277375 532.309425 
+L 1904.277375 532.309425 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_158">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="551.055923" transform="rotate(-0 1731.18825 551.055923)">liq  L 8</text>
+   </g>
+   <g id="text_159">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="564.488235" transform="rotate(-0 1731.18825 564.488235)">sol  -</text>
+   </g>
+   <g id="text_160">
+    <text style="font-weight: 700; font-size: 9.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="799.249106" transform="rotate(-0 1731.18825 799.249106)">D03R product</text>
+   </g>
+   <g id="text_161">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #52514e" x="1731.18825" y="812.979521" transform="rotate(-0 1731.18825 812.979521)">slurry · 8.49 g/s · 293 K</text>
+   </g>
+   <g id="patch_103">
+    <path d="M 1731.18825 824.760248 
+L 1902.427353 824.760248 
+L 1902.427353 819.265347 
+L 1731.18825 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #2a78d6"/>
+   </g>
+   <g id="patch_104">
+    <path d="M 1904.25576 824.760248 
+L 1904.277375 824.760248 
+L 1904.277375 819.265347 
+L 1904.25576 819.265347 
+z
+" clip-path="url(#p27bba93276)" style="fill: #eb6834"/>
+   </g>
+   <g id="text_162">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="838.011846" transform="rotate(-0 1731.18825 838.011846)">liq  L 8  E 0.22  B 0.13  D 0.12</text>
+   </g>
+   <g id="text_163">
+    <text style="font-size: 8.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="1731.18825" y="851.444157" transform="rotate(-0 1731.18825 851.444157)">sol  E 0.00073  D 0.00034</text>
+   </g>
+   <g id="legend_1">
+    <g id="line2d_42">
+     <path d="M 35.344687 886.510374 
+L 45.844687 886.510374 
+L 56.344687 886.510374 
+" style="fill: none; stroke: #2a78d6; stroke-width: 2.6; stroke-linecap: square"/>
+    </g>
+    <g id="text_164">
+     <text style="font-size: 10.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="64.744687" y="890.185374" transform="rotate(-0 64.744687 890.185374)">Liquid stream</text>
+    </g>
+    <g id="line2d_43">
+     <path d="M 150.109687 886.510374 
+L 160.609687 886.510374 
+L 171.109687 886.510374 
+" style="fill: none; stroke: #2a78d6; stroke-width: 2.2; stroke-linecap: square"/>
+    </g>
+    <g id="line2d_44">
+     <path d="M 150.109687 886.510374 
+L 160.609687 886.510374 
+L 171.109687 886.510374 
+" style="fill: none; stroke: #eb6834; stroke-width: 2.2; stroke-linecap: square"/>
+    </g>
+    <g id="text_165">
+     <text style="font-size: 10.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="179.509687" y="890.185374" transform="rotate(-0 179.509687 890.185374)">Slurry or wet cake (blue + orange lines)</text>
+    </g>
+    <g id="line2d_45">
+     <path d="M 386.445 886.510374 
+L 396.945 886.510374 
+L 407.445 886.510374 
+" style="fill: none; stroke-dasharray: 5.2,2.6; stroke-dashoffset: 0; stroke: #52514e; stroke-width: 1.3"/>
+    </g>
+    <g id="text_166">
+     <text style="font-size: 10.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="415.845" y="890.185374" transform="rotate(-0 415.845 890.185374)">Dashed box: algebraic step in a link, no states</text>
+    </g>
+    <g id="line2d_46">
+     <path d="M 654.196641 886.510374 
+L 664.696641 886.510374 
+L 675.196641 886.510374 
+" style="fill: none; stroke: #52514e; stroke-width: 1.3; stroke-linecap: square"/>
+    </g>
+    <g id="text_167">
+     <text style="font-size: 10.5px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="683.596641" y="890.185374" transform="rotate(-0 683.596641 890.185374)">Solid box: vessel with its own states</text>
+    </g>
+   </g>
+   <g id="text_168">
+    <g id="patch_105">
+     <path d="M 249.9565 234.638331 
+L 322.0965 234.638331 
+Q 324.0965 234.638331 324.0965 232.638331 
+L 324.0965 225.099269 
+Q 324.0965 223.099269 322.0965 223.099269 
+L 249.9565 223.099269 
+Q 247.9565 223.099269 247.9565 225.099269 
+L 247.9565 232.638331 
+Q 247.9565 234.638331 249.9565 234.638331 
+z
+" style="fill: #b0357a; stroke: #b0357a; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="322.0965" y="230.997706" transform="rotate(-0 322.0965 230.997706)">moments mu0-mu3</text>
+   </g>
+   <g id="text_169">
+    <g id="patch_106">
+     <path d="M 646.111187 234.638331 
+L 718.251187 234.638331 
+Q 720.251187 234.638331 720.251187 232.638331 
+L 720.251187 225.099269 
+Q 720.251187 223.099269 718.251187 223.099269 
+L 646.111187 223.099269 
+Q 644.111187 223.099269 644.111187 225.099269 
+L 644.111187 232.638331 
+Q 644.111187 234.638331 646.111187 234.638331 
+z
+" style="fill: #b0357a; stroke: #b0357a; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="718.251187" y="230.997706" transform="rotate(-0 718.251187 230.997706)">moments mu0-mu3</text>
+   </g>
+   <g id="text_170">
+    <g id="patch_107">
+     <path d="M 1438.420562 234.638331 
+L 1510.560563 234.638331 
+Q 1512.560563 234.638331 1512.560563 232.638331 
+L 1512.560563 225.099269 
+Q 1512.560563 223.099269 1510.560563 223.099269 
+L 1438.420562 223.099269 
+Q 1436.420562 223.099269 1436.420562 225.099269 
+L 1436.420562 232.638331 
+Q 1436.420562 234.638331 1438.420562 234.638331 
+z
+" style="fill: #b0357a; stroke: #b0357a; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="1510.560563" y="230.997706" transform="rotate(-0 1510.560563 230.997706)">moments mu0-mu3</text>
+   </g>
+   <g id="text_171">
+    <g id="patch_108">
+     <path d="M 1834.57525 234.638331 
+L 1906.71525 234.638331 
+Q 1908.71525 234.638331 1908.71525 232.638331 
+L 1908.71525 225.099269 
+Q 1908.71525 223.099269 1906.71525 223.099269 
+L 1834.57525 223.099269 
+Q 1832.57525 223.099269 1832.57525 225.099269 
+L 1832.57525 232.638331 
+Q 1832.57525 234.638331 1834.57525 234.638331 
+z
+" style="fill: #b0357a; stroke: #b0357a; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="1906.71525" y="230.997706" transform="rotate(-0 1906.71525 230.997706)">moments mu0-mu3</text>
+   </g>
+   <g id="text_172">
+    <g id="patch_109">
+     <path d="M 249.9565 613.175931 
+L 322.0965 613.175931 
+Q 324.0965 613.175931 324.0965 611.175931 
+L 324.0965 603.636869 
+Q 324.0965 601.636869 322.0965 601.636869 
+L 249.9565 601.636869 
+Q 247.9565 601.636869 247.9565 603.636869 
+L 247.9565 611.175931 
+Q 247.9565 613.175931 249.9565 613.175931 
+z
+" style="fill: #b0357a; stroke: #b0357a; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="322.0965" y="609.535306" transform="rotate(-0 322.0965 609.535306)">moments mu0-mu3</text>
+   </g>
+   <g id="text_173">
+    <g id="patch_110">
+     <path d="M 646.111187 613.175931 
+L 718.251187 613.175931 
+Q 720.251187 613.175931 720.251187 611.175931 
+L 720.251187 603.636869 
+Q 720.251187 601.636869 718.251187 601.636869 
+L 646.111187 601.636869 
+Q 644.111187 601.636869 644.111187 603.636869 
+L 644.111187 611.175931 
+Q 644.111187 613.175931 646.111187 613.175931 
+z
+" style="fill: #b0357a; stroke: #b0357a; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="718.251187" y="609.535306" transform="rotate(-0 718.251187 609.535306)">moments mu0-mu3</text>
+   </g>
+   <g id="text_174">
+    <g id="patch_111">
+     <path d="M 1462.466813 613.21515 
+L 1510.560563 613.21515 
+Q 1512.560563 613.21515 1512.560563 611.21515 
+L 1512.560563 603.59765 
+Q 1512.560563 601.59765 1510.560563 601.59765 
+L 1462.466813 601.59765 
+Q 1460.466813 601.59765 1460.466813 603.59765 
+L 1460.466813 611.21515 
+Q 1460.466813 613.21515 1462.466813 613.21515 
+z
+" style="fill: #6b6a66; stroke: #6b6a66; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="1510.560563" y="609.5739" transform="rotate(-0 1510.560563 609.5739)">pass-through</text>
+   </g>
+   <g id="text_175">
+    <g id="patch_112">
+     <path d="M 1834.57525 613.175931 
+L 1906.71525 613.175931 
+Q 1908.71525 613.175931 1908.71525 611.175931 
+L 1908.71525 603.636869 
+Q 1908.71525 601.636869 1906.71525 601.636869 
+L 1834.57525 601.636869 
+Q 1832.57525 601.636869 1832.57525 603.636869 
+L 1832.57525 611.175931 
+Q 1832.57525 613.175931 1834.57525 613.175931 
+z
+" style="fill: #b0357a; stroke: #b0357a; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end; fill: #ffffff" x="1906.71525" y="609.535306" transform="rotate(-0 1906.71525 609.535306)">moments mu0-mu3</text>
+   </g>
+   <g id="text_176">
+    <g id="patch_113">
+     <path d="M 498.058 499.284219 
+L 662.9645 499.284219 
+Q 665.6045 499.284219 665.6045 496.644219 
+L 665.6045 480.056219 
+Q 665.6045 477.416219 662.9645 477.416219 
+L 498.058 477.416219 
+Q 495.418 477.416219 495.418 480.056219 
+L 495.418 496.644219 
+Q 495.418 499.284219 498.058 499.284219 
+z
+" style="fill: #fff4d6; stroke: #c98a00; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8.8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(498.058 486.544844)">D01H's F crystals into CR02R's F moments,</text>
+    <text style="font-size: 8.8px; font-family: 'Trebuchet MS', 'DejaVu Sans'; fill: #0b0b0b" transform="translate(521.304437 494.838844)">where they dissolve and react</text>
+   </g>
+  </g>
+  <g id="text_177">
+   <text style="font-weight: 700; font-size: 17px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start; fill: #0b0b0b" x="23.76" y="27.099531" transform="rotate(-0 23.76 27.099531)">full: method of moments: D03R product is D 100%  E 100% dissolved</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p27bba93276">
+   <rect x="19.8" y="39.6" width="1950.3" height="1144.770968"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -1,6 +1,6 @@
-"""Tests for D01H, the H dissolver on the washed (F02H) cake.
+"""Tests for D01H, the H dissolver on a washed cake of F crystals.
 
-Each fixture solves the R01H -> F01H -> D02H -> F02H -> D01H chain once.
+Each fixture solves D01H once on its design feed.
 
 Units: mass flow [kg/s], concentration [mol/L], time [s].
 """
@@ -10,9 +10,7 @@ import warnings
 import numpy as np
 import pytest
 
-# D01H puts F01H, R01H and CustomUnitOps on the path, so it is imported first.
 import D01H
-import F01H  # noqa: F401  (kept: puts R01H on the path)
 
 
 def solve(h_flow=D01H.H_FLOW, k_h=D01H.ANTISOLVENT_K_H):
@@ -21,7 +19,7 @@ def solve(h_flow=D01H.H_FLOW, k_h=D01H.ANTISOLVENT_K_H):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            cake, cake_flow, tank = D01H.run_flowsheet()
+            cake, cake_flow, tank = D01H.run_unit()
             return (cake, cake_flow, tank, D01H.history(tank, cake_flow),
                     D01H.final_balance(tank))
     finally:
@@ -39,17 +37,10 @@ def no_antisolvent_effect_run():
     return solve(k_h=0.0)
 
 
-def test_regrid_keeps_the_cake(default_run):
+def test_cake_is_the_design_feed(default_run):
     _, cake_flow, *_ = default_run
-    import F02H  # on the path once D01H.run_flowsheet has run
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        *_, filt = F02H.run_flowsheet()
-
     assert cake_flow.solid_mass_flow == pytest.approx(
-        filt.cake_flow.solid_mass_flow, rel=1e-12)
-    np.testing.assert_array_equal(cake_flow.liquid_mass_j,
-                                  filt.cake_flow.liquid_mass_j)
+        D01H.DESIGN_FEED["crystals"]["F"][0], rel=1e-9)
     np.testing.assert_array_equal(cake_flow.x_grid, D01H.CRYSTAL_SIZE_GRID)
 
 
@@ -84,7 +75,9 @@ def test_steady_mass_balance(default_run):
 
 def test_f_dissolves_marginally(default_run):
     *_, balance = default_run
-    assert 0.005 < D01H.fraction_dissolved(balance) < 0.10
+    # The design cake's ~2.5 mm crystals have little surface: about 0.13 %
+    # dissolves, as in the flowsheet's D01H.
+    assert 0.0005 < D01H.fraction_dissolved(balance) < 0.01
 
 
 def test_liquid_ends_just_below_saturation(default_run):

@@ -1,6 +1,6 @@
 """Two-feed jacketed CSTR on PharmaPy's refactored ContinuousReactor.
 
-The flowsheet is::
+The unit::
 
     FEED_A --+
              +--> R01

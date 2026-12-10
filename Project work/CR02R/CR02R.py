@@ -1,23 +1,21 @@
 """CR02R: R02R as a continuous reactive crystallizer.
 
-The flowsheet is::
+The unit::
 
-    D01H slurry (F crystals) --+
-                               +--> CR02R --> slurry (D, E, J crystals)
-    MAKEUP (A, G, I, H)  ------+
+    slurry (F crystals in an H-based liquor) --+
+                                               +--> CR02R --> slurry (D, E, J crystals)
+    MAKEUP (A, G, I, H)  ----------------------+
 
 ``CR02R`` is ``PharmaPy.Reactive_Crystallizers.ContinuousReactiveCrystallizer``:
-R02R's vessel, jacket and three parallel reactions (taken from ``R02R.py``
-unchanged), plus four solid phases, each with its own population balance:
+R02R's vessel, jacket and three parallel reactions (R02R's settings,
+unchanged; R02R is not run), plus four solid phases, each with its own
+population balance:
 
-- F, fed as crystals in D01H's slurry. F's solubility is far above anything
+- F, fed as crystals in the slurry. F's solubility is far above anything
   the liquid reaches, so the crystals dissolve, and the dissolved F reacts.
-  Before CR02R, R02R had no solid phase and the flowsheet turned D01H's F
-  crystals into dissolved F inside the link.
 - D, E and J, the products. Each crystallizes once the liquid passes its
   solubility. The solubilities are made up, set so that about 20 % of each
-  product crystallizes here at the flowsheet's conditions; D01R
-  crystallizes the rest of D and E, and J dissolves again in D01R's B.
+  product crystallizes here at the design feed.
 
 Solubility (PharmaPy's Apelblat form, kg per kg of H, the solvent)::
 
@@ -27,19 +25,16 @@ b_i and c_i are invented, giving solubilities that rise ~3 %/K at the
 ~333 K CR02R settles at. a_i was then set so that c_sat,i at 333 K sits
 where ~20 % of species i crystallizes (see ``SOLUBILITY_APELBLAT``).
 
-Crystallization kinetics (nucleation, growth, dissolution) are D01R's, on
-the relative supersaturation (c - c_sat) / c_sat. The products sit on
-D01R's 20 um size grid so their crystals pass into D01R's solids directly;
-in the flowsheet F sits on the 100 um H-side grid, the grid D01H's
-crystals arrive on; standalone it sits on a 20 um grid (``F_SIZE_GRID``).
-The reactions are not affected by the crystals: their rates
-depend on A, F and G only.
+Crystallization kinetics (nucleation, growth, dissolution) are D01R's
+settings, on the relative supersaturation (c - c_sat) / c_sat. The
+products sit on D01R's 20 um size grid (``PRODUCT_SIZE_GRID``), F on a
+20 um grid up to 10 mm (``F_SIZE_GRID``). The reactions are not affected by
+the crystals: their rates depend on A, F and G only.
 
-Standalone, CR02R is fed ``DESIGN_FEED``: D01H's discharge at the end of a
-flowsheet run (its liquid, and its F crystals given a made-up 1 mm Gaussian
-size distribution), plus R02R's feed with the F taken out (``makeup_stream``).
-That is what CR02R sees in the flowsheet, so the 20 % carries over (the
-full flowsheet and this file agree to ~0.3 % in T and F converted).
+Standalone, CR02R is fed ``DESIGN_FEED``: a fixed slurry (temperature,
+liquid mass flow of each species, and the F crystals as a mass flow with a
+Gaussian size distribution), plus R02R's feed with the F taken out
+(``makeup_stream``), so all of CR02R's F comes from the slurry.
 
 Run it with::
 
@@ -49,8 +44,10 @@ Run it with::
 Figures are written to ``results/`` next to this file:
 
     CR02R_profiles.png      fraction crystallized, F crystals, temperature
+    CR02R_native.png        the same run through PharmaPy.Plotting.plot_function
     CR02R_csd.png           crystal size distribution of each solid at the end
-    CR02R_settings.png      the settings used for the run
+    CR02R_settings.png      the settings used for the run, R02R's reaction
+                            kinetics included
 """
 
 from __future__ import annotations
@@ -81,33 +78,51 @@ HERE = Path(__file__).resolve().parent          # Project work/CR02R
 PROJECT = HERE.parent
 RESULTS_DIR = HERE / "results"
 
-for folder in ("R02R", "D01R", "F01R"):
+# R02R (the vessel and reactions) and D01R (the crystallization kinetics
+# and product grid) are read for their settings only; neither is run.
+for folder in ("R02R", "D01R"):
     sys.path.insert(0, str(PROJECT / folder))
 
-import D01R  # noqa: E402
-import F01R  # noqa: E402
+import D01R  # noqa: E402  (puts CustomUnitOps on the path)
 import R02R  # noqa: E402
+import design_feed as feeds  # noqa: E402
 
 DB_PATH = R02R.DEFAULT_DATABASE_PATH
 
 # ---------------------------------------------------------------- settings
+# R-side scale. R02R's feed carries 1.8677 g/s of F; the coupled plant
+# brings CR02R only ~0.357 g/s (D01H's discharge), so R02R's makeup, charge
+# and the R-side units after it were ~5x larger than the F needs.
+# R_SIDE_SCALE = 0.357 / 1.8677 scales CR02R's makeup and charge (and D01R's
+# B feed and charge, and D03R's L feed and charge, which use the same
+# value) back to R02R's design ratio of makeup to F, at the same residence
+# times. Vessel diameters scale as R_SIDE_SCALE**(1/3) (same shape).
+R_SIDE_SCALE = 0.191
+MAKEUP_SCALE = R_SIDE_SCALE
+CHARGE_MASS = R02R.REACTOR_MASS * R_SIDE_SCALE  # kg (R02R's 80 kg x 0.191)
+VESSEL_DIAMETER = R02R.REACTOR_DIAMETER * R_SIDE_SCALE ** (1.0 / 3.0)  # m
 CRYSTAL_SPECIES = ("D", "E", "J")  # the products, which crystallize here
-# F comes first: D01H's slurry carries one solid, which PharmaPy maps onto
+# F comes first: the slurry feed carries one solid, which PharmaPy maps onto
 # the vessel's solid 0.
 SOLID_SPECIES = ("F",) + CRYSTAL_SPECIES
 SOLVENT_NAME = "H"
 
-# ln c_sat = a + b / T + c ln T [kg/kg H]. b and c are invented; a puts
-# c_sat at 333 K where ~20 % of each product crystallizes in the flowsheet
-# (D 0.0201, E 0.0375, J 0.00454 kg/kg H made in total, from the full
-# flowsheet run; the liquid ends only ~0.2 % supersaturated, so c_sat ~ 0.8x
-# those). F's sits at ~0.15 kg/kg H at 333 K, ~2.5x the F fed per kg of H,
+# ln c_sat = a + b / T + c ln T [kg/kg H]. b and c are invented. Before the
+# R-side scale, a put c_sat at 333 K where ~20 % of each product crystallizes at the design
+# feed (D 0.0201, E 0.0375, J 0.00454 kg/kg H made in total; the liquid
+# ends only ~0.2 % supersaturated, so c_sat ~ 0.8x those). F's sits at ~0.15 kg/kg H at 333 K, ~2.5x the F fed per kg of H,
 # so F crystals always meet undersaturated liquid and dissolve.
+# Retuned for the R-side scale (R_SIDE_SCALE): with ~5x less makeup the
+# products are ~3.3x more concentrated per kg of H, so each a rose to keep
+# ~20 % crystallized (D +1.306, E +0.79, J +1.235; product split shifts
+# too, as R02R's orders in F differ), and F's a by +1.07 to keep F's c_sat
+# ~2.5x the F fed per kg H (0.46 against 0.185 kg/kg H). Before the scale:
+# F -1.6980, D -0.9292, E -7.6155, J 1.9880.
 SOLUBILITY_APELBLAT = {
-    "F": (-1.6980, -2000.0, 1.0),
-    "D": (-0.9292, -3000.0, 1.0),
-    "E": (-7.6155, -2500.0, 2.0),
-    "J": (1.9880, -3500.0, 0.5),
+    "F": (-0.6280, -2000.0, 1.0),
+    "D": (0.3768, -3000.0, 1.0),
+    "E": (-6.8255, -2500.0, 2.0),
+    "J": (3.2230, -3500.0, 0.5),
 }
 SOLUBILITY_BASIS = "mass_per_mass_solvent"
 
@@ -120,31 +135,31 @@ GROWTH = {"F": (0.0, 0.0, 1.0), **{s: D01R.GROWTH[s] for s in ("D", "E")},
           "J": (10.0, 0.0, 1.0)}
 DISSOLUTION = {name: (50.0, 0.0, 1.0) for name in SOLID_SPECIES}
 
-# um. The products use D01R's grid, so their crystals feed D01R's solids
-# as they are. Flowsheet.py sets F's to its 100 um H-side grid. Standalone
-# F uses 20 um: on 100 um cells the made-up 1 mm Gaussian of DESIGN_FEED
-# dissolves into ~16 % more dissolved F than its crystal mass (0.405 vs
-# 0.349 g/s converted), which inflates every product. At 20 um it converts
-# 0.3505 g/s, as the flowsheet's own CSD does on 100 um.
+# um. The products use D01R's grid. F uses 20 um cells up to 10 mm: on
+# 100 um cells a 1 mm Gaussian dissolved into ~16 % more dissolved F than
+# its crystal mass, which inflated every product. (A Gaussian leaves mass at
+# ~1 um, a huge count of fines; the feed now uses the real distribution.)
 PRODUCT_SIZE_GRID = D01R.CRYSTAL_SIZE_GRID
 F_SIZE_GRID = np.arange(1.0, 10002.0, 20.0)
 CRYSTAL_KV = 1.0
 
-# D01H's discharge at the end of the flowsheet run [kg/s], CR02R's
-# standalone slurry feed. Its F crystals get a made-up size distribution:
-# the flowsheet's are mm sized.
-DESIGN_FEED = {
-    "temp": 281.01,  # K
-    "liquid": {"A": 1.02e-6, "B": 5.80e-6, "F": 4.9e-7, "H": 5.5483e-4},
-    "f_crystals": 3.4926e-4,
-    "csd_mean": 1000.0,  # um, mass-weighted Gaussian
-    "csd_std": 300.0,  # um
+# The slurry fed standalone [kg/s]: its liquid, and its F crystals as a
+# mass flow. Their size distribution is the real one, stored in
+# design_feed_csd.json; csd_mean/csd_std only summarise it.
+DESIGN_FEED = {  # D01H out, full/Coupled flowsheet, 16 h, no recycle (2026-12-02); crystal mean/std fitted to its size distribution
+    "temp": 281.12,  # K
+    "liquid": {"H": 0.0005558, "B": 6.0488e-06, "A": 1.0311e-06,
+               "F": 5.1379e-07, "C": 6.0151e-10},
+    "f_crystals": 0.00035622,
+    "csd_mean": 2485,  # um, mass-weighted
+    "csd_std": 1239,  # um
 }
+DESIGN_FEED["csd"] = feeds.load_csd(HERE / "design_feed_csd.json")
 
 RUNTIME = 10 * 3600.0  # s, ~8.5 residence times
 STEADY_STATE_TOL = 1.0e-2
 
-# Categorical slots, the same per species as in the flowsheet figures.
+# Categorical slots, one fixed colour per species.
 SERIES_COLORS = {"F": "#2a78d6", "D": "#eb6834", "E": "#1baf7a",
                  "J": "#8a5cd1"}
 TEXT_PRIMARY = "#0b0b0b"
@@ -165,15 +180,16 @@ def solubility(species: str, temp):
 
 
 def makeup_stream(names=None) -> LiquidStream:
-    """R02R's feed with the F taken out, every other mass flow unchanged.
+    """R02R's feed with the F taken out, scaled by ``MAKEUP_SCALE``.
 
-    In the flowsheet all of CR02R's F comes from D01H.
+    All of CR02R's F comes from the slurry feed.
     """
     names = names or species_names()
     _, flow, basis, composition = R02R.FEEDS[0]
     fractions = R02R.molar_to_mass_fraction(composition, DB_PATH)
     without_f = {k: v for k, v in composition.items() if k != "F"}
-    return R02R.make_feed(DB_PATH, without_f, flow * (1.0 - fractions["F"]),
+    return R02R.make_feed(DB_PATH, without_f,
+                          flow * (1.0 - fractions["F"]) * MAKEUP_SCALE,
                           names, R02R.database_solvent(names), basis)
 
 
@@ -201,7 +217,7 @@ def slurry_stream(names, temp, liquid_mass_j, solids, solvent=SOLVENT_NAME):
         str(DB_PATH), mass_flow=float(liquid_mass_j.sum()),
         mass_frac=liquid_mass_j / liquid_mass_j.sum(), temp=temp,
         name_solv=solvent, verbose=False)
-    densities = F01R.solid_densities(DB_PATH, [s for s, *_ in solids])
+    densities = feeds.solid_densities(DB_PATH, [s for s, *_ in solids])
 
     def crystal_volume(grid, numbers):
         dx = OneDFVMMechanism._cell_widths(np.asarray(grid, dtype=float))
@@ -228,13 +244,18 @@ def slurry_stream(names, temp, liquid_mass_j, solids, solvent=SOLVENT_NAME):
 
 
 def design_feed(names=None) -> MixedStream:
-    """D01H's discharge (``DESIGN_FEED``): its liquid, then F crystals."""
+    """The slurry feed (``DESIGN_FEED``): its liquid, then F crystals."""
     names = names or species_names()
     liquid = np.array([DESIGN_FEED["liquid"].get(n, 0.0) for n in names])
-    density = F01R.solid_densities(DB_PATH, ["F"])["F"]
-    numbers = gaussian_number_flow(F_SIZE_GRID, DESIGN_FEED["f_crystals"],
-                                   density, DESIGN_FEED["csd_mean"],
-                                   DESIGN_FEED["csd_std"])
+    density = feeds.solid_densities(DB_PATH, ["F"])["F"]
+    if "F" in DESIGN_FEED.get("csd", {}):
+        numbers = feeds.shaped_number_flow(
+            F_SIZE_GRID, DESIGN_FEED["f_crystals"], density, CRYSTAL_KV,
+            DESIGN_FEED["csd"]["F"])
+    else:
+        numbers = gaussian_number_flow(F_SIZE_GRID, DESIGN_FEED["f_crystals"],
+                                       density, DESIGN_FEED["csd_mean"],
+                                       DESIGN_FEED["csd_std"])
     return slurry_stream(names, DESIGN_FEED["temp"], liquid,
                          [("F", F_SIZE_GRID, numbers)])
 
@@ -270,10 +291,10 @@ def build_reactor(feed: MixedStream | None = None,
 
     reactor = ContinuousReactiveCrystallizer(
         integrator=AssimuloBackend(), h_conv=R02R.REACTOR_H_CONV,
-        diam=R02R.REACTOR_DIAMETER)
+        diam=VESSEL_DIAMETER)
 
     liquid = LiquidPhase(
-        str(DB_PATH), temp=R02R.INITIAL_TEMPERATURE, mass=R02R.REACTOR_MASS,
+        str(DB_PATH), temp=R02R.INITIAL_TEMPERATURE, mass=CHARGE_MASS,
         mass_frac=R02R.named_mass_fraction(R02R.INITIAL_REACTOR, names,
                                            SOLVENT_NAME),
         name_solv=SOLVENT_NAME)
@@ -479,17 +500,42 @@ def plot_csd(reactor):
     return fig
 
 
+def reaction_rows():
+    """R02R's reaction kinetics as CR02R uses them (``reaction_kinetics``).
+
+    Three rows per reaction (the reaction, its orders, then k, Ea and ΔH) so
+    each fits the table's value column.
+    """
+    rows = []
+    for i, (rxn, orders, k_i, ea, dh) in enumerate(zip(
+            R02R.REACTIONS, R02R.REACTION_ORDERS, R02R.RATE_CONSTANTS,
+            R02R.ACTIVATION_ENERGIES, R02R.HEAT_OF_REACTION)):
+        rows += [
+            ("Reactions", f"Rxn {i + 1}", rxn),
+            ("Reactions", f"Rxn {i + 1} orders",
+             ", ".join(f"{k} {v:g}" for k, v in orders.items())),
+            ("Reactions", f"Rxn {i + 1} k, Ea, ΔH",
+             f"{k_i:.5g} L/mol/s; {ea:.1f} J/mol; {dh:g} J/mol"),
+        ]
+    rows.append(("Reactions", "T_ref (k quoted at)",
+                 f"{R02R.KINETICS_TEMP_REF:g} K; R02R's settings, unchanged"))
+    return rows
+
+
 def settings_rows(reactor, profiles):
     fed, out = mass_closure(reactor)
     rows = [
-        ("Vessel", "Reactions, jacket, charge", "R02R's (see R02R.py)"),
-        ("Feeds", "D01H slurry",
+        ("Vessel", "Charge, diameter",
+         f"{CHARGE_MASS:.4g} kg, {VESSEL_DIAMETER:.4g} m (R02R's x "
+         f"{R_SIDE_SCALE:g}, x {R_SIDE_SCALE:g}^(1/3)); jacket R02R's"),
+        *reaction_rows(),
+        ("Feeds", "Slurry feed",
          f"{sum(DESIGN_FEED['liquid'].values()) * 1e3:.4g} g/s liquid + "
          f"{DESIGN_FEED['f_crystals'] * 1e3:.4g} g/s F crystals "
          f"(~{DESIGN_FEED['csd_mean']:.0f} um) at {DESIGN_FEED['temp']} K"),
         ("Feeds", "Makeup",
-         f"R02R's feed without F, {float(makeup_stream().mass_flow) * 1e3:.4g}"
-         " g/s"),
+         f"R02R's feed without F x {MAKEUP_SCALE:g}, "
+         f"{float(makeup_stream().mass_flow) * 1e3:.4g} g/s"),
         ("Solubility", "Model", "ln c_sat = a + b/T + c ln T [kg/kg H]"),
     ]
     temp = profiles.temp[-1]
@@ -522,10 +568,43 @@ def plot_settings(reactor, profiles):
                               width=11)
 
 
+def plot_native(reactor):
+    """The same run through PharmaPy's own ``Plotting.plot_function``, as
+    ``R02R.plot_native`` does: liquid holdup per solute, temperature and
+    jacket duty, then vessel volume, outlet flow and total mass held.
+
+    PharmaPy's ``supersat``, ``solubility`` and ``mu_n`` only describe solid
+    0 (F), so they are left out; ``CR02R_profiles`` covers every solid.
+    """
+    from PharmaPy.Plotting import plot_function
+
+    result = reactor.result
+    view = SimpleNamespace(result=result, states_di=result.di_states,
+                           fstates_di=result.di_fstates)
+    solutes = [n for n in reactor.name_species if n != SOLVENT_NAME]
+    fig, axes = plot_function(
+        view,
+        (["mass_j_liquid0", solutes], "global_temp", "q_ht",
+         "vessel_vol", "outlet_vol_flow", "Total_m_in_vessel"),
+        fig_map=(0, 1, 2, 3, 4, 5),
+        nrows=2, ncols=3,
+        ylabels=("m_j", "T", "Q_ht", "V", "Q_out", "m_total"),
+        figsize=(15, 8),
+    )
+    for axis in axes.flatten():
+        axis.set_xlabel("time (s)")
+    # PharmaPy tags Total_m_in_vessel with kg/s; it is a mass held.
+    axes.flatten()[5].set_ylabel("$m_{total}$ (kg)")
+    fig.suptitle("CR02R - PharmaPy.Plotting.plot_function")
+    fig.tight_layout()
+    return fig
+
+
 def save_figures(reactor, out_dir: Path = RESULTS_DIR, profiles=None):
     profiles = history(reactor) if profiles is None else profiles
     out_dir.mkdir(parents=True, exist_ok=True)
     figures = {"CR02R_profiles": plot_profiles(profiles),
+               "CR02R_native": plot_native(reactor),
                "CR02R_csd": plot_csd(reactor),
                "CR02R_settings": plot_settings(reactor, profiles)}
     for name, fig in figures.items():

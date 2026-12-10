@@ -1,7 +1,7 @@
 """Two-feed jacketed CSTR with three parallel reactions, on PharmaPy's
 refactored ContinuousReactor.
 
-The flowsheet is::
+The unit::
 
     FEED --> R02R
 
@@ -97,12 +97,12 @@ REACTIONS_AS_WRITTEN = [
 # Mass balance. With the database molecular weights the reactants weigh
 # 493.26 g/mol, and the products as written 282.17 (D + H), 356.21 (E + H)
 # and 280.05 (J + H): 137-213 g/mol vanishes per mol of product (CR02R's
-# 1.2 % mass gap in the flowsheet). With CLOSE_MASS_WITH_H, each reaction
+# 1.2 % mass gap). With CLOSE_MASS_WITH_H, each reaction
 # makes the whole number of H (at least 1) whose product mass comes closest
 # to the reactants', computed from the database (``mass_closing_h``):
 # D + 5 H, E + 3 H and J + 5 H, leaving +29.1, -16.9 and +27.0 g/mol
 # (+5.9 %, -3.4 %, +5.5 %); whole numbers of H (60.05 g/mol) cannot do better.
-# The rate laws (orders on the reactants) are unchanged. Flowsheets can turn
+# The rate laws (orders on the reactants) are unchanged. Callers can turn
 # it off with set_mass_closing_h(False) before building.
 CLOSE_MASS_WITH_H = True
 MASS_CLOSING_SPECIES = "H"

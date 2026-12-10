@@ -1,6 +1,6 @@
-"""Tests for D02R, the B wash (block W02R) on the F01R cake.
+"""Tests for D02R, the B wash (block W02R) of a D/E cake.
 
-The fixture solves the R02R -> D01R -> F01R -> D02R chain once.
+The fixture solves D02R once on its design feed.
 
 Units: mass flow [kg/s], concentration [mol/L], time [s].
 """
@@ -10,7 +10,6 @@ import warnings
 import numpy as np
 import pytest
 
-# D02R puts F01R, D01R, R02R and CustomUnitOps on the path, so it is first.
 import D02R
 
 
@@ -18,7 +17,7 @@ import D02R
 def run():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cake, cake_flow, tank = D02R.run_flowsheet()
+        cake, cake_flow, tank = D02R.run_unit()
         return (cake, cake_flow, tank, D02R.history(tank, cake_flow),
                 D02R.final_balance(tank))
 

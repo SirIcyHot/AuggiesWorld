@@ -1,6 +1,6 @@
 """Reactive continuous crystallizer on PharmaPy's refactored vessel API.
 
-The flowsheet is::
+The unit::
 
     FEED_A --+
              +--> CR01
@@ -112,9 +112,9 @@ from PharmaPy.Kinetics import RxnKinetics  # noqa: E402
 # Mass balance. With the database molecular weights, R01H's 2 A + C --> F
 # takes 2 x 63.01 + 140.19 = 266.21 g/mol to 248.12 g/mol: 18.09 g/mol of
 # mass vanishes with every mol of F, exactly one B (18.015, the solvent).
-# In the flowsheet that was 0.025 g/s out of CR01H's 1.235 g/s (2 %).
+# That was 0.025 g/s out of CR01H's 1.235 g/s (2 %).
 # PRODUCE_B = True writes the reaction as 2 A + C --> F + B, which closes the
-# balance to 0.075 g/mol (0.03 %). The rate law is unchanged. Flowsheets can
+# balance to 0.075 g/mol (0.03 %). The rate law is unchanged. Callers can
 # turn it off with set_produce_b(False) before building.
 PRODUCE_B = True
 REACTIONS = list(R01H_REACTIONS)

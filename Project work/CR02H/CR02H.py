@@ -1,22 +1,21 @@
 """Reactive continuous crystallizer driven to zero F solubility with extra A.
 
-The flowsheet is::
+The unit::
 
-    FEED_A --+                CR01 outlet --+
-             +--> CR01  ...                 +--> CR02
-    FEED_C --+                     A_PUSH --+
+    slurry (F crystals in a B-based liquor) --+
+                                              +--> CR02 --> slurry
+    A_PUSH (pure A) --------------------------+
 
-``CR02`` is fed by CR01's outlet instead of CR01's fresh feeds A and C:
-``cr01_feed`` solves ``CR01H`` and takes its outlet stream at the final
-(steady) state -- liquid at CR01's temperature and composition, plus CR01's
-crystals when ``FEED_SOLIDS`` is on. A second feed of A (``A_PUSH``) raises
-the liquid [A] until the F solubility correlation reaches zero. The vessel
+``CR02`` is fed a slurry of F crystals in a liquor still holding A and C,
+plus a second feed of A (``A_PUSH``) that raises the liquid [A] until the F
+solubility correlation reaches zero. Standalone the slurry is
+``DESIGN_FEED``: a fixed stream (temperature, liquid mass flow of each
+species, and the F crystals as a mass flow with its real size distribution (``design_feed_csd.json``)); ``FEED_SOLIDS`` False feeds only its liquid. The vessel
 (initial charge and jacket coolant) runs at ``CR02_TEMPERATURE``. The
 reaction ``2 A + C -> F``, the vessel and the crystallization kinetics
-(nucleation, growth, size grid and solubility correlation) are all taken
-from ``CR01H``, which in turn takes the reaction from ``R01H``. CR01 must
-use the same size grid, since a fed crystal distribution is not
-interpolated between grids.
+(nucleation, growth, size grid and solubility correlation) are CR01H's
+settings (CR01H is not run), which in turn takes the reaction from
+``R01H``.
 
 The CR01 solubility correlation::
 
@@ -74,7 +73,7 @@ from PharmaPy.Phases_Refactored import LiquidPhase, SolidPhase
 from PharmaPy.Crystallizers_Refactored import ContinuousCrystallizer
 from PharmaPy.Reactive_Crystallizers import ContinuousReactiveCrystallizer
 from PharmaPy.Utilities import CoolingWater
-# CR01H (its feed and settings) and R01H each have their own folder.
+# CR01H and R01H are read for their settings only; neither is run.
 HERE = Path(__file__).resolve().parent          # Project work/CR02H
 sys.path[:0] = [str(HERE.parent / "CR01H"), str(HERE.parent / "R01H")]
 RESULTS_DIR = HERE / "results"
@@ -120,41 +119,50 @@ from CR01H import (  # noqa: E402
     plot_native,
     reacting_species,
     replay_balances,
-    run_reactor as run_cr01,
     steady_state_gap,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "CustomUnitOps"))
-from continuous_filter import flow_from_vessel, stream_from_flow  # noqa: E402
+from continuous_filter import stream_from_flow  # noqa: E402
+import design_feed  # noqa: E402
 
 
 # CR02-only settings. Everything else comes from CR01H.
 CR02_TEMPERATURE = 5 + 273.15  # K, initial charge and jacket coolant inlet
 FEED_A_PUSH = {"A": 1.0}  # mass fraction, pure A
-# kg/s. With the CR01 liquid feed this gives [A] ~2.48 mol/L at steady
+# kg/s. With the design slurry feed this gave [A] ~2.48 mol/L at steady
 # state against a zero point of ~1.68 mol/L at the ~280.5 K the vessel
 # settles at (47% over, not PUSH_MARGIN); --size-feed would trim it.
 FLOW_A_PUSH = 1.0e-4
 PUSH_MARGIN = 0.10  # steady-state [A] / zero-solubility [A] - 1
 SUPERSATURATION_TYPE = "absolute"  # relative is undefined at c_sat = 0
-# Feed CR01's crystals along with its liquid. False drops them, as if CR01's
-# outlet were filtered first, and feeds only the (F-saturated) liquid.
-# The slurry is rebuilt from CR01's discharge by continuous_filter rather
-# than taken from CR01's Outlet: PharmaPy sizes an Outlet's solid stream per
-# vessel volume, not per flow, so fed as-is its crystals arrive ~1000x too
-# dilute and its mass reads ~700 g/s in CR02's energy balance.
+# Feed the slurry's crystals along with its liquid. False drops them, as if
+# the slurry were filtered first, and feeds only the (F-saturated) liquid.
 FEED_SOLIDS = True
 
+# The slurry fed standalone [kg/s]; crystals as (mass flow [kg/s], mean
+# [um], std [um]) summarising its size
+# distribution; the shape itself is in design_feed_csd.json.
+DESIGN_FEED = {  # CR01H out, full/Coupled flowsheet, 16 h, no recycle (2026-12-02); crystal mean/std summarise its size distribution, stored in design_feed_csd.json
+    "temp": 286.40,  # K
+    "liquid": {"B": 0.00084642, "F": 7.5104e-05, "A": 4.5811e-05,
+               "C": 1.7499e-06},
+    "crystals": {"F": (0.00028919, 2483, 1240)},
+}
+# The real size distribution of each species' crystals (the shape; the
+# mass flows above set the amount).
+DESIGN_FEED["csd"] = design_feed.load_csd(HERE / "design_feed_csd.json")
 
-def cr01_feed(database_path: Path | str = DEFAULT_DATABASE_PATH,
-              solids: bool = FEED_SOLIDS) -> MixedStream:
-    """Solve CR01H and return its discharge at the final time as CR02's feed.
+DESIGN_FEED_SOLVENT = "B"
 
-    The discharge holds constant flows, temperature and composition (and
-    the crystal number flow, with ``solids``), so it feeds CR02 as a steady
-    stream rather than CR01's start-up transient.
-    """
-    flow = flow_from_vessel(run_cr01(database_path))
+
+def design_slurry(database_path: Path | str = DEFAULT_DATABASE_PATH,
+                  solids: bool = FEED_SOLIDS) -> MixedStream:
+    """``DESIGN_FEED`` as a steady feed stream on ``CRYSTAL_SIZE_GRID``
+    (liquid only without ``solids``)."""
+    flow = design_feed.slurry_flow(
+        DESIGN_FEED, database_path, database_species(Path(database_path)),
+        DESIGN_FEED_SOLVENT, CRYSTAL_SIZE_GRID, CRYSTAL_KV, ["F"])
     return stream_from_flow(flow, include_solid=solids)
 
 
@@ -198,13 +206,13 @@ def build_reactor(
     flow_a_push: float = FLOW_A_PUSH,
     feed: MixedStream | None = None,
 ) -> ContinuousCrystallizer:
-    """Build CR02: CR01's outlet as feed, CR01's kinetics, plus the A push.
+    """Build CR02: the slurry feed, CR01's kinetics, plus the A push.
 
-    ``feed`` defaults to ``cr01_feed(database_path)``; pass one to avoid
-    re-solving CR01. It is copied, so one feed can build several reactors.
+    ``feed`` defaults to ``design_slurry(database_path)``. It is copied, so
+    one feed can build several reactors.
     """
     database_path = Path(database_path)
-    feed = cr01_feed(database_path) if feed is None else feed
+    feed = design_slurry(database_path) if feed is None else feed
     species_names = database_species(database_path)
     solvent_name = database_solvent(species_names)
 
@@ -303,9 +311,9 @@ def size_push_feed(
 
     Secant iteration on ``push_excess(flow) - margin``, one full solve per
     step. ``tol`` is on the excess, so 0.01 lands within one percentage point
-    of ``margin``. CR01 is solved once for the feed and reused.
+    of ``margin``.
     """
-    feed = cr01_feed(database_path) if feed is None else feed
+    feed = design_slurry(database_path) if feed is None else feed
 
     def miss(flow):
         reactor = run_reactor(database_path, flow_a_push=flow, feed=feed)
@@ -484,13 +492,13 @@ def settings_rows(reactor: ContinuousCrystallizer) -> list[tuple[str, str, str]]
         ("Initial conditions", "Volume",
          f"{initial_vol:.4g} m³ ({initial_mass:g} kg derived)"),
         ("Initial conditions", "Charge", composition(INITIAL_REACTOR)),
-        ("Feeds", "CR01 liquid",
+        ("Feeds", "Slurry liquid",
          f"{float(np.sum(feed_liquid.mass_flow)):.4g} kg/s, "
          f"{composition(feed_solutes)}"),
-        ("Feeds", "CR01 crystals",
+        ("Feeds", "Slurry crystals",
          f"{feed_solid_flow:.4g} kg/s F" if feed_solid is not None
          else "none (FEED_SOLIDS off)"),
-        ("Feeds", "CR01 outlet temp.", f"{float(feed_liquid.temp):.4g} K"),
+        ("Feeds", "Slurry temp.", f"{float(feed_liquid.temp):.4g} K"),
         ("Feeds", "A push", f"{push_flow:g} kg/s, {composition(FEED_A_PUSH)} "
                             f"at {FEED_TEMPERATURE:g} K"),
         ("Feeds", "Residence time", f"{tau:g} s ({tau / 60:.1f} min)"),
@@ -569,7 +577,7 @@ def plot_mass_balance(reactor: ContinuousCrystallizer,
     to_solid = balances.to_solid[-1] * to_g
     outlet = balances.outlet[-1] * to_g
     accumulation = balances.accumulation[-1] * to_g
-    feed_labels = ["CR01 liquid", "A push"] + [
+    feed_labels = ["Slurry liquid", "A push"] + [
         f"Feed {i + 1}" for i in range(2, len(feeds))]
 
     def cell(value):
@@ -661,10 +669,9 @@ if __name__ == "__main__":
 
     database = Path(os.environ.get("PHARMAPY_DATABASE", DEFAULT_DATABASE_PATH))
 
-    print("Solving CR01 for CR02's feed"
-          + (" (liquid + crystals)..." if FEED_SOLIDS else
-             " (liquid only)..."))
-    feed = cr01_feed(database)
+    print("Design feed"
+          + (" (liquid + crystals)" if FEED_SOLIDS else " (liquid only)"))
+    feed = design_slurry(database)
 
     flow_a_push = FLOW_A_PUSH
     if args.size_feed:

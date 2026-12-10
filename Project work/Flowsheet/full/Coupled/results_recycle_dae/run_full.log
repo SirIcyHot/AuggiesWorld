@@ -1,0 +1,380 @@
+full/Coupled recycle flowsheet (IDA), tear iterate, recycle fraction 1, wash recovery 0.95
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 379.146938111859, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 382.098187618251, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 383.573812371448, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:1231: RuntimeWarning: divide by zero encountered in divide
+  return mass / phase.mw / phase.vol
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:1231: RuntimeWarning: invalid value encountered in divide
+  return mass / phase.mw / phase.vol
+C:\Users\17asi\Coding\AuggiesWorld\Project work\Flowsheet\full\Coupled\Flowsheet_dae.py:261: RuntimeWarning: invalid value encountered in multiply
+  return np.asarray(mole_conc, dtype=float) * self.mw * liquid_flow
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 2521.81150631738, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 3241.36012853616, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 3481.20966927576, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 3722.35336221359, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 4081.26490519082, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 4681.32014110588, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 4922.20500360407, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 5401.99898957778, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 5521.89893158888, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 6002.06573920086, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 6241.70862299987, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 6361.53006489937, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 6842.13739251834, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 7680.88748581488, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 7921.41140962785, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 8161.05429342686, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 8402.45925725386, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 8642.10214105293, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 8761.48306294547, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 8882.18554485897, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 9002.44750676547, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 9241.20935055053, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 9601.55471626305, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 9722.25719817653, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 9841.19760006208, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 9961.90008197556, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 10081.7215238751, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 10202.4240057886, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 10321.3644076741, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 10442.0668895876, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 10561.8883314871, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 11042.0551390991, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 11282.5790629121, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 11761.8648305101, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 11881.6862724097, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 12122.2101962226, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 12242.9126781361, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 12602.3770038347, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 12721.3174057202, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 12842.0198876337, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 12961.8413295332, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 13321.2555259444, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 13561.678528935, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 13801.2618706812, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 14041.4049865903, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 15000.8433560946, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 15121.0687441636, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 15242.1119920153, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 15480.9270485877, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 15720.9688948343, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 15841.1942829033, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 15961.4196709723, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 16080.8271992585, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 16201.8704471102, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 16441.9122933568, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 16681.5452097121, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 16681.9541396035, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 16801.7705977812, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 16921.5870559589, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 17042.2213739193, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 17161.2199723142, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 17400.8528886695, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 17521.0782767385, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 17641.3036648076, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 17761.5290528767, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 17880.936581163, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 18001.9798290147, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 18121.7962871924, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 18361.0202736563, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 18601.4710497944, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 18841.5128960411, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 18960.9204243274, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19081.1458123964, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19201.7801303568, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19321.1876586431, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19561.6384347812, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19681.8638228503, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19800.4534913538, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19922.3145989884, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 19922.7235288798, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 20042.1310571661, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 20161.1296555609, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 20282.1729034127, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 20642.4401377285, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 20761.029806232, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 20882.0730540838, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21002.2984421529, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21120.8881106564, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21241.1134987254, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21362.1567465773, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21600.5628732584, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21722.423980893, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21841.8315091793, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 21961.2390374656, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 22082.2822853174, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 22082.6912152088, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 22441.7316598504, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 22562.3659778108, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 22801.9988941661, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 23042.4496703042, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 23161.4482686991, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 23401.0811850544, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 23522.1244329063, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 23642.3498209753, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 24241.0231819722, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 24362.066429824, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 24481.8828880016, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 24601.6993461793, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 24961.966580495, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 25081.3741087813, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 25202.4173566331, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 25321.8248849194, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 25441.2324132057, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 25681.6831893438, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 25802.3175073042, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 25920.9071758077, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 26161.7668818372, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 26402.2176579753, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 26641.4416444393, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 26761.6670325083, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 27120.7074771499, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 27242.1596548931, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 27482.2015011398, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 27721.8344174951, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 27962.2851936332, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 28081.6927219195, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 28201.9181099885, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 28442.3688861266, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 28561.7764144129, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 28681.1839426992, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 28801.4093307682, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 28922.0436487287, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 29160.8587053012, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 29522.3527292912, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 29641.7602575774, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 29761.9856456465, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 30121.4350201795, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 30241.6604082486, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 30361.8857963176, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 30481.2933246039, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 30841.1516290283, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 30841.5605589197, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 30960.9680872059, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 31201.8277932354, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 31322.0531813045, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 31443.9142889391, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 31681.0936259461, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 31922.362261867, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 32161.9951782223, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 32281.4027065086, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 32401.6280945777, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 32643.7145902814, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 32762.3042587849, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 33121.344703426, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 33244.0236708432, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 33360.977619781, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 33481.2030078499, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 33601.0194660273, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 33721.2448540962, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 33841.8791720565, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 34082.3299481943, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 34200.9196166976, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 34321.9628645493, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 34683.0479586474, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 34801.6376271507, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 34921.8630152196, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 35161.0870016832, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 35520.9453061071, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 35641.9885539588, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 35762.2139420277, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 35882.4393300966, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 36121.2543866687, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 36242.2976345204, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 36361.7051628065, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 36481.1126910925, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 36601.3380791614, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 36721.9723971217, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 36842.1977851906, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 37202.0560896145, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 37321.4636179006, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 37561.9143940384, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 37680.9129924331, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 37922.1816283537, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 38042.4070164225, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 38161.8145447087, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 38282.0399327775, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 38402.2653208464, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 38520.8549893498, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 38641.8982372015, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 39001.7565416253, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 39121.9819296942, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 39362.432705832, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 39481.8402341181, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 39601.6566922956, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 39962.3328565023, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40080.9225250057, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40201.9657728574, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40321.3733011435, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40441.5986892124, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40563.4597968468, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40681.2316055674, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40801.0480637449, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 40922.0913115966, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 41160.9063681688, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 41401.7660741979, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 41522.4003921582, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 41761.2154487304, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 41881.4408367993, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 42121.8916129371, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 42241.2991412232, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 42361.5245292921, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 42481.3409874696, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 42720.9739038246, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 42842.0171516763, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 43081.6500680313, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 43441.5083724552, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 43561.733760524, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 43682.3680784843, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 43801.7756067704, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 43921.1831350565, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 44041.4085231254, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 44161.2249813029, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 44281.8592992632, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 44401.2668275493, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 44640.8997439042, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 45121.3923662884, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 45242.43561414, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 45721.2925169586, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 45841.5179050275, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 45961.7432930964, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 46081.1508213825, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 46201.3762094514, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 46441.4180556978, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 46561.2345138753, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 46681.4599019442, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 46801.2763601217, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 46921.5017481905, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 47161.9525243283, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 47281.3600526144, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 47401.9943705747, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 47641.6272869297, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 47881.2602032847, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 48001.4855913536, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 48122.5288392053, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 48601.3857420239, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 48960.8351165564, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 49081.0605046253, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 49201.2858926942, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 49441.736668832, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 49801.5949732558, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 50042.0457493936, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 50161.4532776797, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 50281.6786657486, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 50521.3115821036, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 50641.5369701725, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 50761.7623582414, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 51001.3952745964, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 51122.4385224481, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 51241.0281909514, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 51361.2535790203, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 51600.8864953753, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 51721.1118834442, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 51841.3372715131, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 52081.7880476509, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 52202.0134357198, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 52322.2388237887, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 52440.828492292, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 53041.546502745, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 53161.7718908139, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 53521.2212653464, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 53640.6287936324, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 53761.6720414841, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 53881.4884996616, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 54001.7138877304, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 54121.9392757993, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 54362.3900519371, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 54722.248356361, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 54840.8380248643, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 54961.0634129332, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 55320.9217173571, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 55441.147105426, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 55560.9635636035, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 55681.1889516724, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 55920.8218680274, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 56281.0891023426, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 56521.5398784804, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 56760.763864944, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 56882.2160426871, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 57002.4414307559, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 57121.0310992593, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 57242.074347111, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\idas\idas_ls.c:1728][idaLsPerf] Warning: at t = 57482.1161933573, poor iterative algorithm performance. Nonlinear convergence failure rate is 1.
+
+Concurrent solve on IDA: 1024 states, 514 saved points, t = 16.0 h, 436.6 min wall, linear solver krylov, tears 1 (iterate; 391563 iterated, at most 2 sweeps)
+
+Streams at the final time [g/s]:
+  stream                   T [K]     total    solids  main components
+  Feed A makeup           293.15    0.1008    0.0000  A 0.08393, B 0.01685
+  Filtrate 1 recycle      279.87    0.9272    0.0000  B 0.7922, A 0.135
+  Feed C                  293.15    0.2070    0.0000  C 0.1944, B 0.01263
+  CR01H out               282.70    1.2596    0.3016  B 0.8464, F 0.06391, A 0.04583, C 0.001767 | solid F 0.3016
+  A push                  293.15    0.1000    0.0000  A 0.1
+  CR02H out               279.87    1.3597    0.3658  B 0.8466, A 0.1443, F 0.002807, C 8.511e-05 | solid F 0.3658
+  F01H cake               279.87    0.4261    0.3622  B 0.05445, A 0.009281, F 0.0001805, C 5.474e-06 | solid F 0.3622
+  Filtrate 1              279.87    0.9336    0.0037  B 0.7922, A 0.135, F 0.002626, C 7.964e-05 | solid F 0.003658
+  Filtrate 1 purge        279.87    0.0064    0.0037  F 0.002626, C 7.964e-05 | solid F 0.003658
+  W02H wash H makeup      298.15    0.0782    0.0000  H 0.0782
+  W02H wash H recovered   281.12    0.4218    0.0000  H 0.4218
+  W02H cake               281.12    0.4214    0.3582  H 0.056, B 0.006098, A 0.001039, F 6.518e-05 | solid F 0.3582
+  W02H filtrate           281.12    0.5047    0.0036  H 0.444, B 0.04835, A 0.008241, F 0.0005168 | solid F 0.003618
+  W02H filtrate waste     281.12    0.0829    0.0036  B 0.04835, H 0.0222, A 0.008241, F 0.0005168 | solid F 0.003618
+  Feed H                  298.15    0.5000    0.0000  H 0.5
+  D01H out                281.12    0.9214    0.3577  H 0.556, B 0.006098, A 0.001039, F 0.0005141 | solid F 0.3577
+  CR02R makeup            303.15   18.1323    0.0000  G 7.966, H 5.274, A 3.579, I 1.314
+  CR02R out               332.95   19.0594    0.0697  G 7.818, H 6.171, A 3.489, I 1.198 | solid F 0.0009602, D 0.02224, E 0.04125, J 0.005253
+  Feed B                  298.15   20.0000    0.0000  B 20
+  D01R out                293.15   39.0543    0.3429  B 20.01, G 7.818, H 6.17, A 3.489 | solid D 0.1193, E 0.2235, J 3.871e-06
+  F01R cake               293.15    0.4849    0.3395  B 0.07518, G 0.02938, H 0.02319, A 0.01311 | solid D 0.1181, E 0.2213, J 3.832e-06
+  Filtrate 2              293.15   38.5693    0.0034  B 19.93, G 7.789, H 6.146, A 3.476 | solid D 0.001193, E 0.002235
+  W02R wash B makeup      298.15    0.0755    0.0000  B 0.07555
+  W02R wash B recovered   293.15    0.4245    0.0000  B 0.4245
+  W02R cake               293.15    0.4802    0.3361  B 0.1284, G 0.006558, H 0.005175, A 0.002927 | solid D 0.117, E 0.2191
+  W02R filtrate           293.15    0.5048    0.0034  B 0.4468, G 0.02283, H 0.01801, A 0.01019 | solid D 0.001182, E 0.002213
+  W02R filtrate waste     293.15    0.0804    0.0034  G 0.02283, B 0.02234, H 0.01801, A 0.01019 | solid D 0.001182, E 0.002213
+  Feed L                  298.15    8.0000    0.0000  L 8
+  D03R product            293.15    8.4864    0.0011  L 8, E 0.2223, B 0.1285, D 0.1192 | solid D 0.0003502, E 0.0007528
+
+Mass closure [g/s], (in - out) at the final time:
+  CR01H   in    1.2350  out    1.2596  gap  -0.02455 ( -1.99%)
+  CR02H   in    1.3596  out    1.3597  gap  -0.00011 ( -0.01%)
+  F01H    in    1.3597  out    1.3597  gap   0.00000 (  0.00%)
+  Split 1 in    0.9336  out    0.9336  gap   0.00000 (  0.00%)
+  W02H    in    0.9261  out    0.9261  gap  -0.00000 ( -0.00%)
+  Clean H in    0.5047  out    0.5047  gap  -0.00000 ( -0.00%)
+  D01H    in    0.9214  out    0.9214  gap  -0.00000 ( -0.00%)
+  CR02R   in   19.0536  out   19.0594  gap  -0.00574 ( -0.03%)
+  D01R    in   39.0594  out   39.0543  gap   0.00511 (  0.01%)
+  F01R    in   39.0543  out   39.0543  gap   0.00000 (  0.00%)
+  W02R    in    0.9849  out    0.9850  gap  -0.00003 ( -0.00%)
+  Clean B in    0.5048  out    0.5048  gap   0.00000 (  0.00%)
+  D03R    in    8.4802  out    8.4864  gap  -0.00622 ( -0.07%)
+  Plant   in   47.1938  out   47.2254  gap  -0.03155 ( -0.07%)
+
+Fresh feed saved by the recycles [g/s]:
+  Feed A makeup        A 0.219 -> 0.08393, B 0.809 -> 0.01685  (90.2% less fresh feed)
+  W02H wash H makeup   H 0.5 -> 0.0782  (84.4% less fresh feed)
+  W02R wash B makeup   B 0.5 -> 0.07555  (84.9% less fresh feed)
+
+CR01H mixed feed (makeup + recycle) at the end: 1.0280 g/s at 281.17 K (Feed A alone: 293.15 K)
+F01H link vs ContinuousFilter: 1.27e-16 relative
+
+Change over the last 10 % of the run (settled below ~1 %):
+  CR01H       0.00%
+  CR02H       0.00%
+  D02H        0.00%
+  D01H        0.00%
+  CR02R       0.56%
+  D01R        0.18%
+  D02R        0.19%
+  D03R        0.31%
+
+Streams saved to C:\Users\17asi\Coding\AuggiesWorld\Project work\Flowsheet\full\Coupled\results_recycle_dae\flowsheet_streams.json
+Figures saved to C:\Users\17asi\Coding\AuggiesWorld\Project work\Flowsheet\full\Coupled\results_recycle_dae
+IDA residuals rejected and retried: 0

@@ -1,41 +1,48 @@
-"""D01R: continuous antisolvent crystallizer on the R02R outlet.
+"""D01R: continuous antisolvent crystallizer for D and E, with B.
 
-The flowsheet is::
+The unit::
 
-    FEED_A --+                R02R outlet --+
-             +--> R02R  ...                 +--> D01R --> slurry
-    FEED_B --+                ANTISOLVENT --+
+    slurry (D, E, J in an H-based liquor, + D, E, J crystals) --+
+                                                                +--> D01R --> slurry
+    ANTISOLVENT (pure B) ---------------------------------------+
 
-``D01R`` is a ``PharmaPy.Crystallizers_Refactored.ContinuousCrystallizer``
-charged with B and fed two streams: R02R's outlet (``r02r_feed`` solves
-``R02R`` and takes its outlet at the final, steady state) and pure B as
-antisolvent. R02R runs in H, so its outlet holds no B. B lowers the
+``D01R`` is a jacketed ``PharmaPy.Reactive_Crystallizers.
+ContinuousReactiveCrystallizer`` charged with B and fed two streams: an H-based slurry carrying D, E and J
+(dissolved and as crystals) and pure B as antisolvent. B lowers the
 solubility of D and E faster than it dilutes them, and each crystallizes as
 its own solid phase with its own population balance, nucleation, growth and
-dissolution kinetics. J, R02R's third product, dissolves in B and stays in
-the liquid, leaving with the mother liquor (Filtrate 2 in the flowsheet)
-apart from what the cake liquid carries on. J still has a solid phase, with
-a fixed solubility (``J_SOLUBILITY``) far above its concentration and only
-dissolution kinetics: in the flowsheet CR02R sends J crystals, which
-dissolve here. Standalone the R02R outlet carries none, so it stays empty.
-The R02R reactions are not carried into the tank: D01R only crystallizes.
+dissolution kinetics. J dissolves in B and stays in the liquid, leaving with
+the mother liquor apart from what a cake would carry on. J still has a solid
+phase, with a fixed solubility (``J_SOLUBILITY``) far above its
+concentration and only dissolution kinetics, so fed J crystals dissolve.
+
+One reaction runs in the liquid, G + B --> 2 H, first order in G and in B
+and mildly exothermic (-60 kJ/mol); at the 34 min residence time and the
+60 C jacket it converts ~96.6 % of the G fed (``temperature_study.py`` maps
+conversion against temperature, ``residence_study.py`` against residence
+time). The jacket fluid enters at ``CRYSTALLIZER_TEMPERATURE`` (60 C, raised
+from 20 C, where only ~77 % converted); it takes the heat of reaction and of
+the ~60 C feed, so the tank runs a little above 60 C.
+
+Standalone D01R is fed ``DESIGN_FEED``: a fixed slurry (temperature, liquid
+mass flow of each species, and the D, E and J crystals as mass flows with
+their real size distributions from ``design_feed_csd.json``; crystals of
+any other species are counted as dissolved). ``run_unit(feed)`` runs it
+on any other feed.
 
 Solubility of each crystallizing species i (mol/L), with B as antisolvent::
 
     c_sat,i = S0_i * exp(-K_B * [B])
 
-S0_i is the solubility in B-free liquid, i.e. in R02R's outlet. It was set
-25 % above an earlier R02R outlet concentration. R02R now makes far more D
-and E (outlet ~0.27 and ~0.17 mol/L standalone against S0 0.0284 and
-0.01505), so its outlet arrives already supersaturated in D and E: solids
-would form in R02R, but the flowsheet assumes none do (all crystallization
-happens here). With K_B = 0.2 L/mol and 0.02 kg/s of antisolvent, D01R's
-steady [B] cuts both solubilities far enough that ~100 % of the D and E fed
-crystallizes. Raise K_B or ANTISOLVENT_FLOW to crystallize more.
+S0_i is the solubility in B-free liquid. The design feed's liquid is
+already supersaturated in D and E against S0. With K_B = 0.2 L/mol and
+0.02 kg/s of antisolvent, D01R's steady [B] cuts both solubilities far
+enough that ~100 % of the D and E fed crystallizes. Raise K_B or
+ANTISOLVENT_FLOW to crystallize more.
 
 The pure-B charge is far richer in B than the steady state, so the first
 solute to arrive meets a low solubility and crystallizes; those crystals
-redissolve as R02R's liquid displaces the charge, except where R02R's
+redissolve as the feed's liquid displaces the charge, except where that
 liquid is itself supersaturated (D and E). That start-up is what the
 dissolution kinetics act on.
 
@@ -53,7 +60,7 @@ feeds).
 
 The residence time comes from the solvent charge::
 
-    tau = INITIAL_MASS / (R02R outlet mass flow + ANTISOLVENT_FLOW)
+    tau = INITIAL_MASS / (feed mass flow + ANTISOLVENT_FLOW)
 
 and the run lasts ``NUM_RESIDENCE_TIMES`` of them, enough to reach steady
 state.
@@ -80,10 +87,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from PharmaPy.Crystallizers_Refactored import ContinuousCrystallizer
 from PharmaPy.DataClasses import PhaseConnection, PhaseRef
 from PharmaPy.IntegratorBackends import ScipyBackend
-from PharmaPy.Kinetics import CrystKinetics
+from PharmaPy.Kinetics import CrystKinetics, RxnKinetics
 from PharmaPy.Mechanisms import (
     OneDFVMMechanism,
     PopulationBalanceMechanism,
@@ -91,7 +97,9 @@ from PharmaPy.Mechanisms import (
 )
 from PharmaPy.MixedPhases_Refactored import MixedStream
 from PharmaPy.Phases_Refactored import LiquidPhase, SolidPhase
+from PharmaPy.Reactive_Crystallizers import ContinuousReactiveCrystallizer
 from PharmaPy.Streams_Refactored import LiquidStream
+from PharmaPy.Utilities import CoolingWater
 
 # ---------------------------------------------------------------- paths
 # Built from this file's location, so they work whichever folder Python is
@@ -100,9 +108,11 @@ HERE = Path(__file__).resolve().parent          # Project work/D01R.py
 R02R_DIR = HERE.parent / "R02R"
 RESULTS_DIR = HERE / "results"
 
-sys.path.insert(0, str(R02R_DIR))
+# R02R is read for its database helpers only; it is not run.
+sys.path[:0] = [str(R02R_DIR), str(HERE.parents[1] / "CustomUnitOps")]
 
 import R02R  # noqa: E402
+import design_feed  # noqa: E402
 
 DB_PATH = R02R.DEFAULT_DATABASE_PATH
 
@@ -111,29 +121,59 @@ DB_PATH = R02R.DEFAULT_DATABASE_PATH
 # solid phases from this tuple.
 CRYSTAL_SPECIES = ("D", "E")
 # J dissolves in B (see the module docstring). It still gets a solid phase,
-# last, so that J crystals arriving from CR02R in the flowsheet dissolve
-# through PharmaPy's own dissolution kinetics; standalone none arrive.
+# last, so that fed J crystals dissolve through PharmaPy's own dissolution
+# kinetics.
 SOLID_SPECIES = CRYSTAL_SPECIES + ("J",)
-SOLVENT_NAME = "B"  # the tank charge (R02R's solvent is H)
+SOLVENT_NAME = "B"  # the tank charge (the feed's solvent is H)
 ANTISOLVENT_NAME = "B"
 
 # Fresh antisolvent feed, pure ANTISOLVENT_NAME.
 # 0.02 kg/s, doubled from 0.01 (when J still crystallized here, to push it
 # from 95.8 % to 99.1 %); D and E crystallize ~100 % either way. Raising K_B
 # to 0.3 instead made scipy BDF fail in the start-up transient.
-ANTISOLVENT_FLOW = 2.0e-2  # kg/s
+# R-side scale (CR02R.R_SIDE_SCALE, 0.191; not imported, CR02R imports
+# D01R): the B feed, the charge and the diameter follow CR02R's makeup down,
+# keeping the B-to-slurry ratio and the residence time.
+R_SIDE_SCALE = 0.191
+ANTISOLVENT_FLOW = 2.0e-2 * R_SIDE_SCALE  # kg/s (was 20 g/s)
 ANTISOLVENT_TEMPERATURE = 25 + 273.15  # K
 
-# Tank charge: pure B. Its mass sets the residence time.
-INITIAL_MASS = 80.0  # kg
+# Tank charge: pure B. Its mass sets the residence time (~34 min). The
+# G + B --> 2 H reaction (below) converts ~96.6 % of the G fed at this size
+# and the 60 C jacket (~77 % at the old 20 C);
+# residence_study.py maps conversion against residence time (an MSMPR
+# converts k tau / (1 + k tau), k [B] ~1.6e-3 /s here).
+INITIAL_MASS = 80.0 * R_SIDE_SCALE  # kg (was 80 kg)
 INITIAL_COMPOSITION = {}  # solute mass fractions; solvent is the remainder
-CRYSTALLIZER_TEMPERATURE = 20 + 273.15  # K, held constant (isothermal tank)
-CRYSTALLIZER_DIAMETER = 0.2  # m
+# 60 C (was 20 C): k(T) is ~7.6x faster in the ~61.6 C tank than at 25.8 C,
+# which takes G's conversion from 77 % to 96.6 % at the same 80 kg charge
+# (temperature_study.py). The feed from CR02R arrives at ~60 C, so the
+# jacket only takes ~1.2 kW. Solubility here has no temperature term, so
+# the model shows no D or E lost to the hotter liquor.
+CRYSTALLIZER_TEMPERATURE = 60 + 273.15  # K, the charge and the jacket fluid
+CRYSTALLIZER_DIAMETER = 0.2 * R_SIDE_SCALE ** (1.0 / 3.0)  # m (was 0.2);
+# the jacket area is 4 V / D
 
-# Solubility c_sat = S0 * exp(-K_B [B]) [mol/L]. S0 was 1.25x an earlier
-# R02R outlet concentration; the current R02R outlet is supersaturated in D
-# and E (see the module docstring), and S0 is kept low so D01R crystallizes
-# nearly all of them in the more dilute coupled flowsheet too.
+# One reaction in the liquid: G + B --> 2 H, a mild exotherm. The molar
+# masses close: G 102.09 + B 18.015 = 2 x H 60.052 g/mol. Rate
+# r = k(T) [G] [B] [mol/(L s)], first order in each, with k = 5e-5 L/(mol s)
+# at 25 C and Ea = 50 kJ/mol, typical of an anhydride hydrolysing in water.
+REACTIONS = ["G + B --> 2 H"]
+REACTION_ORDERS = [{"G": 1.0, "B": 1.0}]
+RATE_CONSTANTS = np.array([5.0e-5])  # L/(mol s), at KINETICS_TEMP_REF
+ACTIVATION_ENERGIES = np.array([5.0e4])  # J/mol
+KINETICS_TEMP_REF = 25 + 273.15  # K
+HEAT_OF_REACTION = np.array([-6.0e4])  # J/mol, negative = exothermic
+
+# Cooling jacket (as R02R/CR02R): jacket area = 4 V / D. The coolant enters
+# at CRYSTALLIZER_TEMPERATURE, so the tank runs a little above it.
+REACTOR_H_CONV = 1000.0  # W/m**2/K, vessel side
+COOLANT_MASS_FLOW = 0.5  # kg/s
+COOLANT_TEMPERATURE = CRYSTALLIZER_TEMPERATURE  # K
+COOLANT_H_CONV = 1000.0  # W/m**2/K, jacket side
+
+# Solubility c_sat = S0 * exp(-K_B [B]) [mol/L]. S0 is kept low so D01R
+# crystallizes nearly all the D and E fed, even from a dilute feed.
 SOLUBILITY_S0 = {"D": 0.0284, "E": 0.01505}  # mol/L
 # L/mol: each 1 mol/L of B in the liquid multiplies every solubility by
 # exp(-K_B) = 0.82; at 0.01 kg/s of B the tank settled at ~19.4 mol/L B,
@@ -141,7 +181,7 @@ SOLUBILITY_S0 = {"D": 0.0284, "E": 0.01505}  # mol/L
 # doubles that B feed. 0.0364 (0.49 at steady state) crystallizes ~4 %.
 ANTISOLVENT_K_B = 0.2
 # J's solubility [mol/L], with no antisolvent effect: J dissolves in B. About
-# 25x the J the flowsheet brings in (~0.004 mol/L dissolved plus crystals), so
+# 25x the J the design feed brings in (~0.004 mol/L dissolved plus crystals), so
 # J crystals always meet undersaturated liquid (sigma ~ -0.96).
 J_SOLUBILITY = 0.1
 
@@ -158,8 +198,8 @@ GROWTH = {**{name: (10.0, 0.0, 1.0) for name in CRYSTAL_SPECIES},
 # 1 mm crystal dissolves in ~20 s at sigma = -1, against a ~0.8 h residence
 # time, so the tank still settles in the same number of residence times.
 # On the 20 um grid it puts the dissolution eigenvalues near k_d / dx ~2.5 /s;
-# the old 5e5 um/s put them near 5e4 /s, which stalled unpreconditioned
-# GMRES in the coupled flowsheet.
+# the old 5e5 um/s put them near 5e4 /s, which stalls unpreconditioned
+# GMRES.
 DISSOLUTION = {
     "D": (50.0, 0.0, 1.0),
     "E": (50.0, 0.0, 1.0),
@@ -170,16 +210,34 @@ DISSOLUTION = {
 # untracked; the report warns if that exceeds 1 % of the crystal mass. At
 # these settings 99.99 % of the crystal mass stayed below ~1.4 mm (J, the
 # largest, when it still crystallized here); the old 1-601 um grid lost up to 28 % of it. 20 um cells (101
-# per species, was 10 um and 201): only the crystal masses are used
-# downstream, not the size distribution, and the coarser grid halves the
-# states of D01R, D02R and D03R and doubles the time a crystal takes to
-# cross one cell in D03R, which set the flowsheet solver's step size.
+# per species, was 10 um and 201): the coarser grid halves the states and
+# doubles the time a crystal takes to cross one cell, which sets the
+# solver's step size.
 CRYSTAL_SIZE_GRID = np.arange(1.0, 2002.0, 20.0)
 CRYSTAL_KV = 1.0
 
 # The liquid settles in ~5 residence times; the crystal populations, which
 # follow the liquid's [B], take more than twice that.
 NUM_RESIDENCE_TIMES = 12.0
+
+# The slurry fed standalone [kg/s]; crystals as (mass flow [kg/s], mean
+# [um], std [um]) summarising its size
+# distribution; the shape itself is in design_feed_csd.json. Crystals of species
+# without a solid phase here (F) are counted as dissolved.
+DESIGN_FEED = {  # CR02R out, CR02R standalone on its design feed (D01H out), R-side scale 0.191, 10 h (2026-12-09); crystal mean/std summarise its size distribution, stored in design_feed_csd.json
+    "temp": 335.55,  # K
+    "liquid": {"H": 0.0019234, "G": 0.001375, "A": 0.00059432,
+               "E": 0.00013711, "I": 0.00013626, "D": 0.00012362,
+               "J": 2.6174e-05, "B": 6.0482e-06, "F": 9.2496e-08,
+               "C": 6.0145e-10},
+    "crystals": {"F": (1.1479e-06, 2483, 1236), "D": (3.1201e-05, 502, 239), "E": (3.5199e-05, 509, 241), "J": (6.937e-06, 403, 202)},
+}
+# The real size distribution of each species' crystals (the shape; the
+# mass flows above set the amount).
+DESIGN_FEED["csd"] = design_feed.load_csd(HERE / "design_feed_csd.json")
+
+DESIGN_FEED_SOLVENT = "H"
+
 # Accumulation / feed mass flow per liquid species, and accumulation / rate
 # of formation per crystal species.
 STEADY_STATE_TOL = 1.0e-2
@@ -196,13 +254,12 @@ def species_names() -> tuple[str, ...]:
     return R02R.database_species(DB_PATH)
 
 
-def r02r_feed() -> MixedStream:
-    """Solve R02R and return its outlet at the final time.
-
-    The outlet holds constant flows, temperature and composition, so it
-    feeds D01R as a steady stream rather than R02R's start-up transient.
-    """
-    return R02R.run_reactor(DB_PATH).Outlet
+def design_slurry() -> MixedStream:
+    """``DESIGN_FEED`` as a steady feed: its liquid, then one solid per
+    species of ``SOLID_SPECIES`` on ``CRYSTAL_SIZE_GRID``."""
+    return design_feed.slurry_stream(
+        DESIGN_FEED, DB_PATH, species_names(), DESIGN_FEED_SOLVENT,
+        CRYSTAL_SIZE_GRID, CRYSTAL_KV, SOLID_SPECIES)
 
 
 def antisolvent_stream(names) -> LiquidStream:
@@ -234,9 +291,9 @@ def make_solubility_function(names, species: str):
 
 
 def feed_mass_flow(feed: MixedStream) -> float:
-    """Total mass flow into the tank: R02R outlet plus antisolvent [kg/s]."""
-    r02r = sum(float(np.sum(s.mass_flow)) for s in feed.Streams)
-    return r02r + ANTISOLVENT_FLOW
+    """Total mass flow into the tank: feed plus antisolvent [kg/s]."""
+    slurry = sum(float(np.sum(s.mass_flow)) for s in feed.Streams)
+    return slurry + ANTISOLVENT_FLOW
 
 
 def residence_time(feed: MixedStream) -> float:
@@ -244,8 +301,30 @@ def residence_time(feed: MixedStream) -> float:
     return INITIAL_MASS / feed_mass_flow(feed)
 
 
-def build_crystallizer(feed: MixedStream) -> ContinuousCrystallizer:
-    """D01R: a ContinuousCrystallizer charged with B, one solid per species.
+def reaction_order_matrix(names) -> list[list[float]]:
+    """REACTION_ORDERS in PharmaPy's ``params_f`` layout: per reaction, an
+    order for each reactant in database order."""
+    matrix = []
+    for reaction, orders in zip(REACTIONS, REACTION_ORDERS):
+        reactants = [term.strip().split()[-1]
+                     for term in reaction.split("-->")[0].split("+")]
+        matrix.append([orders.get(s, 0.0)
+                       for s in sorted(reactants, key=list(names).index)])
+    return matrix
+
+
+def reaction_kinetics() -> RxnKinetics:
+    """G + B --> 2 H (see REACTIONS)."""
+    return RxnKinetics(
+        path=str(DB_PATH), rxn_list=REACTIONS, k_params=RATE_CONSTANTS,
+        ea_params=ACTIVATION_ENERGIES,
+        params_f=reaction_order_matrix(species_names()),
+        temp_ref=KINETICS_TEMP_REF, delta_hrxn=HEAT_OF_REACTION)
+
+
+def build_crystallizer(feed: MixedStream) -> ContinuousReactiveCrystallizer:
+    """D01R: a jacketed reactive crystallizer charged with B, one solid
+    per species, and the G + B --> 2 H reaction in the liquid.
 
     The CrystKinetics convenience setter only links liquid 0 to solid 0, so
     each species' liquid <-> solid connection is built here the same way:
@@ -255,8 +334,9 @@ def build_crystallizer(feed: MixedStream) -> ContinuousCrystallizer:
     names = species_names()
     liquid_ref = PhaseRef("liquid", 0)
 
-    tank = ContinuousCrystallizer(integrator=ScipyBackend(), h_conv=0,
-                                  diam=CRYSTALLIZER_DIAMETER, isothermal=True)
+    tank = ContinuousReactiveCrystallizer(
+        integrator=ScipyBackend(), h_conv=REACTOR_H_CONV,
+        diam=CRYSTALLIZER_DIAMETER)
 
     liquid = LiquidPhase(
         str(DB_PATH), temp=CRYSTALLIZER_TEMPERATURE, mass=INITIAL_MASS,
@@ -303,14 +383,20 @@ def build_crystallizer(feed: MixedStream) -> ContinuousCrystallizer:
                             mechanism=transfer.reverse),
         ]
     tank.phase_connections = connections
+    tank.RxnKinetics = reaction_kinetics()
+    tank.Utility = CoolingWater(mass_flow=COOLANT_MASS_FLOW,
+                                temp_in=COOLANT_TEMPERATURE,
+                                h_conv=COOLANT_H_CONV)
     tank.nomenclature(overwrite=True)
     tank.Inlet = [feed, antisolvent_stream(names)]
     return tank
 
 
-def run_flowsheet(runtime: float | None = None):
-    """R02R -> D01R. Returns (R02R outlet feed, crystallizer)."""
-    feed = r02r_feed()
+def run_unit(feed: MixedStream | None = None,
+             runtime: float | None = None):
+    """Solve D01R on ``feed`` (default: ``DESIGN_FEED``). Returns (feed,
+    crystallizer)."""
+    feed = design_slurry() if feed is None else feed
     tank = build_crystallizer(feed)
 
     if runtime is None:
@@ -345,12 +431,22 @@ def slurry_volumes(tank, distribs, vessel_vol) -> list[np.ndarray]:
     ``distribs`` holds one number density (or a time series of them) per
     solid, in solid order; ``vessel_vol`` matches their shape.
     """
-    phis = [np.asarray(d) @ crystal_weight(tank, k)
+    v_liquid = liquid_volume(tank, distribs, vessel_vol)
+    return [v_liquid / (1.0 - p) for p in crystal_fractions(tank, distribs)]
+
+
+def crystal_fractions(tank, distribs) -> list[np.ndarray]:
+    """Each solid's own crystal volume fraction phi_k (see
+    ``slurry_volumes``)."""
+    return [np.asarray(d) @ crystal_weight(tank, k)
             / population_balance(tank, k).density
             for k, d in enumerate(distribs)]
-    v_liquid = np.asarray(vessel_vol) / (1.0 + sum(p / (1.0 - p)
-                                                   for p in phis))
-    return [v_liquid / (1.0 - p) for p in phis]
+
+
+def liquid_volume(tank, distribs, vessel_vol) -> np.ndarray:
+    """The liquid volume [m**3] in the vessel (see ``slurry_volumes``)."""
+    phis = crystal_fractions(tank, distribs)
+    return np.asarray(vessel_vol) / (1.0 + sum(p / (1.0 - p) for p in phis))
 
 
 def history(tank) -> SimpleNamespace:
@@ -359,7 +455,8 @@ def history(tank) -> SimpleNamespace:
     ``time`` [s]; per species (dicts keyed by name): ``crystal_mass`` held
     [kg], ``crystal_conc`` [mol/L slurry], ``conc`` liquid [mol/L],
     ``solubility`` [mol/L] and ``fraction_crystallized`` [-], the share of
-    the species in the tank that is solid.
+    the species' mass in the tank that is crystals: crystal mass / (crystal
+    mass + dissolved mass), both in kg held.
     """
     res = tank.result
     names = species_names()
@@ -371,6 +468,7 @@ def history(tank) -> SimpleNamespace:
     distribs = [np.asarray(getattr(res, f"distrib_solid{k}"), dtype=float)
                 for k in range(len(SOLID_SPECIES))]
     volumes = slurry_volumes(tank, distribs, vessel_vol)
+    v_liquid = liquid_volume(tank, distribs, vessel_vol)
 
     out = SimpleNamespace(time=time, crystal_mass={}, crystal_conc={},
                           conc={}, solubility={}, fraction_crystallized={})
@@ -382,9 +480,11 @@ def history(tank) -> SimpleNamespace:
         out.conc[species] = conc[:, j]
         out.solubility[species] = make_solubility_function(names, species)(
             CRYSTALLIZER_TEMPERATURE, conc)
-        total = out.crystal_conc[species] + conc[:, j]
+        # mol/L * g/mol = kg/m**3 of liquid, times the liquid volume.
+        dissolved_kg = conc[:, j] * mw[j] * v_liquid
+        total = out.crystal_mass[species] + dissolved_kg
         out.fraction_crystallized[species] = np.divide(
-            out.crystal_conc[species], total, out=np.zeros_like(total),
+            out.crystal_mass[species], total, out=np.zeros_like(total),
             where=total > 0)
     return out
 
@@ -396,11 +496,14 @@ def final_balance(tank) -> SimpleNamespace:
     its ``material_balances`` called, as the integrator does; each term is
     read from the contribution buffer rather than re-derived.
 
-    ``feeds`` (feed, species) inlet flows; liquid ``inlet``, ``to_solid``,
+    ``feeds`` (feed, species) inlet flows, ``feed_phases`` each feed's
+    phase (the feed liquid, its D/E/J crystals, the antisolvent); liquid
+    ``inlet``, ``reacted`` (formed by the reaction, negative if used up),
+    ``to_solid``,
     ``outlet``, ``accumulation`` (species); and per crystallizing species
     ``crystal`` {name: {growth, inlet, outlet, accumulation}}, each weighted
     by that solid's own slurry volume (``slurry_volumes``). ``inlet`` on a
-    crystal is PharmaPy's dilution term (no crystals are fed).
+    crystal holds the fed crystals and PharmaPy's dilution term.
     """
     pseudo = tank.create_pseudo()
     pseudo.phase_states.compile(pseudo.Phases)
@@ -418,7 +521,7 @@ def final_balance(tank) -> SimpleNamespace:
     liquid = next(s for key, s in slices.items() if key.name != "distrib")
     rows = {name: np.asarray(buffer.contributions[getattr(buffer, name)],
                              dtype=float)
-            for name in ("INLET", "CROSSPHASE", "OUTLET")}
+            for name in ("INLET", "INTRAPHASE", "CROSSPHASE", "OUTLET")}
     rates = np.asarray(rates, dtype=float)
     volumes = slurry_volumes(
         tank, [np.asarray(getattr(res, f"distrib_solid{k}"))[-1]
@@ -446,7 +549,10 @@ def final_balance(tank) -> SimpleNamespace:
         time=time,
         feeds=np.array([np.array(t.species_flow, dtype=float)
                         for t in buffer.aux[buffer.INLET]]),
+        feed_phases=[t.mapping.source_phaseref.phase_type
+                     for t in buffer.aux[buffer.INLET]],
         inlet=rows["INLET"][liquid],
+        reacted=rows["INTRAPHASE"][liquid],
         to_solid=-rows["CROSSPHASE"][liquid],
         outlet=-rows["OUTLET"][liquid],
         accumulation=rates[liquid],
@@ -466,25 +572,56 @@ def steady_state_gap(balance: SimpleNamespace) -> float:
     return float(max([liquid] + crystals))
 
 
-def balance_rows(balance: SimpleNamespace) -> list[list]:
-    """[component, R02R in, antisolvent in, to crystals, out, accumulated]
-    [kg/s]."""
+def fraction_out_as_crystals(balance: SimpleNamespace, species: str) -> float:
+    """Share of the ``species`` fed (dissolved and as crystals) that leaves
+    as crystals [-], by mass: crystal outlet [kg/s] / total feed [kg/s]."""
+    fed = balance.feeds[:, species_names().index(species)].sum()
+    return balance.crystal[species]["outlet"] / fed if fed > 0 else 0.0
+
+
+def reaction_summary(tank, balance: SimpleNamespace) -> SimpleNamespace:
+    """G + B --> 2 H at the final time: ``conversion`` of the G fed [-]
+    (G used up / G fed), ``heat_released`` [W] (moles reacted x -dH),
+    ``jacket_duty`` [W] (heat the coolant removes, PharmaPy's q_ht) and the
+    tank temperature ``temp_end`` / ``temp_max`` [K]."""
     names = species_names()
-    r02r, h = balance.feeds[0], balance.feeds[1]
+    g = names.index("G")
+    fed = balance.feeds[:, g].sum()
+    used = -balance.reacted[g]
+    mw_g = tank.Phases.Liquids[0].mw[g] / 1e3  # kg/mol
+    temp = np.ravel(tank.result.global_temp)
+    return SimpleNamespace(
+        conversion=used / fed if fed > 0 else 0.0,
+        heat_released=used / mw_g * -HEAT_OF_REACTION[0],
+        jacket_duty=float(np.ravel(tank.result.q_ht)[-1]),
+        temp_end=float(temp[-1]), temp_max=float(temp.max()))
+
+
+def balance_rows(balance: SimpleNamespace) -> list[list]:
+    """[component, feed in, antisolvent in, reacted, to crystals, out,
+    accumulated] [kg/s]. A dissolved row closes as feed + antisolvent +
+    reacted - to crystals - out = accumulated."""
+    names = species_names()
+    # The feed's liquid comes first and the antisolvent last; the feed's
+    # crystals sit between them.
+    phases = balance.feed_phases
+    r02r = balance.feeds[phases.index("liquid")]
+    h = balance.feeds[len(phases) - 1 - phases[::-1].index("liquid")]
     rows = []
     for j, name in enumerate(names):
-        values = [r02r[j], h[j], balance.to_solid[j], balance.outlet[j],
-                  balance.accumulation[j]]
+        values = [r02r[j], h[j], balance.reacted[j], balance.to_solid[j],
+                  balance.outlet[j], balance.accumulation[j]]
         if max(abs(v) for v in values) > 1e-12:
             rows.append([f"{name} (dissolved)"] + values)
     for species, terms in balance.crystal.items():
-        rows.append([f"{species} (crystals)", terms["inlet"], 0.0,
+        rows.append([f"{species} (crystals)", terms["inlet"], 0.0, 0.0,
                      terms["growth"], terms["outlet"],
                      terms["accumulation"]])
     liquid_out = balance.outlet.sum()
     crystals_out = sum(t["outlet"] for t in balance.crystal.values())
-    rows.append(["Total", r02r.sum(), h.sum(), 0.0,
-                 liquid_out + crystals_out,
+    crystals_in = sum(t["inlet"] for t in balance.crystal.values())
+    rows.append(["Total", r02r.sum() + crystals_in, h.sum(),
+                 balance.reacted.sum(), 0.0, liquid_out + crystals_out,
                  balance.accumulation.sum()
                  + sum(t["accumulation"] for t in balance.crystal.values())])
     return rows
@@ -524,15 +661,15 @@ def plot_profiles(feed, profiles):
     ax_s.set_title("Saturation ratio of the liquid")
     final = ", ".join(f"{s} {profiles.fraction_crystallized[s][-1]:.1%}"
                       for s in CRYSTAL_SPECIES)
-    ax_f.set_ylabel("Solid share of species in tank [%]")
-    ax_f.set_title(f"Fraction crystallized (final {final})", fontsize=11)
+    ax_f.set_ylabel("Crystal share of species mass in tank [%]")
+    ax_f.set_title(f"Fraction crystallized, by mass (final {final})", fontsize=11)
 
     for axis in (ax_m, ax_s, ax_f):
         axis.set_xlabel("Time [min]")
         axis.legend(title="i", frameon=False)
         _style(axis)
 
-    fig.suptitle(f"D01R - antisolvent crystallizer on the R02R outlet  "
+    fig.suptitle(f"D01R - antisolvent crystallizer for D and E  "
                  f"(residence time {tau:.1f} min, run "
                  f"{t[-1] / tau:.0f} residence times)")
     fig.tight_layout()
@@ -580,17 +717,27 @@ def settings_rows(feed, tank, profiles, balance):
     def kinetics(params):
         return ", ".join(f"{p:g}" for p in params)
 
+    rxn = reaction_summary(tank, balance)
     rows = [
         ("Tank", "Charge", f"{INITIAL_MASS:g} kg of {SOLVENT_NAME}"),
         ("Tank", "Temperature",
-         f"{CRYSTALLIZER_TEMPERATURE:g} K (isothermal)"),
+         f"{rxn.temp_end:.2f} K at the end "
+         f"(jacketed; coolant in at {COOLANT_TEMPERATURE:g} K)"),
+        ("Reaction", "G + B --> 2 H",
+         f"k {RATE_CONSTANTS[0]:g} L/(mol s) at {KINETICS_TEMP_REF:g} K, "
+         f"Ea {ACTIVATION_ENERGIES[0] / 1e3:g} kJ/mol, "
+         f"dH {HEAT_OF_REACTION[0] / 1e3:g} kJ/mol"),
+        ("Reaction", "G converted",
+         f"{rxn.conversion:.2%}; heat released "
+         f"{rxn.heat_released / 1e3:.2f} kW, jacket duty "
+         f"{rxn.jacket_duty / 1e3:.2f} kW"),
         ("Tank", "Residence time",
          f"{tau:.1f} s ({tau / 60:.2f} min) = charge / feed"),
-        ("Feeds", "R02R outlet",
+        ("Feeds", "Slurry feed",
          f"{float(np.sum(liquid.mass_flow)) * 1e3:.4g} g/s at "
          f"{float(liquid.temp):.4g} K"),
-        ("Feeds", "R02R products (w)", solutes(True)),
-        ("Feeds", "R02R others (w)", solutes(False)),
+        ("Feeds", "Feed products (w)", solutes(True)),
+        ("Feeds", "Feed others (w)", solutes(False)),
         ("Feeds", f"Antisolvent {ANTISOLVENT_NAME}",
          f"{ANTISOLVENT_FLOW * 1e3:g} g/s at {ANTISOLVENT_TEMPERATURE:g} K"),
         ("Solubility", "Model",
@@ -610,7 +757,7 @@ def settings_rows(feed, tank, profiles, balance):
         ("Run", "Steady state",
          f"accumulation {gap:.2%} of feed "
          f"({'reached' if gap < STEADY_STATE_TOL else 'NOT reached'})"),
-        ("Run", "Fraction crystallized",
+        ("Run", "Fraction crystallized (mass, in tank)",
          ", ".join(f"{s} {profiles.fraction_crystallized[s][-1]:.1%}"
                    for s in CRYSTAL_SPECIES)),
     ]
@@ -658,11 +805,12 @@ def plot_mass_balance(balance):
     rows = [[name] + [cell(v) for v in values]
             for name, *values in balance_rows(balance)]
     return _table_figure(
-        ["Component", "R02R in [g/s]", f"{ANTISOLVENT_NAME} in [g/s]",
-         "To crystals [g/s]", "Out [g/s]", "Accumulated [g/s]"], rows,
+        ["Component", "Feed in [g/s]", f"{ANTISOLVENT_NAME} in [g/s]",
+         "Reacted [g/s]", "To crystals [g/s]", "Out [g/s]",
+         "Accumulated [g/s]"], rows,
         f"D01R mass balance at t = {balance.time:.0f} s\n'To crystals' leaves "
-        "a dissolved row and enters a crystal row; crystal 'R02R in' is "
-        "PharmaPy's dilution term (no crystals are fed)",
+        "a dissolved row and enters a crystal row; crystal 'feed in' is "
+        "the fed crystals plus PharmaPy's dilution term",
         align="right", width=11)
 
 
@@ -691,20 +839,26 @@ def print_report(feed, tank, balance: SimpleNamespace):
           f"tau = {tau:.1f} s, run {profiles.time[-1]:.0f} s\n")
 
     print(f"  {'species':<8}{'liquid':>10}{'c_sat':>10}{'crystals':>11}"
-          f"{'crystallized':>14}")
+          f"{'as crystals':>14}")
     print(f"  {'':<8}{'[mol/L]':>10}{'[mol/L]':>10}{'held [g]':>11}"
-          f"{'[% of fed]':>14}")
+          f"{'[% fed mass]':>14}")
     names = species_names()
     for species in CRYSTAL_SPECIES:
         j = names.index(species)
-        fed = balance.feeds[:, j].sum()
         print(f"  {species:<8}{profiles.conc[species][-1]:>10.5f}"
               f"{profiles.solubility[species][-1]:>10.5f}"
               f"{profiles.crystal_mass[species][-1] * 1e3:>11.3f}"
-              f"{balance.to_solid[j] / fed:>14.2%}")
+              f"{fraction_out_as_crystals(balance, species):>14.2%}")
 
-    print(f"\n  {'component':<16}{'R02R in':>11}{'anti. in':>11}"
-          f"{'to cryst.':>11}{'out':>11}{'accum.':>11}   [g/s]")
+    rxn = reaction_summary(tank, balance)
+    print(f"\n  G + B --> 2 H: {rxn.conversion:.2%} of the G fed converted, "
+          f"{rxn.heat_released / 1e3:.2f} kW released; tank "
+          f"{rxn.temp_end:.2f} K (max {rxn.temp_max:.2f} K), jacket duty "
+          f"{rxn.jacket_duty / 1e3:.2f} kW")
+
+    print(f"\n  {'component':<16}{'feed in':>11}{'anti. in':>11}"
+          f"{'reacted':>11}{'to cryst.':>11}{'out':>11}{'accum.':>11}"
+          "   [g/s]")
     for name, *values in balance_rows(balance):
         print(f"  {name:<16}" + "".join(f"{v * 1e3:>11.5f}" for v in values))
 
@@ -731,7 +885,7 @@ if __name__ == "__main__":
         import matplotlib
         matplotlib.use("Agg")
 
-    d01r_feed, d01r = run_flowsheet()
+    d01r_feed, d01r = run_unit()
     d01r_balance = final_balance(d01r)
     print_report(d01r_feed, d01r, d01r_balance)
     save_figures(d01r_feed, d01r, balance=d01r_balance)

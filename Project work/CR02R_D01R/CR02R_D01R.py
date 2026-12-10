@@ -71,7 +71,7 @@ HERE = Path(__file__).resolve().parent          # Project work/CR02R_D01R
 PROJECT = HERE.parent
 RESULTS_DIR = HERE / "results"
 
-for folder in ("Flowsheet", "R02R", "D01R", "CR02R"):
+for folder in ("Flowsheet/full/Coupled", "R02R", "D01R", "CR02R"):
     sys.path.insert(0, str(PROJECT / folder))
 
 import CR02R  # noqa: E402

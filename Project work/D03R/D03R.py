@@ -1,29 +1,29 @@
-"""D03R: continuous dissolver on the washed (F02R) filter cake, with solvent L.
+"""D03R: continuous dissolver on a washed cake of D and E crystals, with L.
 
-The flowsheet is::
+The unit::
 
-                                     +------------ W02R -------------+
-    R02R --> D01R --> F01R --cake--> | D02R (B wash) --> F02R --cake-+--+
-                        |            +-------------------------|-----+  |
-                        +--> filtrate          wash filtrate <-+        |
-                                                                        |
-                                                      FEED_L --> D03R <-+
-                                                                  |
-                                                    solution (+ a few crystals)
+    washed cake (D, E crystals + mostly-B liquor) --+
+                                                    +--> D03R --> solution
+    FEED_L (pure L) --------------------------------+     (+ a few crystals)
 
-``D03R`` (formerly D02R, before the W02R wash went in) is a
-``PharmaPy.Crystallizers_Refactored.ContinuousCrystallizer`` charged with L
-and fed two streams: F02R's cake (``f02r_cake`` solves R02R -> D01R -> F01R
--> D02R -> F02R) and pure L. L is a new compound with DUMMY properties in
-``compound_databaseActual.json``; replace them when real data exist.
+``D03R`` is a ``PharmaPy.Crystallizers_Refactored.ContinuousCrystallizer``
+charged with L and fed two streams: the cake and pure L. L is a new
+compound with DUMMY properties in ``compound_databaseActual.json``; replace
+them when real data exist.
 
-F02R (like F01R) carries D and E crystals as one mixed population. Here each
-species gets its own solid phase, population balance and kinetics, as in
-D01R, so each dissolves against its own solubility. ``split_cake`` splits
-the mixed population by crystal volume: every species keeps the cake's
-size distribution shape, and its own crystal mass flow exactly. The cake
-enters as one stream (liquid, then the D and E solids, in that order);
-PharmaPy maps a feed's k-th solid onto the vessel's k-th solid.
+A filter cake carries its D and E crystals as one mixed population
+(``continuous_filter``). Here each species gets its own solid phase,
+population balance and kinetics, as in D01R, so each dissolves against its
+own solubility. ``split_cake`` splits the mixed population by crystal
+volume: every species keeps the cake's size distribution shape, and its own
+crystal mass flow exactly. The cake enters as one stream (liquid, then the
+D and E solids, in that order); PharmaPy maps a feed's k-th solid onto the
+vessel's k-th solid.
+
+Standalone D03R is fed ``DESIGN_FEED``: a fixed washed cake (temperature,
+liquid mass flow of each species, and each species' crystals as a mass flow
+with its real size distribution (``design_feed_csd.json``)). ``run_unit(cake, cake_flow)`` runs it
+on any other cake.
 
 Solubility of each species i in L, as an Apelblat fit (T in K)::
 
@@ -92,38 +92,42 @@ from PharmaPy.Streams_Refactored import LiquidStream
 # Built from this file's location, so they work whichever folder Python is
 # started from. Update them here if any of these files move.
 HERE = Path(__file__).resolve().parent          # Project work/D03R
-F02R_DIR = HERE.parent / "F02R"
 RESULTS_DIR = HERE / "results"
 
-sys.path.insert(0, str(F02R_DIR))
+# R02R is read for its database helpers only; it is not run.
+sys.path[:0] = [str(HERE.parent / "R02R"), str(HERE.parents[1] / "CustomUnitOps")]
 
-import F02R  # noqa: E402  (puts D02R, F01R, R02R and CustomUnitOps on the path)
-import F01R  # noqa: E402
 import R02R  # noqa: E402
 from continuous_filter import SlurryFlow  # noqa: E402
+import design_feed  # noqa: E402
 
-DB_PATH = F01R.DEFAULT_DATABASE_PATH
+DB_PATH = R02R.DEFAULT_DATABASE_PATH
 
 # ---------------------------------------------------------------- settings
-CRYSTAL_SPECIES = F01R.CRYSTAL_SPECIES  # ("D", "E")
-SOLVENT_NAME = "L"  # the tank charge (the cake liquid's solvent is H)
+CRYSTAL_SPECIES = ("D", "E")
+SOLVENT_NAME = "L"  # the tank charge (the cake liquid's solvent is B)
 
 # Fresh solvent feed, pure L. Solubility sets the minimum: at the 20 C tank
 # the cake's D (~0.93 g/s) needs ~7.1 g/s of L to dissolve fully (E needs
 # ~3.9). 8 g/s leaves the liquid at ~86 % of D's saturation, so D still
 # dissolves. At the old 2 g/s the liquid saturated and only ~28 % of D
 # (51 % of E) dissolved.
-L_FLOW = 8.0e-3  # kg/s
+# R-side scale (CR02R.R_SIDE_SCALE, 0.191): the L feed, the charge and the
+# diameter follow the R side down. The cake's D and E are ~5x less than
+# when 8 g/s was set (0.93 g/s of D then, ~0.15 g/s now), so 1.53 g/s of L
+# still keeps the liquid under saturation.
+R_SIDE_SCALE = 0.191
+L_FLOW = 8.0e-3 * R_SIDE_SCALE  # kg/s (was 8 g/s)
 L_TEMPERATURE = 25 + 273.15  # K
 
 # Tank charge: pure L. Its mass sets the residence time: 31 kg gives
 # ~50 min at the ~10.4 g/s total feed. A shorter stay is kinetics-limited:
 # 7.5 kg (12 min) dissolved only ~91 % of D at 8 g/s.
-INITIAL_MASS = 31.0  # kg
+INITIAL_MASS = 31.0 * R_SIDE_SCALE  # kg (was 31 kg)
 INITIAL_COMPOSITION = {}  # solute mass fractions; solvent is the remainder
 # None: held at the cake temperature (isothermal tank).
 DISSOLVER_TEMPERATURE = None  # K
-DISSOLVER_DIAMETER = 0.15  # m
+DISSOLVER_DIAMETER = 0.15 * R_SIDE_SCALE ** (1.0 / 3.0)  # m (was 0.15)
 
 # Apelblat coefficients (A, B, C) of each species in L:
 # ln S = A + B/T + C ln T, S in kg solute / kg L, T in K. At 25 C they give
@@ -142,21 +146,38 @@ NUCL_SEC = {name: (0.0, 0.0, 0.0, 0.0) for name in CRYSTAL_SPECIES}
 GROWTH = {name: (10.0, 0.0, 1.0) for name in CRYSTAL_SPECIES}
 # k_d is the shrink rate [um/s] at sigma = -1 (crystals in solute-free
 # liquid). 10 um/s: a 1 mm crystal dissolves in ~100 s at sigma = -1, well
-# inside the ~50 min residence time. It was 50 um/s (D01R's); in the coupled
-# flowsheet the leading edge of the crystal distribution then crossed a cell
-# every ~0.2-0.4 s, and that held the solver to sub-second steps for hours.
-# The dissolution eigenvalues are now near k_d / dx ~0.5 /s on the 20 um grid.
+# inside the ~50 min residence time. At 50 um/s (D01R's) the leading edge of
+# the crystal distribution crossed a cell every ~0.2-0.4 s, which held a
+# coupled solver to sub-second steps for hours.
+# The dissolution eigenvalues are now near k_d / dx ~1 /s on the 10 um grid.
 DISSOLUTION = {name: (10.0, 0.0, 1.0) for name in CRYSTAL_SPECIES}
 
-# The cake's size grid (F01R's, which is D01R's); the tank's solids must
-# match it.
-CRYSTAL_SIZE_GRID = F01R.CRYSTAL_SIZE_GRID
-CRYSTAL_KV = F01R.CRYSTAL_KV
+# um. The cake's crystals are put on this grid. 10 um, not 20: the crystals
+# dissolve to nothing, and on 20 um cells the crystal loss and liquid gain
+# differ by 0.27 % (under 0.1 % at 10 um, 0.015 % at 5 um).
+CRYSTAL_SIZE_GRID = np.arange(1.0, 2002.0, 10.0)
+CRYSTAL_KV = 1.0
 
 NUM_RESIDENCE_TIMES = 10.0
 # Accumulation / feed mass flow per liquid species, and accumulation /
 # crystal feed per crystal species.
 STEADY_STATE_TOL = 1.0e-2
+
+# The washed cake fed standalone [kg/s]; crystals as (mass flow [kg/s],
+# mean [um], std [um]) summarising its size
+# distribution; the shape itself is in design_feed_csd.json.
+DESIGN_FEED = {  # F02R cake, full/Coupled flowsheet, 16 h, no recycle (2026-12-02); crystal mean/std summarise its size distribution, stored in design_feed_csd.json
+    "temp": 293.15,  # K
+    "liquid": {"B": 0.00012789, "G": 6.5119e-06, "H": 5.1363e-06,
+               "A": 2.9063e-06, "I": 9.9853e-07, "J": 2.3918e-08,
+               "F": 8.5305e-10, "D": 4.1425e-10, "E": 2.9282e-10},
+    "crystals": {"D": (0.00011644, 385, 191), "E": (0.00021832, 431, 214)},
+}
+# The real size distribution of each species' crystals (the shape; the
+# mass flows above set the amount).
+DESIGN_FEED["csd"] = design_feed.load_csd(HERE / "design_feed_csd.json")
+
+DESIGN_FEED_SOLVENT = "B"  # the cake liquor's solvent
 
 # Categorical slots 1-3 (blue, orange, aqua), one per species.
 SERIES_COLORS = ("#2a78d6", "#eb6834", "#1baf7a")
@@ -178,7 +199,7 @@ def split_cake(cake_flow: SlurryFlow) -> dict[str, np.ndarray]:
     kept, and species i carries w_i of the crystal mass.
     """
     names = list(cake_flow.name_species)
-    densities = F01R.solid_densities(DB_PATH)
+    densities = design_feed.solid_densities(DB_PATH, CRYSTAL_SPECIES)
     return {name: (np.asarray(cake_flow.crystal_flow)
                    * cake_flow.solid_mass_frac[names.index(name)]
                    * cake_flow.solid_density / densities[name])
@@ -202,7 +223,7 @@ def cake_stream(cake_flow: SlurryFlow) -> MixedStream:
     volumetric flow, reads back exactly that species' crystal flow.
     """
     names = list(cake_flow.name_species)
-    densities = F01R.solid_densities(DB_PATH)
+    densities = design_feed.solid_densities(DB_PATH, CRYSTAL_SPECIES)
     numbers = split_cake(cake_flow)
 
     liquid = LiquidStream(
@@ -233,11 +254,13 @@ def cake_stream(cake_flow: SlurryFlow) -> MixedStream:
     return MixedStream([liquid] + solids)
 
 
-def f02r_cake():
-    """Solve R02R -> D01R -> F01R -> D02R -> F02R. Returns (cake
-    MixedStream, cake SlurryFlow)."""
-    *_, filt = F02R.run_flowsheet(DB_PATH)
-    return cake_stream(filt.cake_flow), filt.cake_flow
+def design_cake():
+    """``DESIGN_FEED`` as (cake MixedStream, cake SlurryFlow), its D and E
+    crystals one mixed population on ``CRYSTAL_SIZE_GRID``."""
+    cake_flow = design_feed.slurry_flow(
+        DESIGN_FEED, DB_PATH, species_names(), DESIGN_FEED_SOLVENT,
+        CRYSTAL_SIZE_GRID, CRYSTAL_KV, CRYSTAL_SPECIES)
+    return cake_stream(cake_flow), cake_flow
 
 
 def l_stream(names) -> LiquidStream:
@@ -347,9 +370,13 @@ def build_dissolver(cake: MixedStream) -> ContinuousCrystallizer:
     return tank
 
 
-def run_flowsheet(runtime: float | None = None):
-    """R02R -> ... -> F02R -> D03R. Returns (cake, cake flow, dissolver)."""
-    cake, cake_flow = f02r_cake()
+def run_unit(cake: MixedStream | None = None,
+             cake_flow: SlurryFlow | None = None,
+             runtime: float | None = None):
+    """Solve D03R on ``cake`` (default: ``DESIGN_FEED``). ``cake_flow`` is
+    the same cake as a SlurryFlow. Returns (cake, cake flow, dissolver)."""
+    if cake is None:
+        cake, cake_flow = design_cake()
     tank = build_dissolver(cake)
 
     if runtime is None:
@@ -599,7 +626,7 @@ def plot_profiles(cake, profiles):
         axis.legend(title="i", frameon=False)
         _style(axis)
 
-    fig.suptitle(f"D03R - L dissolver on the F02R cake  (residence time "
+    fig.suptitle(f"D03R - L dissolver on a washed D/E cake  (residence time "
                  f"{tau:.1f} min, run {t[-1] / tau:.0f} residence times)")
     fig.tight_layout()
     return fig
@@ -656,10 +683,10 @@ def settings_rows(cake, cake_flow, profiles, balance):
          f"{dissolver_temperature(cake):.2f} K (isothermal, cake T)"),
         ("Tank", "Residence time",
          f"{tau:.1f} s ({tau / 60:.2f} min) = charge / feed"),
-        ("Feeds", "F02R cake crystals",
+        ("Feeds", "Cake crystals",
          ", ".join(f"{n} {fed[n] * 1e3:.4g}" for n in CRYSTAL_SPECIES)
          + " g/s"),
-        ("Feeds", "F02R cake liquid",
+        ("Feeds", "Cake liquid",
          f"{cake_flow.liquid_mass_flow * 1e3:.4g} g/s at "
          f"{cake_flow.temp:.4g} K (w: {liquid})"),
         ("Feeds", f"Fresh {SOLVENT_NAME}",
@@ -800,7 +827,7 @@ if __name__ == "__main__":
         import matplotlib
         matplotlib.use("Agg")
 
-    d03r_cake, d03r_cake_flow, d03r = run_flowsheet()
+    d03r_cake, d03r_cake_flow, d03r = run_unit()
     d03r_balance = final_balance(d03r)
     print_report(d03r_cake, d03r_cake_flow, d03r, d03r_balance)
     save_figures(d03r_cake, d03r_cake_flow, d03r, balance=d03r_balance)

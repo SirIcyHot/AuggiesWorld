@@ -1,4 +1,4 @@
-"""Tests for F01H, the filter on the R01H product stream.
+"""Tests for F01H, the filter on a slurry of F crystals.
 
 Units: mass flow [kg/s], concentration [kmol/m3 = mol/L], temperature [K].
 """
@@ -12,55 +12,31 @@ import F01H
 
 
 @pytest.fixture(scope="module")
-def flowsheet():
+def filt():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return F01H.run_flowsheet()
+        return F01H.run_unit()
 
 
-def test_feed_carries_the_r01h_outlet_flow(flowsheet):
-    """Crystallizing F moves mass between phases; it creates none."""
-    _, outlet, feed, _ = flowsheet
-
-    assert feed.liquid_mass_flow + feed.solid_mass_flow == pytest.approx(
-        outlet.liquid_mass_flow, rel=1e-12)
-    assert feed.temp == outlet.temp
-
-
-def test_only_f_crystallizes(flowsheet):
-    _, outlet, feed, _ = flowsheet
-    j_f = list(feed.name_species).index("F")
-    others = np.arange(len(feed.name_species)) != j_f
-
-    np.testing.assert_array_equal(feed.liquid_mass_j[others],
-                                  outlet.liquid_mass_j[others])
+def test_feed_is_the_design_feed(filt):
+    """The design slurry carries DESIGN_FEED's flows exactly."""
+    feed = filt.feed
+    names = list(feed.name_species)
+    for name, value in F01H.DESIGN_FEED["liquid"].items():
+        assert feed.liquid_mass_j[names.index(name)] == pytest.approx(
+            value, rel=1e-12)
     assert feed.solid_mass_flow == pytest.approx(
-        outlet.liquid_mass_j[j_f] - feed.liquid_mass_j[j_f], rel=1e-12)
-    assert feed.solid_mass_flow > 0
+        F01H.DESIGN_FEED["crystals"]["F"][0], rel=1e-9)
+    assert feed.temp == F01H.DESIGN_FEED["temp"]
 
 
-def test_equilibrium_leaves_the_liquid_saturated(flowsheet):
-    """Dissolved F sits exactly at CR01H's solubility for the left liquid."""
-    _, _, feed, _ = flowsheet
-    liquid = F01H._liquid_stream(feed, feed.liquid_mass_j, feed.temp)
-    conc = np.asarray(liquid.mole_conc, dtype=float)
-    solubility = F01H.CR01H.make_solubility_function(
-        tuple(feed.name_species))
-
-    j_f = list(feed.name_species).index("F")
-    assert conc[j_f] == pytest.approx(float(solubility(feed.temp, conc)),
-                                      rel=1e-9)
+def test_crystals_sit_on_the_grid(filt):
+    np.testing.assert_array_equal(filt.feed.x_grid, F01H.CRYSTAL_SIZE_GRID)
+    mass = np.asarray(filt.feed.crystal_flow) * filt.feed.x_grid**3
+    assert mass[-1] < 1e-6 * mass.max()
 
 
-def test_fixed_solid_fraction_overrides_equilibrium(flowsheet):
-    _, outlet, _, _ = flowsheet
-    feed = F01H.crystallize_f(outlet, solid_fraction=0.5)
-
-    assert F01H.crystalline_fraction(feed) == pytest.approx(0.5, rel=1e-9)
-
-
-def test_filter_balance_and_settings(flowsheet):
-    *_, filt = flowsheet
+def test_filter_balance_and_settings(filt):
     summary = filt.summary()
 
     assert abs(summary["mass_balance_error_kg_s"]) < 1e-15
@@ -68,10 +44,13 @@ def test_filter_balance_and_settings(flowsheet):
     assert summary["cake_lod"] == pytest.approx(F01H.CAKE_MOISTURE)
 
 
-def test_species_table_closes(flowsheet):
-    _, outlet, _, filt = flowsheet
-    total = F01H.species_table(outlet, filt)[-1]
+def test_species_table_closes(filt):
+    _, feed, cake, filtrate = F01H.species_table(filt)[-1]
 
-    _, r01_out, feed, cake, filtrate = total
-    assert feed == pytest.approx(r01_out, rel=1e-12)
     assert cake + filtrate == pytest.approx(feed, rel=1e-12)
+
+
+def test_a_given_feed_is_filtered_as_is(filt):
+    again = F01H.run_unit(filt.feed)
+    assert again.cake_flow.solid_mass_flow == pytest.approx(
+        filt.cake_flow.solid_mass_flow, rel=1e-12)

@@ -1,21 +1,20 @@
-"""F02H: continuous filter on the D02H wash slurry (the filter half of W02H).
+"""F02H: continuous filter on the H wash slurry (the filter half of W02H).
 
-The flowsheet is::
+The unit::
 
-                         +----------- W02H -----------+
-    R01H --> F01H -cake->| D02H --> F02H -------cake--+--> D01H
-                         |  ^         |               |
-                         +--|---------|---------------+
-                           FEED_H     +--> wash filtrate
+    wash slurry (F crystals in a mostly-H liquor) --> F02H --> cake
+                                                           \\--> wash filtrate
 
-``D02H`` is the H wash dissolver, run as-is from ``Project work/D02H/D02H.py``
-(which itself solves R01H -> F01H for its feed). Its outlet is taken at the
-final, steady time with ``continuous_filter.flow_from_vessel``, so the filter
-sees exactly D02H's discharge: liquid, temperature and the real F crystals.
+W02H is a reslurry wash in two unit ops: D02H re-suspends a cake in fresh H
+and F02H filters it again. ``F02`` is ``ContinuousFilter`` from
+``continuous_filter.py``, with F01H's settings: ``SOLIDS_LOSS``,
+``CAKE_MOISTURE`` and ``MOISTURE_BASIS`` are read from ``F01H``, so the two
+filters stay the same.
 
-``F02`` is ``ContinuousFilter`` from ``continuous_filter.py``, with F01H's
-settings: ``SOLIDS_LOSS``, ``CAKE_MOISTURE`` and ``MOISTURE_BASIS`` are read
-from ``F01H``, so the two filters stay the same.
+Standalone it filters ``DESIGN_FEED``: a fixed wash slurry (temperature,
+liquid mass flow of each species, and the F crystals as a mass flow with a
+real size distribution (``design_feed_csd.json``)). ``run_unit(feed)`` filters any other
+``SlurryFlow``.
 
 Run it with::
 
@@ -33,49 +32,71 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent          # Project work/F02H
 ROOT = HERE.parents[1]                          # AuggiesWorld
 
-D02H_DIR = ROOT / "Project work" / "D02H"
 F01H_DIR = ROOT / "Project work" / "F01H"
 
-sys.path[:0] = [str(D02H_DIR), str(F01H_DIR)]
+sys.path[:0] = [str(F01H_DIR)]
 
-import F01H  # noqa: E402  (puts R01H and CustomUnitOps on the path)
-import D02H  # noqa: E402
-from continuous_filter import (  # noqa: E402
-    ContinuousFilter, SlurryFlow, flow_from_vessel)
+import F01H  # noqa: E402  (puts CustomUnitOps on the path)
+from continuous_filter import ContinuousFilter, SlurryFlow  # noqa: E402
+import design_feed  # noqa: E402
 
 DEFAULT_DATABASE_PATH = F01H.DEFAULT_DATABASE_PATH
 
 # ---------------------------------------------------------------- settings
 CRYSTAL_SPECIES = F01H.CRYSTAL_SPECIES  # "F"
+SOLVENT_NAME = "H"  # the wash liquor's solvent
 
-# Same settings as the F01H filter before it.
+# Same settings as the F01H filter.
 SOLIDS_LOSS = F01H.SOLIDS_LOSS  # fraction of crystals passing into the filtrate
 CAKE_MOISTURE = F01H.CAKE_MOISTURE  # kg liquid / kg wet cake (LOD)
 MOISTURE_BASIS = F01H.MOISTURE_BASIS
 
+CRYSTAL_SIZE_GRID = F01H.CRYSTAL_SIZE_GRID  # um
+CRYSTAL_KV = F01H.CRYSTAL_KV
+
+# The wash slurry filtered standalone [kg/s]; crystals as (mass flow [kg/s],
+# mean [um], std [um]) summarising its size
+# distribution; the shape itself is in design_feed_csd.json.
+DESIGN_FEED = {  # D02H out, full/Coupled flowsheet, 16 h, no recycle (2026-12-02); crystal mean/std summarise its size distribution, stored in design_feed_csd.json
+    "temp": 281.12,  # K
+    "liquid": {"H": 0.0005, "B": 5.4206e-05, "A": 9.2397e-06, "F": 5.8137e-07,
+               "C": 5.3903e-09},
+    "crystals": {"F": (0.00036027, 2485, 1239)},
+}
+# The real size distribution of each species' crystals (the shape; the
+# mass flows above set the amount).
+DESIGN_FEED["csd"] = design_feed.load_csd(HERE / "design_feed_csd.json")
+
+
 
 # ---------------------------------------------------------------- builders
+def design_slurry(database_path: Path | str = DEFAULT_DATABASE_PATH
+                  ) -> SlurryFlow:
+    """``DESIGN_FEED`` as a SlurryFlow on ``CRYSTAL_SIZE_GRID``."""
+    return design_feed.slurry_flow(
+        DESIGN_FEED, database_path, F01H.species_names(database_path),
+        SOLVENT_NAME, CRYSTAL_SIZE_GRID, CRYSTAL_KV, [CRYSTAL_SPECIES])
+
+
 def build_filter() -> ContinuousFilter:
     return ContinuousFilter(solids_loss=SOLIDS_LOSS,
                             cake_moisture=CAKE_MOISTURE,
                             moisture_basis=MOISTURE_BASIS)
 
 
-def run_flowsheet():
-    """R01H -> F01H -> D02H -> F02. Returns (D02H cake MixedStream, D02H
-    cake SlurryFlow, D02H, filter)."""
-    cake, cake_flow, tank = D02H.run_flowsheet()
-
+def run_unit(feed: SlurryFlow | None = None,
+             database_path: Path | str = DEFAULT_DATABASE_PATH
+             ) -> ContinuousFilter:
+    """Filter ``feed`` (default: ``DESIGN_FEED``). Returns the solved filter."""
     filt = build_filter()
-    filt.Inlets = [flow_from_vessel(tank)]
+    filt.Inlets = [design_slurry(database_path) if feed is None else feed]
     filt.solve()
-
-    return cake, cake_flow, tank, filt
+    return filt
 
 
 # ---------------------------------------------------------------- reporting
 def species_table(filt: ContinuousFilter) -> list[list]:
-    """Rows of [component, D02H out, cake, filtrate] in kg/s."""
+    """Rows of [component, feed, cake, filtrate] in kg/s."""
     streams = [filt.feed, filt.cake_flow, filt.filtrate_flow]
     rows = []
     for j, name in enumerate(filt.feed.name_species):
@@ -89,18 +110,17 @@ def species_table(filt: ContinuousFilter) -> list[list]:
     return rows
 
 
-def print_report(filt: ContinuousFilter, f01h_cake: SlurryFlow | None = None):
-    """The wash filter's split; with ``f01h_cake``, also what the wash did
-    to the cake liquid (mother liquor in vs out of W02H)."""
+def print_report(filt: ContinuousFilter):
+    """The wash filter's split."""
     feed = filt.feed
     summary = filt.summary()
     feed_total = feed.liquid_mass_flow + feed.solid_mass_flow
 
-    print(f"D02H outlet: {feed_total:.6g} kg/s at {feed.temp:.2f} K")
+    print(f"Feed:        {feed_total:.6g} kg/s at {feed.temp:.2f} K")
     print(f"Settings:    solids loss {SOLIDS_LOSS:g}, cake moisture "
           f"{CAKE_MOISTURE:g} ({MOISTURE_BASIS} basis), as F01H\n")
 
-    header = ["component", "D02H out", "cake", "filtrate"]
+    header = ["component", "feed", "cake", "filtrate"]
     print(f"  {header[0]:<16}" + "".join(f"{h:>12}" for h in header[1:])
           + "   [g/s]")
     for row in species_table(filt):
@@ -111,17 +131,8 @@ def print_report(filt: ContinuousFilter, f01h_cake: SlurryFlow | None = None):
           f"{summary['solids_recovery']:.2%}, mass balance error "
           f"{summary['mass_balance_error_kg_s']:.2e} kg/s")
 
-    if f01h_cake is not None:
-        washed = filt.cake_flow
-        print("\nW02H wash, cake liquid in (F01H cake) vs out (F02H cake) [g/s]:")
-        for j, name in enumerate(feed.name_species):
-            before, after = f01h_cake.liquid_mass_j[j], washed.liquid_mass_j[j]
-            if max(before, after) > 1e-9:
-                print(f"  {name:<4}{before * 1e3:>12.5f}{after * 1e3:>12.5f}")
-
 
 if __name__ == "__main__":
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
-    _, d02h_cake_flow, _, f02 = run_flowsheet()
-    print_report(f02, d02h_cake_flow)
+    print_report(run_unit())

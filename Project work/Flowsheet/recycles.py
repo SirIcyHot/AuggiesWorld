@@ -1,0 +1,575 @@
+"""Recycle streams shared by the ``Flowsheet_recycle*.py`` versions.
+
+As specified for this project (FLOWSHEET_VERSIONS.md):
+
+Filtrate 1 -> CR01H, whole and unaltered, refilled by "Feed A makeup"
+    All of Filtrate 1 (A, B, a trace of C and F) goes back to CR01H through
+    the Feed A inlet as it leaves F01H: same species, same composition,
+    F01H's temperature. The fresh feed becomes "Feed A makeup" = Feed A -
+    recycle, per species, never below zero, so only the A and B that the
+    recycle does not bring are bought. CR01H then sees Feed A's A and B
+    plus the filtrate's C and F, and nothing is purged. Only if the
+    filtrate carries more A or B than Feed A feeds (start-up, while CR02H
+    still holds its charge) is the whole filtrate scaled down by one factor,
+    keeping its composition, until no species exceeds Feed A; the rest
+    leaves as "Filtrate 1 purge" and ``buildup_warnings`` reports it.
+    Without that cap the excess would circle the loop with a gain near 1
+    (the tear did not converge at t = 0). ``RECYCLE_FRACTION`` below 1
+    recycles only that share (0: a check of the machinery). The F fines in the filtrate (~0.4 % of it) enter CR01H
+    counted as F in the liquid: the Feed A inlet is a liquid inlet. A
+    ConcurrentVessel tear (``RecycleFeed``, ``RecycleVessel``).
+    ``buildup_warnings`` reports any species the loop builds up.
+
+W02H / W02R filtrates: split, not recycled
+    After F02H and F02R an ideal splitter makes "<block> filtrate A+B" (all
+    the dissolved A and B) and "<block> filtrate H+rest" (H and every other
+    dissolved species, plus the filtrate's fines). All four leave the plant;
+    both washes stay all fresh. Bookkept from the solved filtrates.
+
+Filtrate 2 -> TODO: not recycled yet.
+
+The mixed feed temperature is the mass-weighted mean of makeup and recycle
+temperatures, i.e. equal specific heats; both are mostly A and B.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from stream_volume import holdup_text, volume_text
+from PharmaPy.ConcurrentVessel import ConcurrentVessel, CoupledInlet, StreamLink
+
+# Share of Filtrate 1 recycled. 1 is the design (all of it); 0 keeps the
+# recycle wired (tear and all) but carrying nothing, which must reproduce
+# the no-recycle flowsheet: a check of the machinery.
+RECYCLE_FRACTION = 1.0
+
+# The wash filtrate split: these go to the "A+B" stream, the rest to "H+rest".
+SPLIT_AB = ("A", "B")
+
+# Build-up check: a species whose Filtrate 1 flow exceeds its no-recycle
+# flow by more than this share is reported as building up.
+BUILDUP_TOL = 0.2
+
+RECYCLE_NAMES = {"Feed A": "Feed A makeup"}
+
+
+# ------------------------------------------------------------ species logic
+def recycle_share(filtrate_j, target_j, fraction=None):
+    """The share of the whole filtrate recycled: ``fraction``, lowered if
+    needed so that no species the target carries exceeds the target."""
+    fraction = RECYCLE_FRACTION if fraction is None else fraction
+    filtrate_j = np.maximum(np.asarray(filtrate_j, dtype=float), 0.0)
+    target_j = np.asarray(target_j, dtype=float)
+    over = (target_j > 0.0) & (fraction * filtrate_j > target_j)
+    if not over.any():
+        return float(fraction)
+    return float(np.min(target_j[over] / filtrate_j[over]))
+
+
+def whole_recycle(filtrate_j, target_j, fraction=None):
+    """The filtrate recycled: one share of every species, so its
+    composition is unaltered (``recycle_share``)."""
+    filtrate_j = np.maximum(np.asarray(filtrate_j, dtype=float), 0.0)
+    return recycle_share(filtrate_j, target_j, fraction) * filtrate_j
+
+
+def makeup(target_j, recycled_j):
+    """Fresh feed that tops ``recycled_j`` up to ``target_j``."""
+    return np.maximum(np.asarray(target_j, dtype=float)
+                      - np.asarray(recycled_j, dtype=float), 0.0)
+
+
+def split_ab(liquid_j, names):
+    """(A+B part, rest) of a liquid mass_j, by ``SPLIT_AB``."""
+    liquid_j = np.asarray(liquid_j, dtype=float)
+    mask = np.array([n in SPLIT_AB for n in names])
+    return np.where(mask, liquid_j, 0.0), np.where(mask, 0.0, liquid_j)
+
+
+def mixed_temp(parts):
+    """Mass-weighted temperature of (temp, mass_j) parts."""
+    masses = [float(np.sum(m)) for _, m in parts]
+    total = sum(masses)
+    if total <= 0.0:
+        return float(parts[0][0])
+    return sum(float(t) * m for (t, _), m in zip(parts, masses)) / total
+
+
+# ------------------------------------------------------------ the CR01H feed
+class RecycleFeed(CoupledInlet):
+    """A fresh liquid feed turned into makeup + recycle.
+
+    ``filtrate`` () -> (temp, mass_j [kg/s]) is the source's whole filtrate
+    (its fines counted with their species) at the point the source was last
+    evaluated. The tear this coupling
+    closes carries the recycle itself, {"temp", "recycle"}, so ConcurrentVessel
+    can iterate it (or carry it as algebraic states); the vessel is served
+    the mixed feed, {"temp", "mass_flow", "mass_frac"}.
+    """
+
+    def __init__(self, source, filtrate, feed_stream):
+        super().__init__(source)
+        self.filtrate = filtrate
+        self.target = (float(feed_stream.mass_flow)
+                       * np.asarray(feed_stream.mass_frac, dtype=float))
+        self.feed_temp = float(feed_stream.temp)
+        self.served = None
+        # The Filtrate 1 split as the solve saw it: (time [s], share
+        # recycled, whole filtrate [kg/s]) per evaluation. ``split_history``
+        # tidies it, ``split_summary`` reports it.
+        self.share_log = []
+        self._last_split = None
+
+    # --- the tear
+    def tear_layout(self):
+        return [("temp", 1), ("recycle", self.target.size)]
+
+    def tear_scales(self):
+        return {"temp": 300.0,
+                "recycle": np.where(self.target > 0, self.target,
+                                    float(self.target.max()))}
+
+    def priming(self):
+        return {"temp": self.feed_temp,
+                "recycle": np.zeros_like(self.target)}
+
+    def live_values(self):
+        if self.source is None:
+            raise RuntimeError("This recycle was copied without its source; "
+                               "solve through the ConcurrentVessel.")
+        if getattr(self.source, "_last_evaluation", None) is None:
+            raise RuntimeError("Recycle source not evaluated yet.")
+        temp, liquid = self.filtrate()
+        liquid = np.maximum(np.asarray(liquid, dtype=float), 0.0)
+        share = recycle_share(liquid, self.target)
+        self._last_split = (share, float(liquid.sum()))
+        return {"temp": float(temp), "recycle": share * liquid}
+
+    @staticmethod
+    def physical(values):
+        return {"temp": float(values["temp"]),
+                "recycle": np.maximum(np.asarray(values["recycle"],
+                                                 dtype=float), 0.0)}
+
+    # --- what the vessel receives
+    def evaluate_inputs(self, time):
+        values = super().evaluate_inputs(time)  # the recycle, as served
+        recycled = np.maximum(values["recycle"], 0.0)
+        fresh = makeup(self.target, recycled)
+        mixed = fresh + recycled
+        total = float(mixed.sum())
+        self.served = SimpleNamespace(temp=values["temp"], recycled=recycled,
+                                      fresh=fresh)
+        if self._last_split is not None:
+            self.share_log.append((float(time), *self._last_split))
+        return {
+            "temp": mixed_temp([(self.feed_temp, fresh),
+                                (values["temp"], recycled)]),
+            "mass_flow": total,
+            "mass_frac": (mixed / total if total > 0
+                          else self.target / self.target.sum()),
+        }
+
+    def __deepcopy__(self, memo):
+        import copy
+        copied = type(self).__new__(type(self))
+        memo[id(self)] = copied
+        for name, value in self.__dict__.items():
+            if name == "source":
+                copied.source = memo.get(id(value))
+            elif name == "filtrate":
+                copied.filtrate = value  # bound to the live source
+            else:
+                copied.__dict__[name] = copy.deepcopy(value, memo)
+        return copied
+
+
+class RecycleVessel(ConcurrentVessel):
+    """ConcurrentVessel whose tears may be ``RecycleFeed`` couplings, which
+    describe their own tear fields, scales and first guess."""
+
+    def product_fraction_of(self, member_name):
+        # A RecycleFeed takes part of a filter's filtrate, not of the
+        # source's outlet, which the cake link already takes whole.
+        return 1.0 - sum(link.fraction for link in self.links
+                         if link.source == member_name
+                         and not isinstance(getattr(link, "coupling", None),
+                                            RecycleFeed))
+
+    def _tear_layout(self, link):
+        coupling = getattr(link, "coupling", None)
+        if hasattr(coupling, "tear_layout"):
+            return coupling.tear_layout()
+        return super()._tear_layout(link)
+
+    def _priming_values(self, link):
+        if hasattr(link.coupling, "priming"):
+            try:
+                return link.coupling.live_values()
+            except RuntimeError:
+                return link.coupling.priming()
+        return super()._priming_values(link)
+
+    def _choose_tear_scales(self, values):
+        scales = super()._choose_tear_scales(values)
+        for link in self.tears:
+            if hasattr(link.coupling, "tear_scales"):
+                scales[link.label] = link.coupling.tear_scales()
+        return scales
+
+
+def make_recycle_vessel(cv):
+    """Give an existing ConcurrentVessel the RecycleVessel behaviour."""
+    if not isinstance(cv, RecycleVessel):
+        cv.__class__ = type(f"Recycle{type(cv).__name__}",
+                            (RecycleVessel, type(cv)), {})
+    return cv
+
+
+def attach_feed_recycle(cv, source, sink, inlet, filtrate,
+                        name="Filtrate 1 recycle"):
+    """Turn ``sink``'s fresh liquid inlet ``inlet`` into makeup + a recycle
+    of ``source``'s filtrate (``filtrate`` () -> (temp, mass_j))."""
+    import copy
+    make_recycle_vessel(cv)
+    member = cv.members[sink]
+    feed = copy.deepcopy(member.inlet_connections[inlet].stream)
+    link = StreamLink(source, sink, inlet=inlet, name=name)
+    cv.add_link(link)
+    connection = member.make_stream_connection(feed)
+    coupling = RecycleFeed(cv.members[source], filtrate, feed)
+    for phase in connection.stream:
+        phase.DynamicInlet = coupling
+    connections = list(member.inlet_connections)
+    connections[link.inlet_index] = connection
+    member.inlet_connections = connections
+    link.coupling = coupling
+    return coupling
+
+
+# ------------------------------------------------------------ the split
+_trapz = getattr(np, "trapezoid", None) or np.trapz
+
+
+# The log holds every evaluation, the solver's trial steps and Krylov
+# probes included, so a few isolated points stray from the solution. A
+# rolling median over SPLIT_SMOOTH evaluations drops them; the purge counts
+# as running while under 1 - PURGE_TOL of the filtrate is recycled.
+SPLIT_SMOOTH = 9
+PURGE_TOL = 1e-3
+
+
+def _rolling_median(values, window):
+    if window < 2 or values.size < window:
+        return values
+    half = window // 2
+    padded = np.pad(values, half, mode="edge")
+    view = np.lib.stride_tricks.sliding_window_view(padded, window)
+    return np.median(view, axis=1)
+
+
+def split_history(log, smooth=True):
+    """(time [s], share recycled, whole filtrate [kg/s]) arrays from a
+    ``RecycleFeed.share_log``: in time order, the last evaluation kept at
+    each time, then (``smooth``) a rolling median that drops stray trial
+    evaluations."""
+    if not log:
+        return np.zeros(0), np.zeros(0), np.zeros(0)
+    by_time = {}
+    for time, share, flow in log:
+        by_time[time] = (share, flow)
+    times = np.array(sorted(by_time))
+    share = np.array([by_time[t][0] for t in times])
+    flow = np.array([by_time[t][1] for t in times])
+    if smooth:
+        share = _rolling_median(share, SPLIT_SMOOTH)
+        flow = _rolling_median(flow, SPLIT_SMOOTH)
+    return times, share, flow
+
+
+def split_summary(log):
+    """How Filtrate 1 was split between recycle and purge over the run."""
+    times, share, flow = split_history(log)
+    if times.size == 0:
+        return None
+    purging = share < 1.0 - PURGE_TOL
+    k = int(np.argmin(share))
+    purged = (1.0 - share) * flow
+    return {
+        "share_end": float(share[-1]),
+        "share_min": float(share[k]),
+        "time_min_h": float(times[k] / 3600.0),
+        "purge_until_h": (float(times[purging][-1] / 3600.0)
+                          if purging.any() else 0.0),
+        "purged_kg": float(_trapz(purged, times)),
+        "filtrate_kg": float(_trapz(flow, times)),
+    }
+
+
+def print_split(summary):
+    if summary is None:
+        return
+    s = summary
+    print("\nFiltrate 1 split (recycled / purged), the purge leaving the "
+          "plant:")
+    print(f"  at the end      {s['share_end']:>7.2%} / "
+          f"{1 - s['share_end']:.2%}")
+    print(f"  lowest          {s['share_min']:>7.2%} / "
+          f"{1 - s['share_min']:.2%}  at {s['time_min_h']:.2f} h")
+    if s["purge_until_h"] > 0:
+        print(f"  purging until   {s['purge_until_h']:.2f} h; "
+              f"{s['purged_kg']:.3g} kg purged of {s['filtrate_kg']:.3g} kg "
+              f"filtrate ({s['purged_kg'] / s['filtrate_kg']:.2%})")
+    else:
+        print("  nothing purged during the run")
+
+
+def plot_split(log, path):
+    """Share of Filtrate 1 recycled and purged against time."""
+    import matplotlib.pyplot as plt
+    raw = split_history(log, smooth=False)
+    times, share, flow = split_history(log)
+    if times.size == 0:
+        return None
+    hours = times / 3600.0
+    np.savetxt(Path(path).with_suffix(".csv"),  # raw: re-plot with log_from_csv
+               np.column_stack([raw[0] / 3600.0, raw[1], raw[2] * 1e3]), delimiter=",",
+               header="time_h,share_recycled,filtrate_g_s", comments="",
+               fmt="%.6g")
+    fig, (ax_s, ax_f) = plt.subplots(2, 1, figsize=(8.5, 6.5))
+    ax_s.plot(hours, 100 * share, color="#2a78d6", lw=2, label="recycled")
+    ax_s.plot(hours, 100 * (1 - share), color="#eb6834", lw=2,
+              label="purged (leaves the plant)")
+    ax_s.set_ylabel("Share of Filtrate 1 [%]")
+    ax_s.set_xlabel("Time [h]  (linear to 0.1 h, log after)")
+    ax_s.set_ylim(-3, 103)
+    ax_s.legend(frameon=False, loc="center right", fontsize=9)
+    ax_s.set_title("Filtrate 1 split between recycle to CR01H and purge",
+                   loc="left", fontsize=11)
+    ax_f.plot(hours, 1e3 * share * flow, color="#2a78d6", lw=2,
+              label="recycled")
+    ax_f.plot(hours, 1e3 * (1 - share) * flow, color="#eb6834", lw=2,
+              label="purged")
+    ax_f.set_ylabel("Mass flow [g/s]")
+    ax_f.set_xlabel("Time [h]  (linear to 0.1 h, log after)")
+    ax_f.set_title("Filtrate 1 recycle and purge flows", loc="left",
+                   fontsize=11)
+    ax_f.legend(frameon=False, loc="center right", fontsize=9)
+    from matplotlib.ticker import FuncFormatter
+    for ax in (ax_s, ax_f):
+        ax.set_xscale("symlog", linthresh=0.1)
+        ax.set_xlim(0.0, hours[-1] * 1.05)
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.grid(True, color="#e5e4e0", lw=0.8)
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def log_from_csv(path):
+    """A ``share_log`` back from the CSV ``plot_split`` writes, so the split
+    can be re-summarised and re-plotted without a solve."""
+    data = np.loadtxt(path, delimiter=",", skiprows=1, ndmin=2)
+    return [(h * 3600.0, s, f / 1e3) for h, s, f in data]
+
+
+# ------------------------------------------------------------ the report
+def recycle_table(table, names, stream, feed_temp_a):
+    """The no-recycle stream table (``stream`` entries: temp, liquid,
+    solids) turned into the recycle flowsheet's, at the final time.
+
+    Feed A becomes its makeup and Filtrate 1 splits into what goes back and
+    what is purged (nothing, at ``RECYCLE_FRACTION`` 1); each wash filtrate
+    splits into its A+B and H+rest streams. The recycle is shown with its
+    fines as solids, as it leaves F01H.
+    """
+    out = {}
+    feed_a = table["Feed A"]
+    filt_1 = table["Filtrate 1"]
+    filt_j = np.asarray(filt_1.liquid, dtype=float).copy()
+    for n, m in filt_1.solids.items():
+        filt_j[names.index(n)] += m
+    frac = recycle_share(filt_j, feed_a.liquid)
+    rec_liquid = frac * np.maximum(np.asarray(filt_1.liquid, dtype=float), 0.0)
+    rec_solids = {n: frac * m for n, m in filt_1.solids.items()}
+    # What CR01H receives: the fines are counted with their species.
+    rec_j = rec_liquid.copy()
+    for n, m in rec_solids.items():
+        rec_j[names.index(n)] += m
+
+    for label, entry in table.items():
+        if label == "Feed A":
+            out["Feed A makeup"] = stream(feed_a.temp,
+                                          makeup(feed_a.liquid, rec_j))
+            out["Filtrate 1 recycle"] = stream(filt_1.temp, rec_liquid,
+                                               rec_solids)
+        elif label == "Filtrate 1":
+            out[label] = entry
+            out["Filtrate 1 purge"] = stream(
+                filt_1.temp, filt_1.liquid - rec_liquid,
+                {n: m - rec_solids[n] for n, m in filt_1.solids.items()})
+        elif label in ("W02H filtrate", "W02R filtrate"):
+            block = label[:4]
+            ab, rest = split_ab(entry.liquid, names)
+            out[label] = entry
+            out[f"{block} filtrate A+B"] = stream(entry.temp, ab)
+            out[f"{block} filtrate H+rest"] = stream(entry.temp, rest,
+                                                     dict(entry.solids))
+        else:
+            out[label] = entry
+    return out
+
+
+PLANT_IN = ("Feed A makeup", "Feed C", "A push", "W02H wash H", "Feed H",
+            "CR02R makeup", "Feed B", "W02R wash B", "Feed L")
+PLANT_OUT = ("Filtrate 1 purge", "W02H filtrate A+B", "W02H filtrate H+rest",
+             "Filtrate 2", "W02R filtrate A+B", "W02R filtrate H+rest",
+             "D03R product")
+UNIT_BALANCES = {
+    "CR01H": (("Feed A makeup", "Filtrate 1 recycle", "Feed C"),
+              ("CR01H out",)),
+    "CR02H": (("CR01H out", "A push"), ("CR02H out",)),
+    "F01H": (("CR02H out",), ("F01H cake", "Filtrate 1")),
+    "Split 1": (("Filtrate 1",), ("Filtrate 1 recycle", "Filtrate 1 purge")),
+    "W02H": (("F01H cake", "W02H wash H"), ("W02H cake", "W02H filtrate")),
+    "Split H": (("W02H filtrate",),
+                ("W02H filtrate A+B", "W02H filtrate H+rest")),
+    "D01H": (("W02H cake", "Feed H"), ("D01H out",)),
+    "CR02R": (("D01H out", "CR02R makeup"), ("CR02R out",)),
+    "D01R": (("CR02R out", "Feed B"), ("D01R out",)),
+    "F01R": (("D01R out",), ("F01R cake", "Filtrate 2")),
+    "W02R": (("F01R cake", "W02R wash B"), ("W02R cake", "W02R filtrate")),
+    "Split R": (("W02R filtrate",),
+                ("W02R filtrate A+B", "W02R filtrate H+rest")),
+    "D03R": (("W02R cake", "Feed L"), ("D03R product",)),
+}
+
+
+def total(entry) -> float:
+    return float(np.sum(entry.liquid)) + sum(entry.solids.values())
+
+
+def species_flows(entry, names) -> np.ndarray:
+    """mass_j of a stream entry, solids counted with their species."""
+    flows = np.asarray(entry.liquid, dtype=float).copy()
+    for n, m in entry.solids.items():
+        flows[names.index(n)] += m
+    return flows
+
+
+def buildup_warnings(table, names, reference=None, settling=None,
+                     tol=BUILDUP_TOL):
+    """Signs that the Filtrate 1 loop builds something up, as text lines.
+
+    - Filtrate 1 purged at the design ``RECYCLE_FRACTION`` 1: the filtrate
+      carried more A or B than Feed A feeds, so part of it had to leave;
+    - a species whose Filtrate 1 flow exceeds the no-recycle run's
+      (``reference``: {stream label: entry}) by more than ``tol``;
+    - CR01H or CR02H still changing by over 1 % at the end (``settling``:
+      {unit: relative change over the last 10 % of the run}).
+    """
+    lines = []
+    feed = table["Feed A makeup"]
+    recycled = species_flows(table["Filtrate 1 recycle"], names)
+    fresh = np.asarray(feed.liquid, dtype=float)
+    target = fresh + recycled
+    if reference is not None and "Feed A" in reference:
+        target = np.asarray(reference["Feed A"].liquid, dtype=float)
+    purge = total(table["Filtrate 1 purge"])
+    if RECYCLE_FRACTION == 1.0 and purge > 1e-6 * total(table["Filtrate 1"]):
+        filt = species_flows(table["Filtrate 1"], names)
+        over = [f"{n} {filt[j] * 1e3:.4g} > {target[j] * 1e3:.4g}"
+                for j, n in enumerate(names)
+                if target[j] > 0 and filt[j] > target[j] * (1 + 1e-9)]
+        lines.append(f"Filtrate 1 purged {purge * 1e3:.4g} g/s: it carries "
+                     "more than Feed A feeds (" + ", ".join(over)
+                     + " g/s), so only part of it can return")
+    if reference is not None and "Filtrate 1" in reference:
+        now = species_flows(table["Filtrate 1"], names)
+        before = species_flows(reference["Filtrate 1"], names)
+        for j, n in enumerate(names):
+            if now[j] > 1e-9 and now[j] > (1 + tol) * before[j]:
+                lines.append(f"{n}: Filtrate 1 carries {now[j] * 1e3:.4g} "
+                             f"g/s, {now[j] / max(before[j], 1e-30):.2f}x the "
+                             "no-recycle run")
+    for unit in ("CR01H", "CR02H"):
+        if settling and settling.get(unit, 0.0) > 0.01:
+            lines.append(f"{unit} still changing {settling[unit]:.1%} over "
+                         "the last 10 % of the run: the loop may not have "
+                         "settled")
+    return lines
+
+
+def print_buildup(lines):
+    if not lines:
+        print("\nBuild-up check: nothing builds up in the Filtrate 1 loop.")
+        return
+    print("\nBUILD-UP WARNING (Filtrate 1 loop):")
+    for line in lines:
+        print(f"  ! {line}")
+
+
+def print_recycle_report(table, names, fresh_reference, holdup=None):
+    """Streams, mass closures and fresh-feed savings at the final time.
+    ``fresh_reference``: the no-recycle fresh feeds {label: stream};
+    ``holdup``: {row: vessel holdup [L]} (stream_volume.HOLDUP_ROWS)."""
+    print("\nStreams at the final time [g/s; L/s at the steady-state "
+          "density]:")
+    print(f"  {'stream':<22}{'T [K]':>8}{'total':>10}{'solids':>10}{'L/s':>11}{'holdup L':>10}  "
+          "main components")
+    for label, item in table.items():
+        main = sorted(zip(item.liquid, names), reverse=True)[:4]
+        text = ", ".join(f"{n} {m * 1e3:.4g}" for m, n in main if m > 1e-9)
+        solid = ", ".join(f"{n} {m * 1e3:.4g}" for n, m in item.solids.items()
+                          if m > 1e-9)
+        print(f"  {label:<22}{item.temp:>8.2f}{total(item) * 1e3:>10.4f}"
+              f"{sum(item.solids.values()) * 1e3:>10.4f}"
+              f"{volume_text(label, item, names):>11}"
+              f"{holdup_text(label, holdup):>10}  {text}"
+              + (f" | solid {solid}" if solid else ""))
+
+    print("\nMass closure [g/s], (in - out) at the final time:")
+    for unit, (ins, outs) in UNIT_BALANCES.items():
+        mass_in = sum(total(table[s]) for s in ins)
+        mass_out = sum(total(table[s]) for s in outs)
+        rel = (mass_in - mass_out) / mass_in if mass_in else 0.0
+        print(f"  {unit:<8}in {mass_in * 1e3:>9.4f}  out {mass_out * 1e3:>9.4f}"
+              f"  gap {(mass_in - mass_out) * 1e3:>9.5f} ({rel:>7.2%})")
+    plant_in = sum(total(table[s]) for s in PLANT_IN)
+    plant_out = sum(total(table[s]) for s in PLANT_OUT)
+    print(f"  {'Plant':<8}in {plant_in * 1e3:>9.4f}  out {plant_out * 1e3:>9.4f}"
+          f"  gap {(plant_in - plant_out) * 1e3:>9.5f} "
+          f"({(plant_in - plant_out) / plant_in:>7.2%})")
+
+    print("\nFresh feed saved by the recycle [g/s]:")
+    for old, new in RECYCLE_NAMES.items():
+        before = fresh_reference[old]
+        after = table[new]
+        parts = ", ".join(
+            f"{n} {b * 1e3:.4g} -> {a * 1e3:.4g}"
+            for n, b, a in zip(names, before.liquid, after.liquid)
+            if b > 1e-12 or a > 1e-12)
+        saved = 1.0 - total(after) / total(before)
+        print(f"  {new:<20} {parts}  ({saved:.1%} less fresh feed)")
+
+
+def load_reference(path, names, stream):
+    """{label: entry} from a saved streams JSON, ``{}`` if it is missing."""
+    import json
+    from pathlib import Path
+    path = Path(path)
+    if not path.exists():
+        print(f"\n(no no-recycle reference at {path}; build-up check runs "
+              "without it)")
+        return {}
+    saved = json.loads(path.read_text())["streams"]
+    return {label: stream(s["temp"],
+                          np.array([s["liquid"].get(n, 0.0) for n in names]),
+                          s.get("solid", s.get("solids", {})))
+            for label, s in saved.items()}

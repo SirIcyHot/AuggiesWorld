@@ -1,0 +1,77 @@
+lite/Coupled recycle flowsheet (IDA), recycles on, wash recovery 0.95, kink width 0.001
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+
+Lite solve: ONE ConcurrentVessel on IDA, 208 states, 8 links, tears 1 (algebraic; 2 iterated), t = 16.0 h, 6.46 min wall, linear solver dense
+
+Streams at the final time [g/s]:
+  stream                   T [K]     total    solids  main components
+  Feed A makeup           293.15    0.0969    0.0000  A 0.08337, B 0.01356
+  Filtrate 1 recycle      279.82    0.9311    0.0000  B 0.7955, A 0.1356
+  Feed C                  293.15    0.2070    0.0000  C 0.1944, B 0.01263
+  CR01H out               282.69    1.2349    0.2752  B 0.8464, F 0.06573, A 0.04579, C 0.001731 | solid F 0.2752
+  A push                  293.15    0.1000    0.0000  A 0.1
+  CR02H out               279.82    1.3349    0.3430  B 0.8466, A 0.1443, F 0.000855, C 8.157e-05 | solid F 0.343
+  F01H cake               279.82    0.3995    0.3396  B 0.05115, A 0.008719, F 5.166e-05, C 4.928e-06 | solid F 0.3396
+  Filtrate 1              279.82    0.9354    0.0034  B 0.7955, A 0.1356, F 0.0008034, C 7.664e-05 | solid F 0.00343
+  Filtrate 1 purge        279.82    0.0043    0.0034  F 0.0008034, C 7.664e-05 | solid F 0.00343
+  W02H wash H makeup      298.15    0.0752    0.0000  H 0.0752
+  W02H wash H recovered   281.12    0.4248    0.0000  H 0.4248
+  W02H cake               281.12    0.3949    0.3357  H 0.05285, B 0.005406, A 0.0009215, F 6.093e-05 | solid F 0.3357
+  W02H filtrate           281.12    0.5046    0.0034  H 0.4472, B 0.04575, A 0.007797, F 0.0005156 | solid F 0.003391
+  W02H filtrate waste     281.12    0.0798    0.0034  B 0.04575, H 0.02236, A 0.007797, F 0.0005156 | solid F 0.003391
+  Feed H                  298.15    0.5000    0.0000  H 0.5
+  D01H out                281.12    0.8949    0.3352  H 0.5528, B 0.005406, A 0.0009215, F 0.0005123 | solid F 0.3352
+  CR02R makeup            303.15   18.1323    0.0000  G 7.966, H 5.274, A 3.579, I 1.314
+  CR02R out               332.88   19.0329    0.0496  G 7.828, H 6.145, A 3.495, I 1.206 | solid D 0.0148, E 0.03053, F 0.0007159, J 0.003565
+  Feed B                  298.15   20.0000    0.0000  B 20
+  D01R out                293.15   39.0329    0.3260  B 20.01, G 7.828, H 6.145, A 3.495 | solid D 0.1123, E 0.213, F 0.0007159, J 1.663e-05
+  F01R cake               293.15    0.4610    0.3227  B 0.07148, G 0.02797, H 0.02196, A 0.01249 | solid D 0.1112, E 0.2108, F 0.0007087, J 1.646e-05
+  Filtrate 2              293.15   38.5719    0.0033  B 19.93, G 7.8, H 6.123, A 3.483 | solid D 0.001123, E 0.00213, F 7.159e-06
+  W02R wash B makeup      298.15    0.0735    0.0000  B 0.07355
+  W02R wash B recovered   293.15    0.4265    0.0000  B 0.4265
+  W02R cake               293.15    0.4564    0.3195  B 0.1226, G 0.006, H 0.00471, A 0.002679 | solid D 0.11, E 0.2087, F 0.0007016, J 1.63e-05
+  W02R filtrate           293.15    0.5046    0.0032  B 0.4489, G 0.02197, H 0.01725, A 0.009809 | solid D 0.001112, E 0.002108, F 7.087e-06
+  W02R filtrate waste     293.15    0.0782    0.0032  B 0.02244, G 0.02197, H 0.01725, A 0.009809 | solid D 0.001112, E 0.002108, F 7.087e-06
+  Feed L                  298.15    8.0000    0.0000  L 8
+  D03R product            293.15    8.4564    0.0017  L 8, E 0.2081, B 0.1226, D 0.1097 | solid D 0.0003297, E 0.0006439, F 0.0007016, J 1.629e-05
+
+Mass closure [g/s], (in - out) at the final time:
+  CR01H   in    1.2350  out    1.2349  gap   0.00010 (  0.01%)
+  CR02H   in    1.3349  out    1.3349  gap   0.00000 (  0.00%)
+  F01H    in    1.3349  out    1.3349  gap  -0.00000 ( -0.00%)
+  Split 1 in    0.9354  out    0.9354  gap   0.00000 (  0.00%)
+  W02H    in    0.8995  out    0.8995  gap   0.00000 (  0.00%)
+  Clean H in    0.5046  out    0.5046  gap   0.00000 (  0.00%)
+  D01H    in    0.8949  out    0.8949  gap   0.00000 (  0.00%)
+  CR02R   in   19.0272  out   19.0329  gap  -0.00574 ( -0.03%)
+  D01R    in   39.0329  out   39.0329  gap   0.00001 (  0.00%)
+  F01R    in   39.0329  out   39.0329  gap   0.00000 (  0.00%)
+  W02R    in    0.9610  out    0.9610  gap   0.00000 (  0.00%)
+  Clean B in    0.5046  out    0.5046  gap   0.00000 (  0.00%)
+  D03R    in    8.4564  out    8.4564  gap   0.00001 (  0.00%)
+  Plant   in   47.1850  out   47.1906  gap  -0.00562 ( -0.01%)
+
+Fresh feed saved by the recycles [g/s]:
+  Feed A makeup        A 0.219 -> 0.08337, B 0.809 -> 0.01356  (90.6% less fresh feed)
+  W02H wash H makeup   H 0.5 -> 0.0752  (85.0% less fresh feed)
+  W02R wash B makeup   B 0.5 -> 0.07355  (85.3% less fresh feed)
+
+CR01H mixed feed (makeup + recycle) at the end: 1.0280 g/s at 281.08 K (Feed A alone: 293.15 K)
+
+Change over the last 10 % of the run (settled below ~1 %):
+  CR01H       0.00%
+  CR02H       0.00%
+  D02H        0.00%
+  D01H        0.00%
+  CR02R       0.04%
+  D01R        0.01%
+  D02R        0.01%
+  D03R        0.03%
+
+Streams saved to C:\Users\17asi\Coding\AuggiesWorld\Project work\Flowsheet\lite\Coupled\results_recycle_dae\flowsheet_streams.json
+IDA residuals rejected and retried: 0
