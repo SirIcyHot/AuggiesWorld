@@ -129,6 +129,12 @@ import design_feed  # noqa: E402
 
 # CR02-only settings. Everything else comes from CR01H.
 CR02_TEMPERATURE = 5 + 273.15  # K, initial charge and jacket coolant inlet
+# Initial charge, mass fractions of the 1 L (REACTOR_VOLUME) charge; the
+# rest is the solvent B. {} = pure B (as before). The charge flushes into
+# Filtrate 1 at start-up, so its A/B mix sets how much of Filtrate 1 the
+# recycle to CR01H can take before a species exceeds Feed A
+# (Flowsheet/charge_study.py).
+CHARGE_COMPOSITION = {"A": 0.2}  # with CR01H pure B: charge_study.py choice (was {} = pure B)
 FEED_A_PUSH = {"A": 1.0}  # mass fraction, pure A
 # kg/s. With the design slurry feed this gave [A] ~2.48 mol/L at steady
 # state against a zero point of ~1.68 mol/L at the ~280.5 K the vessel
@@ -224,7 +230,7 @@ def build_reactor(
     liquid = LiquidPhase(
         str(database_path),
         temp=CR02_TEMPERATURE,
-        mass_frac=named_mass_fraction(INITIAL_REACTOR, species_names,
+        mass_frac=named_mass_fraction(CHARGE_COMPOSITION, species_names,
                                       solvent_name),
         vol=REACTOR_VOLUME,
         name_solv=solvent_name,
@@ -491,7 +497,7 @@ def settings_rows(reactor: ContinuousCrystallizer) -> list[tuple[str, str, str]]
         ("Initial conditions", "Temperature", f"{CR02_TEMPERATURE:g} K"),
         ("Initial conditions", "Volume",
          f"{initial_vol:.4g} m³ ({initial_mass:g} kg derived)"),
-        ("Initial conditions", "Charge", composition(INITIAL_REACTOR)),
+        ("Initial conditions", "Charge", composition(CHARGE_COMPOSITION)),
         ("Feeds", "Slurry liquid",
          f"{float(np.sum(feed_liquid.mass_flow)):.4g} kg/s, "
          f"{composition(feed_solutes)}"),

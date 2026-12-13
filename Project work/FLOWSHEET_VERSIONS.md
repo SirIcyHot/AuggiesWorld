@@ -661,3 +661,118 @@ PC sleeps, so keep it awake.
   −90.1 %, Filtrate 1 purged until 1.07 h (0.719 kg). Still at the old scale:
   the standalone design feeds of F01R, D02R and D03R, the CR02R_D01R control
   study, and the W01R carousel's D01R stream.
+- **2026-12-10** — Hot-gas drying stations in the carousel filter
+  (`CustomUnitOps/CarouselFilter_Refactored.py`; lumped after Destro et al.
+  2021). `Station(..., drying=True, gas_temp=...)` blows inert gas through the
+  chamber at the station's dP: gas flux from Darcy with a Brooks-Corey gas
+  relative permeability, evaporation per species = Raoult x Antoine vapour
+  pressure, limited by the lower of gas-side mass transfer (hM a, given or
+  from a packed-bed correlation on d32) and what the gas can carry, with a
+  falling-rate factor between `lod_critical` and `lod_equilibrium`. Each
+  chamber now carries a temperature (evaporative cooling, then heating
+  towards the gas; dH_vap from Antoine). New `'vapour'` outlet (condensed),
+  `inventory()['evaporated']`, outputs `station_temp`, `cake_temp`,
+  `drying_gas_flow`; the cake outlet leaves at the cake temperature.
+  31 tests pass (8 new). The sizing calculator adds drying stations when
+  deliquoring alone cannot meet the LOD target (new inputs: gas temperature,
+  drying dP, max product temperature, hM a, critical / equilibrium LOD; new
+  experiment E7, drying test). W01H now has filter, wash, deliquor 1,
+  dry 1-3 at 333 K (7 chambers): LOD 0.072 simulated (calculator, which
+  ignores drainage during drying, says 0.100), cake leaves at 329 K,
+  0.027 g/s condensate. W01R unchanged (deliquoring already reaches 0.06).
+  Every drying constant is assumed or estimated until E7 is done.
+- **2026-12-10** — CR02H's 1 L charge is now 22.5 wt% A in B
+  (`CR02H.CHARGE_COMPOSITION`, was pure B), from the new
+  `Flowsheet/charge_study.py` on the lite recycle flowsheet (results in
+  `lite/Coupled/results_charge_study/`). The charge flushes into Filtrate 1
+  at start-up; a B-rich one makes B the species that caps the recycle, an
+  A-rich one makes A. Purge over the run against the charge's A fraction:
+  0 → 0.688 kg, 0.1 → 0.629, 0.2 → 0.573, 0.225 → 0.561 (minimum),
+  0.25 → 0.563, 0.3 → 0.603, 0.5 → 0.919, 1 → 1.83 kg. The minimum sits at
+  about Feed A's own A fraction (0.213), and the purge still runs to
+  ~1.1 h, so most of the remaining 0.56 kg does not come from CR02H's
+  charge. The volume is held at 1 L, so an A-rich charge weighs more
+  (0.997 kg pure B, 1.20 kg at 50 % A). The final state is unchanged (D03R
+  product, cakes and Feed A makeup identical at every point). Lite recycle
+  re-run, map and `compare_recycle.py --tier lite` redone (Feed A −90.5 %,
+  purge 0.561 kg until 1.14 h). The full recycle is being re-solved.
+- **2026-12-10** — Both start-up charges now carry A: CR01H 30 wt% A
+  (`CR01H.CHARGE_COMPOSITION`, new; was pure B) and CR02H 10 wt% A (was the
+  22.5 % above). `Flowsheet/charge_study.py` became a two-variable study
+  (26 lite recycle runs, grid 0-0.5 A in CR01H × 0-0.3 A in CR02H) with two
+  objectives: the Filtrate 1 purge and the F crystallized in CR01H + CR02H
+  in the first 5 min. Rule: purge first (within 5 % of the lowest), then
+  least early F. Result: purge 0.462 kg (pure B in both 0.688 kg; lowest
+  0.449 kg at 0.25/0.15 with 53 g early F), ending at 0.96 h; early F 34 g
+  (pure B: none until 6.7 min). Any A in CR01H starts F crystallizing within
+  ~1 min; early F peaks at 0.1-0.2 A in CR01H and falls above (cause not
+  traced). End state unchanged at every point. The CR02H-only sweep is kept
+  in `results_charge_study/cr02h_only/`. Lite recycle re-run (0.462 kg,
+  map and compare redone). Report: "CR01H and CR02H start-up charge
+  optimization" (Claude Docs). Full recycle being re-solved.
+- **2026-12-10** — Interim charges: CR01H back to pure B and CR02H 20 wt%
+  A. The full (population-balance) CR01H does not integrate with 0.2 A or
+  more in its charge (standalone scipy BDF step collapse at 690-1450 s; the
+  full recycle at 0.3/0.1 stopped at 1204 s in CVode); 0 and 0.1 A solve.
+  CR01H 0 / CR02H 0.2 is the best lite pair the full model can run (purge
+  0.573 kg, −17 %; early F 15 g). The lite 0.3/0.1 optimum stays the target
+  once CR01H's full model is fixed (note in CR01H.py). Lite recycle re-run
+  at the interim pair (0.573 kg until 1.13 h; map and compare redone); full
+  recycle being re-solved.
+- **2026-12-10** — CR01H charge limited to what the full model integrates
+  (0-0.1 A), so CR01H pure B / CR02H 20 wt% A is the design, not an interim
+  setting. CR01H 0.1 / CR02H 0.2 would purge 0.515 kg but crystallize 76 g
+  of F in the first 5 min (against 15 g), so pure B in CR01H is kept.
+- **2026-12-10** — Wash filtrate recycles (`recycles.WASH_RECYCLE`, on).
+  W02H filtrate H+rest now returns to D02H's wash inlet and "W02H wash H
+  makeup" buys only the H it lacks; W02R filtrate A+B returns to D02R's
+  wash inlet and "W02R wash B makeup" buys only the B. W02H filtrate A+B
+  and W02R filtrate H+rest still leave. Each loop is a RecycleFeed on the
+  washer's own wash inlet, registered as a self-link (ConcurrentVessel's
+  add_link refuses those, so `attach_feed_recycle` adds it by hand; the
+  evaluation order makes it a tear). The recycle is capped only on the wash
+  species (H, B); any excess leaves as "<block> filtrate <part> purge"
+  (start-up only). Other species ride along and leave only with the cake.
+  Mass balances, plant in/out, map (cards tagged TO WASH, empty wash purges
+  not drawn) and profile texts updated; `WASH_RECYCLE = False` restores the
+  old layout. Lite recycle result: fresh wash H 0.5 → 0.050 g/s (−90 %),
+  wash B 0.5 → 0.049 g/s (−90 %); every unit closes; settled ≤ 0.5 %.
+  Build-up: dissolved F in the W02H loop 8.8× the no-recycle filtrate
+  (0.031 g/s), so the W02H cake keeps ~0.005 g/s more F crystals; A in the
+  W02R loop 5.3× (0.042 g/s), so the D03R product carries 0.010 g/s A (was
+  0.002). Full recycle wired and checked on a 120 s run; the 16 h solve is
+  running.
+- **2026-12-10** — Product and wash specs decided, in `design_specs.py`
+  (Project work; read by the sizing calculator and both carousel trains, and
+  the reference for the flowsheet's filter units):
+  - LOD 0.10 (wet basis) suggested, advisory: no unit is sized to it
+    (`SIZE_TO_LOD = False`).
+  - Minimise B in the cake: B in the discharged cake at most 1e-3 of the B in
+    a saturated cake's mother liquor. H side: the H wash removes it. R side
+    (wash is B): drying removes it.
+  - Other mother-liquor impurities (R side A, G, H, I): 0.01, not decided.
+  - Max cake temperature 80 C (353.15 K), to check; the drying gas is set to
+    it.
+  Sizing now: W01H 4 chambers (filter, wash, deliquor 1), H wash 1.62 g/s
+  (was 1.1), B left 1.3e-5, LOD 0.142 (above the suggested 0.10; the drying
+  stations are dropped, as nothing requires them). W01R 5 chambers (adds
+  dry 1 at 80 C), B left 3e-6, cake leaves dry at 80 C. Residuals in the
+  reports are now mass left vs a saturated cake (was a concentration ratio,
+  meaningless for a dried cake). Drying clips negative species masses
+  before the vapour pressure. `Conductivity/test_wash_sweep.py` now fails
+  one test: its W01H drying sweep expects a 333.15 K base and W01H drying.
+  Follow-up (same day): `Conductivity/wash_sweep.py`'s drying handles moved
+  from W01H to W01R (gas 323-353 K, base 353.15 K; dP_dry unchanged). The
+  44 cached W01H / W01R sweep runs were moved to
+  `Conductivity/results/sweep/stale_2026-12-09/` and re-solved; the
+  Conductivity tests pass (8).
+- **2026-12-13** — Full recycle solved with the wash loops (CR01H pure B,
+  CR02H 0.2 A): 16 h in 651 min on CVode, settled ≤ 0.13 %. Fresh wash H
+  0.5 → 0.058 g/s (−88.5 %), wash B 0.5 → 0.052 g/s (−89.6 %), Feed A
+  makeup −90.1 %; wash purges empty at the end. Filtrate 1 purge 0.607 kg,
+  purging until 1.10 h. Build-up: A in the W02R loop 5.0× (D03R product A
+  0.011 g/s); the W02H loop carries little dissolved F in the full model
+  (0.0005 g/s; D02H kinetics). Every unit closes except the CR01H -2.0 %
+  gap already in the earlier full recycle run (plant -0.41 %). full_recycle
+  map, overview and recycle_vs_base redrawn; run log in
+  full/Coupled/results_recycle/run_full.log.

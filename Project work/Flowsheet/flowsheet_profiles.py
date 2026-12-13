@@ -56,13 +56,14 @@ D02R_PASSES = (
     "dissolve ~5e-11 mol/s at most.")
 
 RECYCLE_ASSUMPTIONS = [
-    "Filtrate 1 -> CR01H (wired, one tear): all of Filtrate 1 returns "
-    "unaltered (A, B, a trace of C, F; its fines counted as F) through the "
-    "Feed A inlet; the fresh Feed A makeup buys only the A and B the "
-    "recycle does not bring. No purge; the report flags any build-up.",
-    "W02H / W02R filtrates (bookkept): each splits into an A+B stream and "
-    "an H+rest stream (H, every other species, the fines); all four leave "
-    "the plant and both washes stay all fresh.",
+    "Filtrate 1 -> CR01H (wired, one tear): Filtrate 1 returns unaltered "
+    "(A, B, a trace of C, F; its fines counted as F) through the Feed A "
+    "inlet; the fresh Feed A makeup buys only the A and B the recycle does "
+    "not bring. At start-up the share that would exceed Feed A is purged.",
+    "Wash loops (wired, one tear each): W02H's H+rest filtrate returns to "
+    "D02H's wash inlet, the fresh wash H buying only the H it lacks; W02R's "
+    "A+B filtrate returns to D02R's wash inlet, the fresh wash B buying only "
+    "the B. W02H's A+B and W02R's H+rest leave the plant.",
     "A recycle stays at its filter's temperature; Feed C's B is untouched. "
     "Filtrate 2 is not recycled yet (TODO).",
 ]
@@ -196,8 +197,9 @@ MODELS = {
     "full_recycle": {
         "title": "full + recycle streams",
         "tier": "full",
-        "summary": "The full model with all of Filtrate 1 recycled to CR01H "
-                   "and the wash filtrates split into A+B and H+rest.",
+        "summary": "The full model with all of Filtrate 1 recycled to CR01H, "
+                   "W02H's H+rest and W02R's A+B filtrate back to "
+                   "their own wash inlet.",
         "streams": "full/Coupled/results_recycle/flowsheet_streams.json",
         "source": "full/Coupled/Flowsheet_recycle.py (CVode)",
         "out": "full/Coupled/results_recycle",
@@ -288,8 +290,9 @@ MODELS = {
     "lite_recycle": {
         "title": "lite + recycle streams",
         "tier": "lite",
-        "summary": "The lite model with all of Filtrate 1 recycled to CR01H "
-                   "and the wash filtrates split into A+B and H+rest.",
+        "summary": "The lite model with all of Filtrate 1 recycled to CR01H, "
+                   "W02H's H+rest and W02R's A+B filtrate back to "
+                   "their own wash inlet.",
         "streams": "lite/Coupled/results_recycle/flowsheet_streams.json",
         "source": "lite/Coupled/Flowsheet_recycle.py (CVode)",
         "out": "lite/Coupled/results_recycle",

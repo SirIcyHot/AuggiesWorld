@@ -20,11 +20,21 @@ Filtrate 1 -> CR01H, whole and unaltered, refilled by "Feed A makeup"
     ConcurrentVessel tear (``RecycleFeed``, ``RecycleVessel``).
     ``buildup_warnings`` reports any species the loop builds up.
 
-W02H / W02R filtrates: split, not recycled
+W02H / W02R filtrates: split, one part washed back (``WASH_RECYCLE``)
     After F02H and F02R an ideal splitter makes "<block> filtrate A+B" (all
     the dissolved A and B) and "<block> filtrate H+rest" (H and every other
-    dissolved species, plus the filtrate's fines). All four leave the plant;
-    both washes stay all fresh. Bookkept from the solved filtrates.
+    dissolved species, plus the filtrate's fines). With ``WASH_RECYCLE``:
+    - W02H: the H+rest part goes back to D02H's wash inlet and "W02H wash H
+      makeup" tops up only the H it lacks; W02H filtrate A+B leaves.
+    - W02R: the A+B part goes back to D02R's wash inlet and "W02R wash B
+      makeup" tops up only the B it lacks; W02R filtrate H+rest leaves.
+    Each is a RecycleFeed on the washer's own wash inlet (a self-link, so a
+    tear): the recycle is capped only on the wash species (H, B) so it never
+    brings more than the wash feeds; the rest of that part leaves as
+    "<block> filtrate <part> purge". Every other species in it rides along
+    whole and can only leave with the cake, which the report watches.
+    ``WASH_RECYCLE = False`` restores the old layout: all four parts leave
+    and both washes stay fresh.
 
 Filtrate 2 -> TODO: not recycled yet.
 
@@ -53,6 +63,13 @@ SPLIT_AB = ("A", "B")
 # Build-up check: a species whose Filtrate 1 flow exceeds its no-recycle
 # flow by more than this share is reported as building up.
 BUILDUP_TOL = 0.2
+
+# Wash filtrate recycles (module docstring). block: (washer vessel, wash
+# label, part sent back, part that leaves).
+WASH_RECYCLE = True
+WASH_LOOPS = {"W02H": ("D02H", "W02H wash H", "H+rest", "A+B"),
+              "W02R": ("D02R", "W02R wash B", "A+B", "H+rest")}
+WASH_INLET = 1  # D02H / D02R: inlet 0 the cake, 1 the wash
 
 RECYCLE_NAMES = {"Feed A": "Feed A makeup"}
 
@@ -239,7 +256,17 @@ def attach_feed_recycle(cv, source, sink, inlet, filtrate,
     member = cv.members[sink]
     feed = copy.deepcopy(member.inlet_connections[inlet].stream)
     link = StreamLink(source, sink, inlet=inlet, name=name)
-    cv.add_link(link)
+    if source == sink:
+        # A washer's filtrate back to its own wash inlet: ConcurrentVessel
+        # refuses a self-link (a well-mixed outlet returned whole changes
+        # nothing), but a filtrate part is not the outlet. Registered by
+        # hand; the evaluation order makes it a tear.
+        link.inlet_index = inlet
+        cv.links.append(link)
+        cv.solver_state_collection = None
+        cv._eval_key = None
+    else:
+        cv.add_link(link)
     connection = member.make_stream_connection(feed)
     coupling = RecycleFeed(cv.members[source], filtrate, feed)
     for phase in connection.stream:
@@ -249,6 +276,42 @@ def attach_feed_recycle(cv, source, sink, inlet, filtrate,
     member.inlet_connections = connections
     link.coupling = coupling
     return coupling
+
+
+def wash_part(filtrate, part, names):
+    """() -> (temp, mass_j) of one part of a washer's filtrate.
+    ``filtrate`` () -> (temp, liquid mass_j, fines mass_j); the fines go
+    with H+rest."""
+    def live():
+        temp, liquid, fines = filtrate()
+        ab, rest = split_ab(liquid, names)
+        if part == "A+B":
+            return temp, ab
+        return temp, rest + np.maximum(np.asarray(fines, dtype=float), 0.0)
+    return live
+
+
+def attach_wash_recycles(cv, filtrate_of, names):
+    """Wire both wash loops (``WASH_LOOPS``) when ``WASH_RECYCLE``.
+    ``filtrate_of(vessel name)`` -> () -> (temp, liquid mass_j, fines
+    mass_j) of that washer's filtrate. Returns {block: RecycleFeed}."""
+    couplings = {}
+    if not WASH_RECYCLE:
+        return couplings
+    for block, (vessel, _, back, _) in WASH_LOOPS.items():
+        couplings[block] = attach_feed_recycle(
+            cv, vessel, vessel, WASH_INLET,
+            wash_part(filtrate_of(vessel), back, names),
+            name=f"{block} filtrate {back} recycle")
+    return couplings
+
+
+def feed_coupling(cv, name="Filtrate 1 recycle"):
+    """The RecycleFeed of the link labelled ``name``."""
+    for link in cv.links:
+        if link.label == name:
+            return link.coupling
+    raise KeyError(name)
 
 
 # ------------------------------------------------------------ the split
@@ -403,6 +466,22 @@ def recycle_table(table, names, stream, feed_temp_a):
     for n, m in rec_solids.items():
         rec_j[names.index(n)] += m
 
+    # Wash loops: the share of the returned part that the wash takes (capped
+    # on the wash species) and the makeup that tops it up.
+    wash = {}
+    for block, (_, wash_label, back, _) in WASH_LOOPS.items():
+        filt = table.get(f"{block} filtrate")
+        if not WASH_RECYCLE or filt is None:
+            continue
+        ab, rest = split_ab(filt.liquid, names)
+        part_j = ab.copy() if back == "A+B" else rest.copy()
+        if back == "H+rest":
+            for n, m in filt.solids.items():
+                part_j[names.index(n)] += m
+        target = np.asarray(table[wash_label].liquid, dtype=float)
+        share = recycle_share(part_j, target, 1.0)
+        wash[block] = (share, makeup(target, share * part_j))
+
     for label, entry in table.items():
         if label == "Feed A":
             out["Feed A makeup"] = stream(feed_a.temp,
@@ -417,21 +496,37 @@ def recycle_table(table, names, stream, feed_temp_a):
         elif label in ("W02H filtrate", "W02R filtrate"):
             block = label[:4]
             ab, rest = split_ab(entry.liquid, names)
+            parts = {"A+B": (ab, {}), "H+rest": (rest, dict(entry.solids))}
             out[label] = entry
-            out[f"{block} filtrate A+B"] = stream(entry.temp, ab)
-            out[f"{block} filtrate H+rest"] = stream(entry.temp, rest,
-                                                     dict(entry.solids))
+            for part, (liquid, solids) in parts.items():
+                if WASH_RECYCLE and part == WASH_LOOPS[block][2]:
+                    share = wash[block][0]
+                    out[f"{block} filtrate {part} recycle"] = stream(
+                        entry.temp, share * liquid,
+                        {n: share * m for n, m in solids.items()})
+                    out[f"{block} filtrate {part} purge"] = stream(
+                        entry.temp, (1.0 - share) * liquid,
+                        {n: (1.0 - share) * m for n, m in solids.items()})
+                else:
+                    out[f"{block} filtrate {part}"] = stream(entry.temp,
+                                                             liquid, solids)
+        elif WASH_RECYCLE and label in WASH_MAKEUP:
+            block = label[:4]
+            out[WASH_MAKEUP[label]] = stream(entry.temp, wash[block][1])
         else:
             out[label] = entry
     return out
 
 
-PLANT_IN = ("Feed A makeup", "Feed C", "A push", "W02H wash H", "Feed H",
-            "CR02R makeup", "Feed B", "W02R wash B", "Feed L")
-PLANT_OUT = ("Filtrate 1 purge", "W02H filtrate A+B", "W02H filtrate H+rest",
-             "Filtrate 2", "W02R filtrate A+B", "W02R filtrate H+rest",
-             "D03R product")
-UNIT_BALANCES = {
+WASH_MAKEUP = {"W02H wash H": "W02H wash H makeup",
+               "W02R wash B": "W02R wash B makeup"}
+
+PLANT_IN_BASE = ("Feed A makeup", "Feed C", "A push", "W02H wash H",
+                 "Feed H", "CR02R makeup", "Feed B", "W02R wash B", "Feed L")
+PLANT_OUT_BASE = ("Filtrate 1 purge", "W02H filtrate A+B",
+                  "W02H filtrate H+rest", "Filtrate 2", "W02R filtrate A+B",
+                  "W02R filtrate H+rest", "D03R product")
+UNIT_BALANCES_BASE = {
     "CR01H": (("Feed A makeup", "Filtrate 1 recycle", "Feed C"),
               ("CR01H out",)),
     "CR02H": (("CR01H out", "A push"), ("CR02H out",)),
@@ -449,6 +544,56 @@ UNIT_BALANCES = {
                 ("W02R filtrate A+B", "W02R filtrate H+rest")),
     "D03R": (("W02R cake", "Feed L"), ("D03R product",)),
 }
+
+
+def _wash_label(label):
+    """A base-layout label as the wash-recycle layout names it."""
+    if label in WASH_MAKEUP:
+        return [WASH_MAKEUP[label]]
+    for block, (_, _, back, _) in WASH_LOOPS.items():
+        if label == f"{block} filtrate {back}":
+            return [f"{label} recycle", f"{label} purge"]
+    return [label]
+
+
+def plant_in():
+    if not WASH_RECYCLE:
+        return PLANT_IN_BASE
+    return tuple(n for s in PLANT_IN_BASE for n in _wash_label(s))
+
+
+def plant_out():
+    if not WASH_RECYCLE:
+        return PLANT_OUT_BASE
+    recycled = {f"{b} filtrate {back} recycle"
+                for b, (_, _, back, _) in WASH_LOOPS.items()}
+    return tuple(n for s in PLANT_OUT_BASE for n in _wash_label(s)
+                 if n not in recycled)
+
+
+def unit_balances():
+    if not WASH_RECYCLE:
+        return UNIT_BALANCES_BASE
+    out = {}
+    for unit, (ins, outs) in UNIT_BALANCES_BASE.items():
+        ins = [n for s in ins for n in _wash_label(s)]
+        outs = [n for s in outs for n in _wash_label(s)]
+        if unit in ("W02H", "W02R"):
+            back = WASH_LOOPS[unit][2]
+            ins.append(f"{unit} filtrate {back} recycle")
+        out[unit] = (tuple(ins), tuple(outs))
+    return out
+
+
+def recycle_names():
+    names = dict(RECYCLE_NAMES)
+    if WASH_RECYCLE:
+        names.update(WASH_MAKEUP)
+    return names
+
+
+# Old names, kept for importers: the layout as configured at import.
+PLANT_IN, PLANT_OUT, UNIT_BALANCES = plant_in(), plant_out(), unit_balances()
 
 
 def total(entry) -> float:
@@ -498,7 +643,24 @@ def buildup_warnings(table, names, reference=None, settling=None,
                 lines.append(f"{n}: Filtrate 1 carries {now[j] * 1e3:.4g} "
                              f"g/s, {now[j] / max(before[j], 1e-30):.2f}x the "
                              "no-recycle run")
-    for unit in ("CR01H", "CR02H"):
+    if WASH_RECYCLE and reference is not None:
+        for block, (vessel, _, back, _) in WASH_LOOPS.items():
+            label = f"{block} filtrate"
+            if label not in reference or label not in table:
+                continue
+            now = species_flows(table[label], names)
+            before = species_flows(reference[label], names)
+            for j, n in enumerate(names):
+                if now[j] > 1e-9 and now[j] > (1 + tol) * before[j]:
+                    lines.append(f"{n}: {label} carries {now[j] * 1e3:.4g} g/s, "
+                                 f"{now[j] / max(before[j], 1e-30):.2f}x the "
+                                 f"no-recycle run (the {back} loop)")
+            purge = table.get(f"{label} {back} purge")
+            if purge is not None and total(purge) > 1e-6 * total(table[label]):
+                lines.append(f"{label} {back} purged {total(purge) * 1e3:.4g} "
+                             "g/s: it brings back more than the wash feeds")
+    watched = ("CR01H", "CR02H") + (("D02H", "D02R") if WASH_RECYCLE else ())
+    for unit in watched:
         if settling and settling.get(unit, 0.0) > 0.01:
             lines.append(f"{unit} still changing {settling[unit]:.1%} over "
                          "the last 10 % of the run: the loop may not have "
@@ -508,9 +670,9 @@ def buildup_warnings(table, names, reference=None, settling=None,
 
 def print_buildup(lines):
     if not lines:
-        print("\nBuild-up check: nothing builds up in the Filtrate 1 loop.")
+        print("\nBuild-up check: nothing builds up in the recycle loops.")
         return
-    print("\nBUILD-UP WARNING (Filtrate 1 loop):")
+    print("\nBUILD-UP WARNING (recycle loops):")
     for line in lines:
         print(f"  ! {line}")
 
@@ -535,20 +697,20 @@ def print_recycle_report(table, names, fresh_reference, holdup=None):
               + (f" | solid {solid}" if solid else ""))
 
     print("\nMass closure [g/s], (in - out) at the final time:")
-    for unit, (ins, outs) in UNIT_BALANCES.items():
+    for unit, (ins, outs) in unit_balances().items():
         mass_in = sum(total(table[s]) for s in ins)
         mass_out = sum(total(table[s]) for s in outs)
         rel = (mass_in - mass_out) / mass_in if mass_in else 0.0
         print(f"  {unit:<8}in {mass_in * 1e3:>9.4f}  out {mass_out * 1e3:>9.4f}"
               f"  gap {(mass_in - mass_out) * 1e3:>9.5f} ({rel:>7.2%})")
-    plant_in = sum(total(table[s]) for s in PLANT_IN)
-    plant_out = sum(total(table[s]) for s in PLANT_OUT)
-    print(f"  {'Plant':<8}in {plant_in * 1e3:>9.4f}  out {plant_out * 1e3:>9.4f}"
-          f"  gap {(plant_in - plant_out) * 1e3:>9.5f} "
-          f"({(plant_in - plant_out) / plant_in:>7.2%})")
+    plant_in_ = sum(total(table[s]) for s in plant_in())
+    plant_out_ = sum(total(table[s]) for s in plant_out())
+    print(f"  {'Plant':<8}in {plant_in_ * 1e3:>9.4f}  out {plant_out_ * 1e3:>9.4f}"
+          f"  gap {(plant_in_ - plant_out_) * 1e3:>9.5f} "
+          f"({(plant_in_ - plant_out_) / plant_in_:>7.2%})")
 
     print("\nFresh feed saved by the recycle [g/s]:")
-    for old, new in RECYCLE_NAMES.items():
+    for old, new in recycle_names().items():
         before = fresh_reference[old]
         after = table[new]
         parts = ", ".join(

@@ -9,7 +9,8 @@ with every stream's phases and contents at the final time, a badge on each
 vessel naming its solids model, the model's assumptions, and the scripts
 that solve it (solver, coupling, run time). Models with the recycle streams
 add the recycle layer: all of Filtrate 1 back to CR01H (wired) and each
-wash filtrate split into A+B and H+rest (bookkept, not recycled).
+wash filtrate split into A+B and H+rest, W02H's H+rest and W02R's A+B
+back to their own wash inlet (recycles.WASH_RECYCLE).
 
 What each model assumes is in ``flowsheet_profiles.py``; the flows come from
 each model's saved streams JSON, so drawing needs no solve. The ``full``
@@ -408,7 +409,8 @@ def pipe(ax, points, phase, head=True, recycle=False, dashed=False):
                                     mutation_scale=17, shrinkA=0, shrinkB=0))
 
 
-def card(ax, streams, label, x, y, recycle=False, drawn=None):
+def card(ax, streams, label, x, y, recycle=False, drawn=None,
+         tag="RECYCLE"):
     """A stream's card, lower-left corner at (x, y): name, phase split, content."""
     from matplotlib.patches import Rectangle
 
@@ -425,7 +427,7 @@ def card(ax, streams, label, x, y, recycle=False, drawn=None):
     ax.text(left, top - 0.17, label, fontsize=9.5, weight="bold",
             color=TEXT_PRIMARY, va="center", zorder=5)
     if recycle:
-        ax.text(x + CARD_W - 0.08, top - 0.17, "RECYCLE", fontsize=7.5,
+        ax.text(x + CARD_W - 0.08, top - 0.17, tag, fontsize=7.5,
                 weight="bold", color=RECYCLE_COLOR, va="center", ha="right",
                 zorder=5)
     ax.text(left, top - 0.40,
@@ -716,7 +718,8 @@ def draw_map(data: dict):
     centred_card("Filtrate 1", c3, mid_cards)
     across(c3, "F01H cake", ROW_1)
 
-    wash_h = "W02H wash H"
+    wash_h = ("W02H wash H makeup" if "W02H wash H makeup" in streams
+              else "W02H wash H")
     centred_card(wash_h, c4, top_cards)
     pipe(ax, [(c4, top_cards), (c4, top_1)], "liquid")
     pipe(ax, [(c4, bottom_1), (c4, mid_cards + CARD_H)],
@@ -754,7 +757,8 @@ def draw_map(data: dict):
     centred_card("Filtrate 2", c3, low_cards)
     across(c3, "F01R cake", ROW_2)
 
-    wash_b = "W02R wash B"
+    wash_b = ("W02R wash B makeup" if "W02R wash B makeup" in streams
+              else "W02R wash B")
     centred_card(wash_b, c4, feed_row_2)
     pipe(ax, [(c4, feed_row_2), (c4, top_2)], "liquid")
     pipe(ax, [(c4, bottom_2), (c4, low_cards + CARD_H)],
@@ -783,7 +787,10 @@ def draw_map(data: dict):
         put("Filtrate 1 purge", purge_x, mid_cards)
 
         # The wash filtrates split after the filter into an A+B stream and
-        # an H+rest stream; both leave the plant (bookkept, not recycled).
+        # an H+rest stream. With the wash recycles, W02H's H+rest and
+        # W02R's A+B go back to their own wash inlet (wired, one tear each;
+        # the card says so) and the other part leaves; without them both
+        # leave (bookkept).
         # W02H's pair sits a little higher, clear of the D01H -> CR02R route.
         for block, column, filt_y, lift in (("W02H", c4, mid_cards, 0.45),
                                             ("W02R", c4, low_cards, 0.0)):
@@ -793,11 +800,17 @@ def draw_map(data: dict):
             for part, dy in (("A+B", CARD_H / 2 + 0.06),
                              ("H+rest", -CARD_H / 2 - 0.06)):
                 label = f"{block} filtrate {part}"
+                back = f"{label} recycle"
+                looped = label not in streams and back in streams
+                if looped:
+                    label = back
                 pipe(ax, [(column + CARD_W / 2, mid),
                           (split_x - 0.15, mid),
                           (split_x - 0.15, mid + lift + dy),
-                          (split_x, mid + lift + dy)], phase_of(label))
-                put(label, split_x, filt_y + dy)
+                          (split_x, mid + lift + dy)], phase_of(label),
+                     recycle=looped)
+                put(label, split_x, filt_y + dy, recycle=looped,
+                    **({"tag": "TO WASH"} if looped else {}))
 
     # ---- title and header
     title = (f"{profile['title']}: D03R product is "
@@ -856,7 +869,12 @@ def draw_map(data: dict):
 
     # Streams saved but not drawn, or drawn but not saved, mean the layout
     # no longer matches the model.
-    missing = sorted(set(streams) - drawn)
+    # A wash-loop purge is not drawn: the cards show the final time, when it
+    # is empty; a non-empty one is still reported here.
+    missing = sorted(label for label in set(streams) - drawn
+                     if not (label.startswith(("W02H filtrate", "W02R filtrate"))
+                             and label.endswith(" purge")
+                             and sum(phase_totals(streams[label])) < 1e-9))
     if missing:
         print(f"  MAP WARNING: saved streams not drawn: {', '.join(missing)}")
     return fig

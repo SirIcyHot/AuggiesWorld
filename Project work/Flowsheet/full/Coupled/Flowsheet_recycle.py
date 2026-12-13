@@ -9,7 +9,9 @@ recycles of ``Flowsheet/recycles.py``:
   is evaluated before CR02H), iterated inside each right-hand side. The
   report flags anything the loop builds up.
 - W02H / W02R filtrates: each split into "<block> filtrate A+B" and
-  "<block> filtrate H+rest", both leaving the plant (bookkept).
+  "<block> filtrate H+rest"; W02H's H+rest and W02R's A+B go back to their
+  own wash inlet, the fresh wash buying only the H / B they lack
+  (``recycles.WASH_RECYCLE``); the other part leaves.
 - Filtrate 2: TODO, not recycled yet.
 
 ``Flowsheet_recycle_dae.py`` is the same on ``Flowsheet_dae.py`` (IDA).
@@ -64,10 +66,41 @@ def cr02h_filtrate(base, cr02h):
     return filtrate
 
 
+def washer_filtrate(base, cv):
+    """filtrate_of(vessel) for recycles.attach_wash_recycles: D02H / D02R's
+    outlet less its F02H / F02R cake, as (temp, liquid, fines) [kg/s]."""
+    filters = {"D02H": base.F02H, "D02R": base.F02R}
+    names = list(base.species_names())
+
+    def filtrate_of(vessel_name):
+        vessel = cv.members[vessel_name]
+        shape = base.SlurryShape(vessel)
+        separator = filters[vessel_name].build_filter()
+        fines_j = [names.index(s) for s in base.UNIT_CRYSTALS[vessel_name]]
+
+        def filtrate():
+            temp, conc, liquid_flow, crystals = base.live_outlet(vessel, shape)
+            held_flow, cake = base.split_cake(separator, shape, conc,
+                                              liquid_flow, crystals)
+            liquid = np.array(shape.liquid_mass_j(liquid_flow - held_flow,
+                                                  conc), dtype=float)
+            fines = np.zeros(len(names))
+            for j, m in zip(fines_j, shape.crystal_mass(
+                    [n - c for n, c in zip(crystals, cake)])):
+                fines[j] += max(float(m), 0.0)
+            return temp, liquid, fines
+
+        return filtrate
+
+    return filtrate_of
+
+
 def build_flowsheet(base, tear_mode="iterate"):
     cv = base.build_flowsheet()
     recycles.attach_feed_recycle(cv, "CR02H", "CR01H", 0,
                                  cr02h_filtrate(base, cv.members["CR02H"]))
+    recycles.attach_wash_recycles(cv, washer_filtrate(base, cv),
+                                  list(base.species_names()))
     cv.tear_mode = cv.active_tear_mode = tear_mode
     return cv
 
@@ -88,7 +121,7 @@ def print_report(base, cv, wall, dae):
     holdup = base.holdups(cv)
     recycles.print_recycle_report(table, names, plain, holdup)
 
-    coupling = cv.links[-1].coupling
+    coupling = recycles.feed_coupling(cv)
     served = coupling.evaluate_inputs(cv.result.time[-1])
     print(f"\nCR01H mixed feed (makeup + recycle) at the end: "
           f"{served['mass_flow'] * 1e3:.4f} g/s at {served['temp']:.2f} K "

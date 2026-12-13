@@ -10,7 +10,9 @@ plus the recycles of ``Flowsheet/recycles.py``:
   inside each right-hand side here and carried as algebraic states by IDA
   in ``Flowsheet_recycle_dae.py``.
 - W02H / W02R filtrates: each split into "<block> filtrate A+B" and
-  "<block> filtrate H+rest", both leaving the plant (bookkept).
+  "<block> filtrate H+rest"; W02H's H+rest and W02R's A+B go back to their
+  own wash inlet, the fresh wash buying only the H / B they lack
+  (``recycles.WASH_RECYCLE``); the other part leaves.
 - Filtrate 2: TODO, not recycled yet.
 
 Run from an activated environment::
@@ -59,6 +61,25 @@ def cr02h_filtrate(cr02h):
     return filtrate
 
 
+def washer_filtrate(cv):
+    """filtrate_of(vessel) for recycles.attach_wash_recycles: D02H / D02R's
+    outlet less its F02H / F02R cake, as (temp, liquid, fines) [kg/s]."""
+    filters = {"D02H": lite.F02H, "D02R": lite.F02R}
+
+    def filtrate_of(vessel):
+        outlet = lc.LiveOutlet(cv.members[vessel])
+        separator = filters[vessel].build_filter()
+
+        def filtrate():
+            temp, liquid, solid = outlet.at(0.0)
+            cake_liquid, cake_solid = lite.cake_split(separator, liquid, solid)
+            return temp, liquid - cake_liquid, solid - cake_solid
+
+        return filtrate
+
+    return filtrate_of
+
+
 def ida_backend():
     """IDA (Flowsheet_dae.DAEBackend), dense: the algebraic recycle tear."""
     dae = load("full", "Coupled", "Flowsheet_dae")
@@ -73,6 +94,8 @@ def build_flowsheet(recycle=True, dae=False):
     if recycle:
         recycles.attach_feed_recycle(cv, "CR02H", "CR01H", 0,
                                      cr02h_filtrate(cv.members["CR02H"]))
+        recycles.attach_wash_recycles(cv, washer_filtrate(cv),
+                                      list(lite.species_names()))
         if dae:
             cv.tear_mode = cv.active_tear_mode = "algebraic"
     return cv
@@ -115,9 +138,7 @@ def print_report(run, wall, recycle, dae):
         return
     table, plain = recycle_table(run)
     recycles.print_recycle_report(table, names, plain, lite.holdups(run))
-    feed = run.vessels["CR01H"].inlet_connections[0].stream
-    coupling = feed.Phases[0].DynamicInlet if hasattr(feed, "Phases") \
-        else feed.DynamicInlet
+    coupling = recycles.feed_coupling(cv)
     served = coupling.evaluate_inputs(run.records["CR01H"].time[-1])
     print(f"\nCR01H mixed feed (makeup + recycle) at the end: "
           f"{served['mass_flow'] * 1e3:.4f} g/s at {served['temp']:.2f} K "

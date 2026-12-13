@@ -119,6 +119,16 @@ from PharmaPy.Kinetics import RxnKinetics  # noqa: E402
 PRODUCE_B = True
 REACTIONS = list(R01H_REACTIONS)
 
+# Initial charge, mass fractions of the 1 L (REACTOR_VOLUME) charge; the
+# rest is the solvent B. {} = pure B (R01H's INITIAL_REACTOR). It flushes
+# into Filtrate 1 at start-up with CR02H's (Flowsheet/charge_study.py).
+# The lite optimum is {"A": 0.3} (with CR02H 0.1), but the full
+# (population-balance) CR01H fails to integrate at 0.2 A and above (scipy BDF
+# step-size collapse at 700-1450 s; 0 and 0.1 A solve). Held to that range;
+# within it pure B wins (0.1 A purges 0.058 kg less but crystallizes 5x the
+# early F).
+CHARGE_COMPOSITION = dict(INITIAL_REACTOR)
+
 
 def set_produce_b(on: bool = True) -> list[str]:
     """Write the reaction with (True) or without (False) B as a product.
@@ -233,7 +243,7 @@ def build_reactor(
     liquid = LiquidPhase(
         str(database_path),
         temp=INITIAL_TEMPERATURE,
-        mass_frac=named_mass_fraction(INITIAL_REACTOR, species_names,
+        mass_frac=named_mass_fraction(CHARGE_COMPOSITION, species_names,
                                       solvent_name),
         vol=REACTOR_VOLUME,
         name_solv=solvent_name,
@@ -615,7 +625,7 @@ def settings_rows(reactor: ContinuousCrystallizer) -> list[tuple[str, str, str]]
         ("Initial conditions", "Temperature", f"{INITIAL_TEMPERATURE:g} K"),
         ("Initial conditions", "Volume",
          f"{initial_vol:.4g} m³ ({initial_mass:g} kg derived)"),
-        ("Initial conditions", "Charge", composition(INITIAL_REACTOR)),
+        ("Initial conditions", "Charge", composition(CHARGE_COMPOSITION)),
         ("Feeds", "Feed A", f"{FLOW_A:g} kg/s, {composition(FEED_A)}"),
         ("Feeds", "Feed B", f"{FLOW_B:g} kg/s, {composition(FEED_B)}"),
         ("Feeds", "Feed temperature", f"{FEED_TEMPERATURE:g} K"),
