@@ -507,3 +507,134 @@ def test_cake_is_not_a_receiver_name():
     with pytest.raises(ValueError, match='cake'):
         CarouselFilter([Station('filter', 5e4, receiver='cake')],
                        chamber_diam=DIAM, cycle_time=CYCLE)
+
+
+# ----------------------------------------------------------------------
+# Drying stations
+# ----------------------------------------------------------------------
+
+GAS_TEMP = 340.0                                     # [K]
+
+
+def drying_stations(gas_temp=GAS_TEMP, dry=True):
+    last = (Station('dry', 8e4, drying=True, gas_temp=gas_temp) if dry
+            else Station('deliquor 2', 8e4))
+    return [Station('filter', 5e4), Station('deliquor', 8e4), last,
+            Station('discharge', 0.0)]
+
+
+def discharged_lod(carousel):
+    record = carousel.cycle_log[-1]
+    liquid = record['discharged_liquid'].sum()
+    solids = float(carousel.cake.solids_per_area(
+        record['discharged_crystals']))
+    return liquid / (liquid + solids)
+
+
+def test_drying_station_needs_a_gas_temperature():
+    with pytest.raises(ValueError, match='gas_temp'):
+        Station('dry', 8e4, drying=True)
+
+
+def test_vapour_is_not_a_receiver_name():
+    with pytest.raises(ValueError, match='vapour'):
+        CarouselFilter([Station('filter', 5e4, receiver='vapour')],
+                       chamber_diam=DIAM, cycle_time=CYCLE)
+
+
+def test_drying_balances_close_and_vapour_is_an_outlet():
+    end = 8 * CYCLE
+    carousel = run(make_carousel(station_list=drying_stations()), end)
+    inv = carousel.inventory()
+
+    assert carousel.receiver_names == ['filtrate', 'vapour']
+    assert set(carousel.Outlet) == {'cake', 'filtrate', 'vapour'}
+    assert inv['evaporated'].sum() > 0
+
+    fed = LIQUID_FLOW * LIQUID_FRAC * end
+    held = (inv['buffer_liquid'] + inv['chamber_liquid']
+            + inv['discharged_liquid'] + inv['filtrate_liquid']
+            + inv['evaporated'])
+    np.testing.assert_allclose(held, fed, rtol=1e-9, atol=1e-12)
+
+    fed_n = carousel.cake.boundary['crystal_flow'] * end
+    held_n = (inv['buffer_crystals'] + inv['chamber_crystals']
+              + inv['discharged_crystals'])
+    np.testing.assert_allclose(held_n.sum(), fed_n.sum(), rtol=1e-9)
+
+    # The vapour outlet carries what the output reports.
+    vapour = carousel.Outlet['vapour']
+    np.testing.assert_allclose(
+        float(np.sum(vapour.Phases[0].mass_flow)
+              if hasattr(vapour, 'Phases') else vapour.mass_flow),
+        carousel.result.vapour_mass_flow[-1], rtol=1e-6, atol=1e-12)
+
+
+def test_drying_goes_below_the_deliquoring_floor():
+    end = 8 * CYCLE
+    deliquored = run(make_carousel(station_list=drying_stations(dry=False)),
+                     end)
+    dried = run(make_carousel(station_list=drying_stations()), end)
+
+    eps, sat_inf = deliquored.porosity, deliquored.sat_inf
+    cake = deliquored.cake
+    floor_liquid = eps * sat_inf * cake.rho_liquid
+    floor = floor_liquid / (floor_liquid + (1 - eps) * cake.rho_solid)
+
+    assert discharged_lod(deliquored) >= 0.9 * floor
+    assert discharged_lod(dried) < 0.1 * floor
+
+
+def test_falling_rate_stops_at_the_equilibrium_lod():
+    carousel = run(make_carousel(station_list=drying_stations(),
+                                 lod_critical=0.06, lod_equilibrium=0.03),
+                   8 * CYCLE)
+    assert 0.03 - 1e-6 <= discharged_lod(carousel) < 0.035
+
+
+def test_evaporation_cools_the_cake_then_the_gas_heats_it():
+    carousel = run(make_carousel(station_list=drying_stations()), 8 * CYCLE)
+    temps = np.asarray(carousel.result.station_temp)[:, 2]
+    cake_temp = carousel.cycle_log[-1]['discharged_temp']
+
+    assert temps.min() < TEMP - 1.0                   # evaporative cooling
+    assert TEMP < cake_temp < GAS_TEMP                # then heated
+    assert np.all(temps <= GAS_TEMP + 1e-6)
+    assert carousel.cake_flow.temp == pytest.approx(cake_temp)
+
+    # Stations that do not dry keep the feed temperature.
+    others = np.asarray(carousel.result.station_temp)[:, :2]
+    np.testing.assert_allclose(others, TEMP)
+
+
+def test_gas_side_mass_transfer_limits_drying():
+    fast = run(make_carousel(station_list=drying_stations()), 8 * CYCLE)
+    slow = run(make_carousel(station_list=drying_stations(), hm_a=1e-6),
+               8 * CYCLE)
+    assert discharged_lod(slow) > discharged_lod(fast) + 0.01
+
+
+def test_non_volatile_impurity_stays_in_the_cake(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    with open(DATA_PATH) as handle:
+        database = json.load(handle)
+    database['A']['p_vap'] = [0.0, 5000.0, 0.0]        # ~1e-15 Pa
+    path = tmp_path / 'database.json'
+    path.write_text(json.dumps(database))
+    monkeypatch.setattr(sys.modules[__name__], 'DATA_PATH', str(path))
+
+    end = 8 * CYCLE
+    carousel = run(make_carousel(station_list=drying_stations()), end)
+    inv = carousel.inventory()
+    a = SPECIES.index('A')
+
+    assert inv['evaporated'][a] < 1e-9 * inv['evaporated'].sum()
+    fed_a = LIQUID_FLOW * LIQUID_FRAC[a] * end
+    held_a = (inv['buffer_liquid'][a] + inv['chamber_liquid'][a]
+              + inv['discharged_liquid'][a] + inv['filtrate_liquid'][a])
+    assert held_a == pytest.approx(fed_a, rel=1e-9)
+
+    liquid = carousel.cycle_log[-1]['discharged_liquid']
+    assert liquid[a] / liquid.sum() > 5 * LIQUID_FRAC[a]
