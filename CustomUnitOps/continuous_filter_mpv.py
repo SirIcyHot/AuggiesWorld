@@ -106,7 +106,10 @@ import copy
 import warnings
 from types import SimpleNamespace
 
-import numpy as np
+# numpy, until a trace is being built, when it forwards to jax.numpy;
+# every PharmaPy module on the right-hand side imports it this way.
+import PharmaPy.xp as np
+import PharmaPy.xp as xp
 from scipy.optimize import least_squares
 from scipy.sparse import lil_matrix
 
@@ -354,8 +357,10 @@ class BeltCakeMechanism(Mechanism):
         # Upwind face values; face 0 is the feed boundary.
         n_up = np.vstack([bnd['crystal_flow'] / (u * W), n[:-1]])
         m_up = np.vstack([bnd['liquid_flow'] / (u * W), m[:-1]])
-        f_up = np.concatenate([[0.0], f[:-1]])
-        c_up = np.concatenate([[bnd['csolids']], c[:-1]])
+        # atleast_1d on the boundary value, not a bare [x]: numpy takes a
+        # nested sequence here, jax.numpy's concatenate wants arrays.
+        f_up = np.concatenate([np.zeros(1), f[:-1]])
+        c_up = np.concatenate([np.atleast_1d(bnd['csolids']), c[:-1]])
 
         dn = -u * (n - n_up) / dz[:, None]
         dm = -u * (m - m_up) / dz[:, None] - prof['filtrate_mass_flux']
@@ -363,8 +368,10 @@ class BeltCakeMechanism(Mechanism):
         dc = -u * (c - c_up) / dz
 
         if self.wash_area > 0:
+            # Which cells are under the wash is belt geometry, fixed for the
+            # run, so this stays an ordinary branch.
             wash = bnd['wash_flow'] / self.wash_area           # [kg/(m2 s)]
-            dm[self.wash_mask] += wash
+            dm = xp.add_at(dm, self.wash_mask, wash)
 
         return dn, dm, df, dc
 
@@ -395,7 +402,8 @@ class BeltCakeMechanism(Mechanism):
         setattr(self, self.DISTRIB, np.zeros(nz * self.num_bins))
         setattr(self, self.LIQUID, np.zeros(nz * self.num_species))
         setattr(self, self.FILTRATE, np.zeros(nz))
-        setattr(self, self.CSOLIDS, np.full(nz, float(csolids)))
+        setattr(self, self.CSOLIDS,
+                np.full(nz, xp.as_float(csolids)))
 
     def set_steady_state(self):
         """
@@ -903,7 +911,10 @@ class ContinuousFilter(MultiPhaseVessel):
             # The crystal density is per m3 of the whole slurry, so the
             # crystal flow is that density times the stream's total flow:
             # the reading MultiPhaseVessel.add_inlet_terms makes.
-            slurry_vol_flow = sum(float(t.vol_flow or 0.0)
+            # `or 0.0` would ask a traced value for its truth: test it
+            # against None instead.
+            slurry_vol_flow = sum(
+                xp.as_float(0.0 if t.vol_flow is None else t.vol_flow)
                                   for t in connection)
 
             for transfer in connection:
@@ -930,12 +941,14 @@ class ContinuousFilter(MultiPhaseVessel):
             vol_pores = eps / (1 - eps) * solids / belt.rho_solid
             expressible = vol_liquid - vol_pores
             c_max = 1e3 * belt.rho_solid
-            if solids <= 0:
-                bnd['csolids'] = 0.0
-            elif expressible <= solids / c_max:
-                bnd['csolids'] = c_max
-            else:
-                bnd['csolids'] = solids / expressible
+            # The feed is a live inlet, so how much it carries is a state:
+            # the same three cases as a select, with the division guarded so
+            # the arm that is discarded stays finite.
+            safe = np.where(expressible > 0.0, expressible, 1.0)
+            bnd['csolids'] = np.where(
+                solids <= 0.0, 0.0,
+                np.where(expressible <= solids / c_max, c_max,
+                         solids / safe))
 
         belt.boundary = bnd
 
@@ -998,7 +1011,7 @@ class ContinuousFilter(MultiPhaseVessel):
                         mapping.sink_phaseref),
                     stream_phase=workspace.get_phase_from_ref(
                         mapping.source_phaseref),
-                    vol_flow=float(species_flow.sum() / density),
+                    vol_flow=xp.as_float(species_flow.sum() / density),
                     species_flow=species_flow,
                     direction='outlet',
                 ))

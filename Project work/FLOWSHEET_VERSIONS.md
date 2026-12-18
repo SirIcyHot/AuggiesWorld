@@ -776,3 +776,735 @@ PC sleeps, so keep it awake.
   gap already in the earlier full recycle run (plant -0.41 %). full_recycle
   map, overview and recycle_vs_base redrawn; run log in
   full/Coupled/results_recycle/run_full.log.
+- **2026-12-14** — Lite DAE on Julia: `Flowsheet_recycle_dae.py --julia
+  fbdf|rodas5p` swaps IDA for PharmaPy's DiffeqpyBackend
+  (DifferentialEquations.jl via diffeqpy 2.6, Julia 1.13.5 in
+  %LOCALAPPDATA%\julias; mass-matrix DAE, finite-difference Jacobian, same
+  rtol/atol/maxh). Same answer as IDA and CVode (0.573 kg purge, D03R
+  1.9704 g/s), but slower: 16 h in 26.0 min on FBDF (870 steps, 5691 calls,
+  16 Jacobians) against 4.96 min on IDA; Rodas5P needed 5.9 min for the
+  first 10 min alone (a Jacobian every step). Results in
+  results_recycle_dae_julia_fbdf/. IDA stays the default.
+- **2026-12-14** — Carousel filter (`CustomUnitOps/CarouselFilter_Refactored.py`),
+  all opt-in, defaults unchanged: (1) depth-resolved cake,
+  `axial_cells=N` (Destro et al. 2021, Eqs. 19-24: Brooks-Corey p_c on
+  p_th, Darcy between layers, layers thinnest at the cloth), with
+  `deliquoring_pressure='full'|'cake_share'`; the supernatant and wash
+  stand on the cake as their own state per chamber. (2) Cloth fouling,
+  `fouling=Fouling(rate, rinse_recovery, clean_every, clean_downtime)`:
+  each chamber's R_m is a state that travels with it, grows with the
+  filtrate (dR_m/dt = rate q), is rinsed at discharge and reset every
+  `clean_every` discharges; `availability` gives the cleaning downtime.
+  W01H / W01R gained `AXIAL_CELLS`, `DELIQUORING_PRESSURE`, `FOULING`
+  (None). Importing the module caps scipy's finite-difference Jacobian
+  step (it grew without limit on idle states and broke long runs).
+  Tests: 31 existing + 9 (1D) + 8 (fouling) pass. Finding: in W01H/W01R
+  the assumed cloth (R_m0 1e10 1/m) is ~250-500x the cake (alpha w
+  2-4e7 1/m), so the cloth sets the filtration rate; filtration would
+  fill the 300 s cycle at R_m ~16x (W01H) / ~11x (W01R) R_m0.
+  1D stays off by default in W01H / W01R.
+- **2026-12-15** — Carousel 1D cake made usable: it now solves on CVode with
+  an exact (complex-step) Jacobian, `CarouselCVode`, set by
+  `carousel_train.build_carousel`. The slow chamber was the wash chamber:
+  the finite-difference Jacobian was too inaccurate for the very stiff
+  saturated layers, so layer compositions drifted and the solver crawled
+  (W01R, 6 layers: ~1,000 s per cycle on scipy) or failed (10+ layers).
+  Whole runs, `deliquoring_pressure='full'`, discharge LOD:
+  W01H lumped 0.142, 10 layers 0.235 (53 s), 20 layers 0.236 (157 s);
+  W01R lumped 5.8e-7, 10 layers 7.6e-7 (129 s), 20 layers 7.6e-7 (473 s).
+  With 'cake_share' (20 layers) the cake stays saturated: W01H 0.39, W01R
+  0.28 (it does not dry), because the assumed cloth takes nearly all the
+  pressure drop. Tests: 31 + 13 (1D, incl. 4 on the Jacobian) + 8.
+- **2026-12-15** — Cloth resistance sweep, `CarouselSizing/cloth_sweep.py`
+  (R_m0 1e7-1e11 1/m, 46 cases; csv and png beside it). 1D, 'full' drop:
+  W01H LOD 0.23-0.24 over the whole range (held by capillarity, p_th ~25
+  kPa against 80 kPa); W01R dries up to 3e10 but not at 1e11 (LOD 0.12).
+  'cake_share' stops draining from ~5e7 (W01H) / 1-2e8 (W01R).
+- **Carousel TODO** (parked 2026-12-16):
+  - [ ] W01H: sweep deliquoring pressure and time (1D LOD 0.235 against the
+        advisory 0.10).
+  - [ ] Porosity: sensitivity to crystal size and spread; a CSD-based value
+        only if the spread matters (now 0.4 assumed).
+  - [ ] R_m0: replace the assumed 1e10 1/m with a clean-cloth flow test.
+  - [ ] 1D wash with axial dispersion (Destro phase 2).
+  - [ ] 1D drying (phase 3).
+  - [ ] Solids escape: dissolution, fines through the cloth, or both -
+        to be decided (phase 4).
+  - [ ] Rewire sizing, W01H / W01R, Conductivity and the design doc to the
+        1D cake (phase 5).
+- **2026-12-16** — J crystallizes in D01R again. J was carried as a
+  dissolve-only solid (flat `J_SOLUBILITY` = 0.1 mol/L, nucleation and
+  growth off); it now sits in `CRYSTAL_SPECIES` with the same antisolvent
+  law as D and E, `S0 exp(-0.2 [B])` at `S0 = 0.0886 mol/L` (the value it
+  had before commit 2d2ca1f turned it off). `SOLID_SPECIES` is unchanged
+  (D, E, J), so no downstream unit changed shape; the lite tier's override
+  re-adding J as a solid was dropped. Standalone D01R: J 97.9 % held as
+  crystals, 98.1 % of the mass fed (was 0; D and E stay ~99.9 %).
+  Lite recycle: F01R cake carries J 0.031 g/s (was 3.9e-05), the cake grows
+  0.447 -> 0.491 g/s, and D03R product solids rise 0.0023 -> 0.0330 g/s,
+  nearly all solid J, because D03R dissolves only D and E
+  (`D03R.CRYSTAL_SPECIES`); its total goes 1.970 -> 2.014 g/s. Filtrate 1
+  purge, the H side and the wash loops are unchanged. D01R tests updated
+  (J crystallizes; the held-fraction bound is 97 % for J's higher
+  solubility). Two D01R test failures are PRE-EXISTING, confirmed against
+  commit 5088a50: `test_g_conversion_matches_an_msmpr` (bound 0.6-0.9,
+  actual 0.959 at the 60 C jacket) and `test_exotherm_is_mild` (bound
+  >1 kW, actual 0.775 kW after the R-side scale).
+  Decision: D03R keeps dissolving only D and E, so the J crystals leave as
+  solid in the product (SHARED_ASSUMPTIONS and `product_dissolved` say so;
+  the quoted dissolved shares are D's and E's). lite_recycle map and the
+  overview redrawn. The full tier still holds pre-J results.
+
+**2026-12-16 - NutscheFilter, two filters on one feed.** New unit
+`CustomUnitOps/NutscheFilter_Refactored.py` (child of MultiPhaseVessel, the
+carousel's settings, a `Step` schedule instead of stations). The cake is a
+solver state: it builds up in the fill and empties over a discharge step, so
+it works as a ConcurrentVessel member. `switch_feed` sends one source to
+whichever filter is filling. Demo: `NutscheDemo/nutsche_switching.py`
+(crystallizer -> F01A / F01B, 35 min simulated in ~350 s); feed closes to
+2e-8. Matches a carousel chamber: wet LOD 0.0979 both; 1D within 0.2 %.
+- Needs `CarouselFilter_Refactored.py` beside it (shared cake physics): move both
+  into the PharmaPy repo together. Not copied there yet.
+- Equipment settings in the demo are placeholders [CHECK].
+- `fouling.clean_downtime` is not simulated; the clean step's length is fixed.
+- 1D cake (`axial_cells`) tested standalone only, not in the two-filter flowsheet.
+- Not wired into the Coupled flowsheet or W01H / W01R.
+
+**2026-12-16 - Nutsche: discharge, resuspend and clean are separate steps.**
+Three step flags replace the one step that used to empty the chamber and
+clean the cloth together.
+- `discharge`: the chamber empties into the `'cake'` outlet over the step, as
+  a slurry (the crystals with the liquid they still hold). It may follow any
+  step, and the further through the cycle it is taken the drier the slurry:
+  after the wash LOD 0.188, after the deliquor 0.098, after drying < 1e-4. It
+  does NOT touch the cloth.
+- `resuspend`: liquid from a new `ResuspendInlet` runs onto the cake, nothing
+  drains (deltaP must be 0), and the crystals dissolve by shrinking at
+  `dissolution_rate` [um/s] (Delta-L, as `continuous_dissolver`) - upwind
+  advection down the size grid. The dissolved mass is taken from the number
+  rates themselves, so both balances still close (1e-13 / 1e-15 in the demo).
+  Optional `solubility` [kg crystal species / kg solvent] stops dissolution
+  smoothly as the liquid fills up: in a check at 0.05 kg/kg it stopped at
+  0.0199 kg of 0.120 kg.
+- `clean`: the cloth only, rinsed and fully cleaned every `clean_every`-th
+  cycle. Nothing else moves it, so `cycle_log` reports `cloth_at_discharge`,
+  `cloth_after_discharge` (equal to it) and `cloth_after_clean`.
+- The demo now runs the two routes side by side: F01A dries and discharges
+  115.8 g at LOD 2e-7; F01B resuspends, redissolves 108.7 g of 115.7 g and
+  discharges 7.0 g of crystals in 1122 g of liquid (LOD 0.994).
+- 21 tests in `CustomUnitOps/test_nutsche_filter.py` pass (~4 min).
+- Dissolution is NOT tested with `axial_cells`: in a 1D cake the resuspension
+  liquid stands on the cake as supernatant and does not mix down into the
+  layers (no axial dispersion yet).
+- Solubility is a plain mass ratio over the solvent in the chamber, not the
+  `ContinuousDissolver`'s `solubility(temp, conc)`; the two are not linked.
+
+**2026-12-17 - Nutsche: native plots, and both units copied to the fork.**
+`NutscheFilter.plot_profiles(mark_steps=True, **fig_kwargs)` added, in the
+carousel's idiom: it feeds `PharmaPy.Plotting.plot_function` a
+states/fig_map/ylabels triple, so the panels carry the library's latexified
+labels, units and tab10 styling. Six panels - filtrate (one line per
+receiver), cake (`cake_solids` with `chamber_lod` on a twin axis),
+cake saturation, cloth resistance, chamber temperature (only when a drying
+step exists) and feed valve - with discharge steps shaded and clean steps
+marked. Leftover axes of the subplot grid are removed, and every panel gets
+its own title, x label and minor ticks.
+- `NutscheDemo/nutsche_switching.py` gained `plot_each`, which writes
+  `nutsche_F01A.png` and `nutsche_F01B.png`, one figure per filter.
+- Chamber saturation goes well above 1 whenever liquid stands on the cake
+  (to ~320 during F01B's resuspension); a reference line is drawn at S = 1.
+  Read the 0-1 behaviour off the LOD trace instead.
+- `NutscheFilter_Refactored.py` and `CarouselFilter_Refactored.py` copied to
+  `C:\Users\17asi\Coding\PharmaPyCustomFork\` (which is still not a git repo,
+  and holds no other PharmaPy source). The CustomUnitOps copies remain the
+  working ones; the fork copies are byte-identical as of this entry and will
+  drift unless re-copied.
+- 21 tests still pass (~3.5 min).
+
+**2026-12-17 - Full recycle re-solved with J crystallizing.** 16 h on CVode,
+~3.5 h wall clock; log at `Flowsheet/full/Coupled/results_recycle/run_full.log`.
+Fresh feed saved is unchanged: Feed A makeup -90.1 %, W02H wash H -88.5 %,
+W02R wash B -91.5 %; Filtrate 1 purges until 1.10 h, 0.607 kg of 54.4 kg
+(1.12 %), 100 % recycled at the end. Unlike the lite tier, J does NOT leave
+as solid in the full product: F01R cake carries solid J 0.0328 g/s, but W02R's
+pure-B wash dissolves it (W02R now dissolves 8.97 % of the crystals fed to it,
+was 0.00 %), so the W02R filtrate carries dissolved J 0.0263 g/s and the D03R
+product solids stay D 0.0010 / E 0.0012 g/s with no solid J. The difference is
+the full tier's washer dissolution kinetics plus J's higher S0; the lite tier
+passes solids through D02R untouched. New build-up warning: J at 56.8x the
+no-recycle run in the W02R A+B loop (C 9.0x and A 5.8x as before). Mass closure:
+CR01H -2.02 % (pre-existing) and W02R +2.62 % at the final time - W02R is the
+one unit the settle table does not cover and its holdup is still taking up
+dissolved J. Every other unit closes to <=0.32 %, plant -0.12 %. full_recycle
+map, overview and `compare_recycle.py --tier full` redrawn; that comparison
+still measures against a PRE-J full base run (`full/Coupled/results`), so its
+J rows (F01R cake -11.98 %, W02R filtrate -11.61 %) are a J-vs-no-J difference,
+not a recycle effect.
+
+**2026-12-17 - J no longer dissolves in the B wash; lite and full agree.**
+J was missing from `D02R.CRYSTAL_SPECIES` and `D03R.CRYSTAL_SPECIES`, so the
+full tier had no solid phase to put it in: the flowsheet handed W02R's and
+D03R's inlet J in as dissolved liquid (the D02R docstring called it "a J
+trace", true only while J did not crystallize). Now
+`D02R.CRYSTAL_SPECIES = D01R.CRYSTAL_SPECIES` (D, E, J), where every rate is
+zero, so the wash changes no phase and J passes through as solid; D03R carries
+J as a solid with zero nucleation, growth and dissolution, with the dissolving
+pair split out as `D03R.DISSOLVING_SPECIES` (D, E), which the dissolved-share
+reports now read (`Flowsheet.py`, `Flowsheet_dae.py`, `Flowsheet_direct.py`,
+`flowsheet_profiles.py`). `SOLUBILITY_APELBLAT["J"]` is a placeholder (D's
+coefficients) that no rate reads. `cake_template_r` now asks
+`F01R.solid_densities` for its own species, which used to default to (D, E)
+and raised KeyError on J.
+Lite, 16 h: the J build-up warning is gone (W02R filtrate J 0.0003 g/s, the
+liquid carry-over, against 0.031 g/s of solid J in the cake), the D03R product
+leaves with solid J 0.0307 g/s, every unit closes to 0.00 % except CR02R
+-0.31 %, plant -0.14 %, purge 0.573 kg until 1.14 h. Remaining build-up:
+C 10.2x and F 8.8x in the H+rest loop, A 4.9x in the A+B loop. Full re-solve
+running.
+
+**2026-12-17 - TK01, a native holdup tank after the filters.** Both cakes now
+land in one native PharmaPy holdup, added to `NutscheDemo/nutsche_switching.py`.
+- The tank is a `SemiBatchCrystallizer` with every kinetic rate set to zero
+  (`CrystKinetics([1e3, 0, 0], nucl_prim=(0,0,1), growth=(0,0,1),
+  dissolution=(0,0,1))`, `adiabatic=True`). It keeps the population balance,
+  so the crystals are held with their size distribution, and nothing grows,
+  nucleates or dissolves. Verified: 370.4353 g held against 370.4627 g
+  discharged by the two filters, 7.4e-5 relative.
+- The zero-rate kinetics are REQUIRED, not decoration. With no kinetics at
+  all the solid phase is never registered as a solver state and the arriving
+  crystals are dropped silently (tank solid mass 0.0 against 0.36 kg
+  discharged, in a check). Before that it does not even run: a slurry inlet
+  raises `AttributeError: 'OneDFVMMechanism' object has no attribute
+  'owning_phase_ref'` (Mechanisms.py:1181), because `owning_phase_ref` is
+  only ever set inside the `CrystKinetics` setter
+  (Crystallizers_Refactored.py:73). Setting it by hand clears the crash but
+  NOT the silent loss.
+- The tank is a ConcurrentVessel MEMBER, not a downstream SimulationExec
+  node. `ConcurrentVessel.Outlet` / `.outputs` come from one exit member
+  (`_exit_name()`), so a tank placed after the CV would receive one filter's
+  cake and never see the other's. As a member fed by `add_link('F01A',
+  'TK01')` and `add_link('F01B', 'TK01')` it gets both, and the CV's own
+  `exit` then becomes TK01, so a further downstream unit would receive the
+  tank.
+- `DynamicCollector` and `ContinuousHoldup` (Containers.py) are the legacy
+  holdup units and were NOT used: `ContinuousHoldup` is liquid-only
+  (mass_frac + temp, fixed mass), and `DynamicCollector`, though it accepts a
+  crystallizer-type inlet, is not a `MultiPhaseVessel`, so a ConcurrentVessel
+  refuses it as a member.
+- Cost: the demo went from ~350 s to ~1380 s with the tank in the system.
+  The tank adds the 35-bin CSD plus the liquid species, and the slurry inlet
+  is stiff.
+- `plot_tank` draws TK01 through `plot_function`. The refactored
+  crystallizers define no `fstates_di` (and `states_di` is read-only), so the
+  demo borrows `result.di_fstates` onto the instance first; it also corrects
+  two wrong unit labels there - `Total_m_in_vessel` is given as kg/s, and
+  `mu_n` carries one unit per moment so the shared label is wrong for mu_0.
+
+## 2026-12-17 - Two PharmaPy bugs written up
+
+`PHARMAPY_BUGS.md` holds the write-up of the two faults the TK01 work turned
+up, both in a refactored crystallizer used as a holdup (no `CrystKinetics`):
+
+1. `AttributeError: 'OneDFVMMechanism' object has no attribute
+   'owning_phase_ref'` at `Mechanisms.py:1181`, on any slurry inlet. The
+   attribute is set in exactly one place in the package,
+   `Crystallizers_Refactored.py:73`, inside the `CrystKinetics` setter, and
+   read in three others.
+2. Worse, and the reason the write-up exists: patching around (1) by hand lets
+   the run finish clean while silently discarding every arriving crystal.
+   `default_diff_states_from_phases` marks only the liquid-0 basis state as
+   differential, and the solid's distribution is registered only through the
+   `phase_connections` that the kinetics setter builds. Measured 0.0 kg held
+   against 0.36 kg discharged, with no warning anywhere.
+
+The zero-rate `CrystKinetics` in `holdup_tank` is the workaround for both,
+which is why its comment says it is not decoration. Three smaller plotting /
+metadata faults are listed at the end of the file but not filed as bugs.
+
+## 2026-12-18 - The nutsche filter stands on its own
+
+`NutscheFilter_Refactored.py` no longer imports anything from
+`CarouselFilter_Refactored.py`, so it can be pull-requested by itself. What
+moved in (1418 -> 2275 lines):
+
+- `FilterCakeMechanism`, a new base class holding the chamber-local physics
+  that the two units share: geometry, cake and cloth resistance, the filtrate
+  flux, the 1D saturation profile and the drying front. It declares NO solver
+  states and knows nothing of when anything happens; `NutscheCakeMechanism`
+  adds the state layout and the timetable. Carried over from the carousel's
+  `CarouselCakeMechanism` were only the 12 chamber-local methods
+  (`local_physics`, `formation_flux`, `axial_physics`, `axial_jacobian`,
+  `drying_physics`, `drying_jacobian`, `solids_per_area`, `charge_csolids`,
+  `sauter_diameter`, `gas_temp_safe`, `empty_boundary`, `get_overrides`):
+  ~390 lines of the parent's 754. The station and rotation machinery
+  (`rotate`, `layered_charge`, the feed buffer, `receiver_matrix`,
+  `active_wash_mask`) was left behind, since the nutsche overrode all of it.
+- `Fouling`, `SlurryFlow`, `stream_from_flow`, `LIQUID_REF`, `SOLID_REF`,
+  `VOLUME_UNIT_FACTOR` and the four smoothing helpers, verbatim.
+- The 16 methods the class used to borrow as class attributes
+  (`Inlet`, `WashInlet`, `Outlet`, `cake`, `_resolve_outlets`,
+  `_build_outlet_streams`, `_slurry_flow`, `_drying_constants`,
+  `_assign_receivers`, ...) are now real methods on `NutscheFilter`.
+
+Notes on the split:
+
+- `num_stations` became `num_chambers` (= 1); the physics is still written
+  over an array of chambers so it reads the same in both modules.
+- The `fouling` argument is now checked by its fields, not by `isinstance`:
+  with two modules each defining a `Fouling`, an identical dataclass from the
+  other one should not be refused over its identity. This is the one place
+  where the duplication is visible to a user who has both.
+- The demo imports `Fouling` from the nutsche module now.
+- `test_nutsche_filter.py` still imports the carousel, but only for the tests
+  that deliberately compare the two (`test_matches_a_carousel_chamber`,
+  `test_dried_cake_matches_a_carousel_chamber`) plus its fixtures.
+
+Cost of the split: the cake physics now exists twice. A change to the cake
+law has to be made in both files. The alternative - a shared
+`FilterCakePhysics` module that both import - keeps one copy but means a
+nutsche pull request carries a new module the carousel would then have to be
+changed to use, which is a bigger ask of the upstream repo.
+
+Demo re-run after the split (1181 s, was 1244 s): solids sent 810.4297 g,
+F01A 463.0918 g, F01B 347.3379 g, split difference 7.3e-09; balance errors
+1e-15 to 2e-14; TK01 holds 370.4363 g against 370.4461 g discharged
+(2.7e-05). All five artefacts written.
+
+The per-cycle cake masses agree with the pre-split run to about 1e-4
+relative, not bit for bit (e.g. F01A cycle 2: 115.7233 g against
+115.7355 g). Nothing physical changed - the right-hand side is the same
+arithmetic - but the methods are now resolved on the class rather than
+borrowed, and the mechanism no longer allocates the station state block, so
+the adaptive solver takes a slightly different path. The checks that do not
+depend on that path are unchanged: the balances still close to round-off and
+the feed split to 7e-09.
+
+## 2026-12-18 - Pre-PR pass on the nutsche filter
+
+Dead code removed from the standalone module (2282 -> 2194 lines):
+
+- `axial_jacobian` (48 lines) and `drying_jacobian` (24 lines). They served
+  the carousel's exact Jacobian through `CarouselCVode`; the nutsche supplies
+  a sparsity pattern (`jacobian_pattern`) and lets the solver difference the
+  rest, so both were copied in and never called.
+- `charge_csolids` (15 lines). The nutsche computes c inline from
+  `chamber_liquid_fed`, since its charge accumulates rather than arriving
+  whole.
+
+Carousel vocabulary gone: `num_stations` -> `num_chambers`, the base class's
+unused `station_liquid` / `station_filtrate` state-name defaults ->
+`chamber_*`, `_assign_receivers(stations)` -> `(steps)` including its error
+message, and the docstrings. A stale `jacobian_sparsity` reference became
+`jacobian_pattern`. The only "station" left in the file is the word
+"stationary" in line 5.
+
+Checked and clean: no undefined names, no unused imports, every line under
+80 characters, CRLF to match the repo, `Optional[...]` rather than PEP 604
+unions so the declared 3.9 floor holds, and `PharmaPy/__init__.py` is empty
+so there is no registry to update.
+
+Known and deliberate, to decide before the PR:
+
+- `test_nutsche_filter.py` still imports the carousel, for its phase fixtures
+  and the two tests that deliberately compare the units
+  (`test_matches_a_carousel_chamber`, `test_dried_cake_matches_a_carousel_chamber`).
+- `reset_filter` is public and has no test.
+- `PharmaPyCustomFork/NutscheFilter_Refactored.py` is now the pre-split copy
+  and is stale.
+- `Fouling`, `SlurryFlow` and `stream_from_flow` exist in both modules. Only
+  visible to a user holding both; the `fouling` argument is matched on its
+  fields for that reason.
+
+`PHARMAPY_UPSTREAM_CHANGES.md` written for the PharmaPy maintainer: the
+ConcurrentVessel / MultiPhaseVessel change that a filtrate holdup needs, the
+SimulationExec wiring defect, and the 3.9-vs-3.10 metadata mismatch.
+
+## 2026-12-18 - The nutsche tests stand alone, and a hidden dependency found
+
+`test_nutsche_filter.py` no longer needs the carousel to run. It carries its
+own fixtures (`DATA_PATH`, the species and fractions, `slurry_flow`,
+`make_phases`, `wash_stream`) and its own `crystallizer` / `cryst_phases` for
+the ConcurrentVessel tests, instead of importing
+`test_carousel_filter_mpv` and `test_carousel_flowsheet`. The carousel import
+is now in a try/except behind a `needs_carousel` skip mark, used by the three
+tests that deliberately compare the two units. `test_is_a_vessel_in_its_own_right`
+reads the module source and asserts no carousel name appears in it.
+
+Proved by copying only `NutscheFilter_Refactored.py`, the test file and the
+compound database into an empty directory and running pytest there.
+
+THAT RUN FOUND A REAL BUG, which every in-place run had hidden:
+
+`CarouselFilter_Refactored.py:210` calls `_cap_scipy_jacobian_steps()` at
+import. It monkey-patches `scipy.integrate._ivp.bdf.num_jac` (and radau) in
+process to cap the relative step of the finite-difference Jacobian. The
+nutsche filter has been relying on that patch all along and getting it for
+free, because the test file imported the carousel. Without it the three
+ConcurrentVessel tests died with `ValueError: sat_inf must lie in [0, 1)` -
+scipy grows the step without limit on columns that look inert, and a nutsche
+chamber has whole blocks of frozen state for most of a cycle (an empty
+chamber before the fill, the crystals while the valve is shut, the
+temperature unless a drying step runs), so the solver walked into states
+that are not physical.
+
+The function is now in the nutsche module too, called at import, and guards
+on either marker (`_step_capped` or the carousel's `_carousel_capped`) so
+whichever module is imported first does the wrapping and the other no-ops.
+
+Results: 22 passed in place (both modules present), 18 passed and 4 skipped
+in isolation (no carousel). The skip path is therefore exercised, not just
+assumed.
+
+A pull request without this would have passed the author's tests and failed
+for everyone else.
+
+## 2026-12-18 - Demo re-run, and the earlier drift explained
+
+Demo with the Jacobian cap now in the nutsche module: the numbers are
+IDENTICAL to the pre-split run, to all 17 digits
+(F01A cycle 1 solids 115.83502694987328 g both times; solids sent
+810.4289 g; split difference 4.5e-09; TK01 370.4353 g against 370.4627 g).
+
+So the ~1e-4 drift logged earlier today was NOT the refactor and not the
+adaptive solver taking a different path through the same arithmetic, as
+that entry said. It was the missing `_cap_scipy_jacobian_steps`: between
+the split and this fix the demo imported only the nutsche module, which did
+not yet apply the patch, so it ran with scipy's uncapped Jacobian step. The
+refactor itself is bit for bit faithful.
+
+Integrator backends, one filter, one 330 s cycle, dry route:
+
+    ScipyBackend         7.4 s    solids 120.049694 g   lod 1.066e-07
+    AssimuloBackend      9.3 s    solids 120.049964 g   lod 1.058e-07
+    JaxBackend           fails
+    JaxAssimuloBackend   fails
+
+assimulo 3.8.0 and jax 0.12.1 are both installed and CVode runs. The two
+traced backends fail at trace time with `ConcretizationTypeError`, first at
+`NutscheFilter_Refactored.py:1794`:
+
+    self._cake.now = float(time)
+
+`time` is a JAX tracer there. That one line is not the whole story: the
+schedule picks a `Step` object by time and then branches on it in Python
+(`now.step.discharge`, `.clean`, `.resuspend`, `.drying`), which a trace
+cannot record. Making this unit traceable means expressing the timetable as
+array arithmetic - smooth gates over time, as `_smooth_step` already does
+for the feed valve - and importing `PharmaPy.xp as np` instead of numpy, as
+the PharmaPy core modules do. That is a design change, not a patch.
+
+Wall time 1649 s for this run, against 1181 s earlier today and 1244 s
+yesterday, on a machine also running an unrelated Flowsheet_recycle.py
+(9176 s of CPU by then). The three are not comparable; the arithmetic is.
+
+## 2026-12-18 - Assimulo is ~10x faster on the whole vessel
+
+Both backends run back to back in one process, same machine, same grid
+(3 cycles, dt 2 s), the 4 h crystallizer warm-up included in each:
+
+                        total     vessel solve   F01A cycle 1 cake
+    ScipyBackend        1484 s        1469 s     115.8350269499 g
+    AssimuloBackend      155 s         140 s     115.8350256111 g
+
+The warm-up is the same work either way and takes 14.9 s on its own, so the
+vessel solve alone is 10.5x faster on CVode. Feed accounting is identical to
+the digit printed (810.4289 g sent, F01A 463.0914 g, F01B 347.3376 g) and the
+cake agrees to 1.2e-08 relative. The worst per-filter balance error is in
+fact BETTER on assimulo: 3.4e-15 against 5.1e-14.
+
+Settings used: `AssimuloBackend(options={'maxh': min(max_step), 'rtol': 1e-5,
+'atol': 1e-8, 'verbosity': 50})`. No `jac_sparsity` - assimulo's options are
+applied with `setattr` straight onto the CVode solver, so only its own names
+belong there, and CVode forms its own Jacobian.
+
+One thing is slightly worse. The TK01 closure is 2.6e-04 on assimulo against
+7.4e-05 on scipy (370.5695 g held vs 370.4719 g discharged). That is the
+tank's accumulated crystal mass against the filters' logged discharges, so it
+is sensitive to absolute tolerance on a state that only grows; the 1e-8 atol
+was a guess and is worth tightening before reading anything into it.
+
+The demo still defaults to ScipyBackend.
+
+## 2026-12-18 - Demo defaults to CVode; what JAX/CasADi would still need
+
+`nutsche_switching.py` now has `BACKEND = 'assimulo'` and `build(...,
+backend=...)`. On 'scipy' it still attaches `jac_sparsity`; on 'assimulo' it
+does not, since assimulo applies its options with `setattr` onto the CVode
+solver.
+
+Probe of the three traced backends (scratchpad/trace_probe.py):
+
+    crystallizer alone        JaxBackend OK   JaxAssimulo OK   Casadi OK
+    ConcurrentVessel(cryst)   JaxBackend OK   JaxAssimulo OK   Casadi OK
+    nutsche filter            all three FAIL, ConcretizationTypeError
+
+So the ConcurrentVessel traces fine today and nothing is needed in PharmaPy
+core. The whole blockage is in `NutscheFilter_Refactored.py`. (CasADi fails
+with the same JAX error because the compiled backends share
+`TracedModel.discover`, which traces with JAX first whatever the target.)
+
+What has to change for the filter to trace, counted in the current file:
+
+1. The schedule is the real one. `StepSchedule.at(t)` returns a `Step`
+   OBJECT and the rates then branch on it in Python - `now.step.discharge`,
+   `.clean`, `.resuspend`, `.drying`, `.duration`, `.deltaP`, `.gas_temp`.
+   Under a trace `t` is a tracer and no object can be picked. The timetable
+   has to become arrays of step boundaries and per-step values, read with
+   `where` chains. Those reproduce the present hard switches EXACTLY, so
+   this need not change any number; it is a rewrite, not an approximation.
+2. `self._cake.now`, set from `complete_state` with `float(time)`
+   (line 1794), is a mutable side channel the trace cannot see. Time has to
+   be passed into the rates instead.
+3. `self._cache`, memoised on `cached['time'] == self.now`, is keyed on a
+   Python float.
+4. 82 `float()` calls, of which ~15 sit in the right-hand-side path.
+5. 29 in-place array writes; a traced array is immutable, so these become
+   `set_at` / `add_at`.
+6. `import numpy as np` becomes `from PharmaPy import xp as np`, as every
+   PharmaPy core module on the RHS path does. 176 `np.` calls ride on that.
+
+Not started. Items 4-6 are mechanical; items 1-3 are a redesign of how the
+unit knows what time it is, and every result in this file would need
+re-checking afterwards.
+
+## 2026-12-18 - Converting to a traceable schedule, via xp.of_time
+
+Correcting the previous entry's plan. It said the timetable had to be
+rewritten as array arithmetic. It does not. `PharmaPy/xp.py` already carries
+`of_time(function, time)` for exactly this case: a function of TIME ALONE
+that a trace cannot look inside. It runs the function on the host and feeds
+the result into the compiled right-hand side as an input (or a
+`jax.pure_callback`), and - the point - "the derivative with respect to the
+state is unaffected". Our schedule depends on time alone, so it can stay
+Python. That is a much smaller change than a rewrite, and it cannot shift a
+number, because the same `at()` still decides what the schedule says.
+
+Landed: `StepSchedule.values_at(time)`, which returns every setting as plain
+floats and a one-hot array - what `of_time` can flatten - where `at()`
+returns a `Step` object the rates branch on. Smoke-tested against a 5-step
+schedule with a start offset: valve ramp, deltaP, the drying gas temperature
+and the step flags all come out right, and every value is a float or an
+array.
+
+Still to do, and the demo and tests are untouched so far:
+- route the mechanism's rates through `of_time` and take the schedule
+  dict instead of the namespace: `discharge_rate`, `dissolution`,
+  `cloth_rate`, `feed_drawn`, `wash_drawn`, `resuspend_drawn`, `profiles`;
+- drop `self.now` and the `_cache` keyed on it;
+- `xp.as_float` for the state-dependent floats, `xp.set_at` for the
+  in-place writes, `from PharmaPy import xp as np` for the module;
+- `charge_constants`. This one is NOT a function of time, so `of_time`
+  cannot carry it: alpha, sat_inf and p_thresh are derived from the live
+  CSD, through `PharmaPy.CakePhysics`, which imports plain numpy. It also
+  branches on the state (`per_area < MIN_SOLIDS`) and raises from inside
+  the right-hand side (`sat_inf must lie in [0, 1)`). Traceable copies of
+  `get_alpha` and `get_sat_inf` have to live in the module, the branch has
+  to become a `where`, and the validation has to move out of the RHS.
+
+So the earlier claim that nothing is needed in PharmaPy core holds only
+because we would carry our own copies of those two correlations.
+
+## 2026-12-18 - The filter traces: JAX, JAX+CVode and CasADi all solve it
+
+Converted outright, as asked. One filter, one 330 s dry cycle, rtol 1e-6:
+
+    ScipyBackend          7.5 s   solids 120.049694 g   lod 1.066e-07
+    AssimuloBackend       9.0 s   solids 120.049936 g   lod 1.134e-07
+    JaxBackend            3.0 s   solids 120.048765 g   lod 1.072e-07
+    JaxAssimuloBackend    2.9 s   solids 120.049993 g   lod 9.975e-08
+    CasadiBackend         3.3 s   solids 120.049649 g   lod 1.107e-07
+
+The untraced path still gives 120.049694 g to the last digit printed - the
+same number as before any of this - so the conversion did not move the
+physics. The traced backends sit within 1e-5 relative of it, which is what
+different integrators at the same tolerance do.
+
+What the conversion actually is:
+
+- `StepSchedule.values_at` returns the settings as plain numbers, and
+  `NutscheCakeMechanism.schedule_values` adds the discharge and cloth rates,
+  which also depend on nothing but the schedule. The rates read that dict.
+  `xp.of_time` carries the whole thing into a trace as an input.
+- `self.now` survives only for the outlet path, which is handed no time of
+  its own; that path goes through `of_time` too.
+- The module imports `PharmaPy.xp as np`, as every core module on the
+  right-hand side does.
+- Data branches became selects: the three-way `csolids`, the wash gate on
+  an empty chamber, the solubility limit, the empty-layer correction in the
+  axial feed, and the thin-cake fall-back in `charge_constants`.
+- `np.flatnonzero` had to go: its length depends on the state, and no trace
+  can carry a shape it cannot know. It is a boolean mask now.
+- In-place writes became `xp.set_at` / `xp.add_at` or concatenation.
+- `_alpha_of` and `_sat_inf_of` are copies of `PharmaPy.CakePhysics`'s
+  `get_alpha` and `get_sat_inf`, arithmetic for arithmetic, on the xp shim,
+  because that module imports plain numpy and raises on a tracer. `_share_of`
+  is the one deliberate difference: upstream divides by a bare sum, which is
+  nan on an empty cake, and a nan in the arm of a `where` that is discarded
+  still poisons a derivative.
+- `sat_inf` is still validated, but only off the traced path.
+
+Two things to know. The smooth wash gate tried first was a mistake, and an
+instructive one: `_smooth_step(held / least - 1)` let a trickle of wash
+through near the threshold, which changed the physics AND made the solver
+crawl - a 330 s cycle went from 7 s to over four minutes. `np.where` on the
+same hard threshold is both exact and traceable. And the cache in `profiles`
+is keyed on a time, so its guard tests the operands of its own comparison.
+
+Still to do: the same treatment for CarouselFilter_Refactored and the
+continuous units. The user has parked that - not the focus for now.
+
+## 2026-12-18 - The whole vessel traces: JAX and CasADi solve the demo
+
+Three cycles, dt 2 s, the 4 h warm-up included, against the two numerical
+backends measured earlier the same way:
+
+    ScipyBackend         1484 s   sent 810.4289 g  F01A 463.0914  F01B 347.3376
+    AssimuloBackend       155 s   sent 810.4289 g  F01A 463.0914  F01B 347.3376
+    JaxBackend             99.7 s sent 810.4298 g  F01A 463.0913  F01B 347.3377
+    CasadiBackend          78.5 s sent 810.4290 g  F01A 463.0913  F01B 347.3376
+
+CasADi is the fastest of the five, about 19x scipy and twice CVode, and its
+feed accounting sits within 1e-7 relative of the reference. JAX is within
+1e-6. Both are tolerance, not physics: the untraced path still reproduces
+the reference numbers exactly.
+
+Getting the vessel there needed three things the single filter did not:
+
+- `SwitchingInlet.evaluate_inputs` asks the schedule for the valve opening,
+  and in a vessel that runs inside the traced right-hand side. It goes
+  through `of_time` now, like the rates.
+- The `compute` closure behind every reported state set `_cake.now` with
+  `float(time)`.
+- `output_value` itself is evaluated while tracing, so its "meaningless
+  without a cake, report 0" cases became selects, with the divisions they
+  guard floored so the discarded arm stays finite. That covers saturation,
+  chamber_lod, cake_mole_conc, cake_distrib and the receiver mass fractions.
+
+JaxAssimuloBackend was the one that did not work at first: CVode collapsed
+to h = 1e-14 at t = 560 s and gave up on mxstep. That was not tracing - the
+trace had carried it 560 s in - but a missing `maxh`, which the untraced
+CVode run had and this one did not.
+
+Confirmed: with `maxh` set as the other CVode run has it, JaxAssimuloBackend
+solves the vessel in 114.1 s, sent 810.4289 g, F01A 463.0913, F01B 347.3377.
+So all five backends now solve the demo, fastest first:
+
+    CasadiBackend          78.5 s
+    JaxBackend             99.7 s
+    JaxAssimuloBackend    114.1 s
+    AssimuloBackend       155   s
+    ScipyBackend         1484   s
+
+A traced backend needs `maxh` here for the same reason the numerical ones
+do: the schedule changes what the chamber is doing at each step boundary,
+and nothing stops a solver stepping straight over one.
+
+Regression after the whole conversion: 22 tests pass (240.67 s), and the
+demo on its CVode default reproduces the pre-conversion numbers exactly -
+810.4289 g sent, F01A 463.0914 g, F01B 347.3376 g, balance errors at 1e-15,
+TK01 370.5695 g against 370.4719 g discharged. 170 s against 158 s before,
+which is run-to-run on a machine with another job on it.
+
+The TK01 closure of 2.6e-04 is the assimulo atol question from earlier in
+the day, not a consequence of any of this: the figure is unchanged.
+
+## 2026-12-18 - The carousel traces too, and a trap worth knowing
+
+The module conversion was small - six edits - because the carousel's
+crystals are NOT a solver state. They are per-cycle, set by `rotate`, so
+`occupied`, `active_wash_mask` and `wash_per_area` are constants within a
+segment and their `.any()` tests need no change, and `charge_constants`
+runs in `rotate`, outside the right-hand side. What was needed:
+`PharmaPy.xp as np`; `xp.add_at` for the vapour receiver and the two wash
+additions; `xp.as_float` on the gas flow, the cake solids and the outlet
+volumetric flow.
+
+Then the traced backends gave 1.19999909 kg of filtrate against the
+numerical ones' 1.16599158, and tightening rtol from 1e-6 to 1e-12 moved
+neither. Two converged answers, 2.9 per cent apart - so not tolerance.
+
+The cause: a rotation changes alpha, sat_inf, p_thresh, the crystals and the
+station masks, and those are plain attributes of the mechanism rather than
+declared parameters. A traced backend's own staleness check,
+`check_compiled_model` -> `TracedModel.matches`, cannot see them move, so
+the compiled right-hand side kept the cake of the cycle it was built in -
+the FIRST one, where the carousel is empty and sat_inf and p_thresh are
+nothing. With no irreducible saturation to stop it, every chamber drained to
+dryness: saturation 8e-06 against 0.3375, and `liquid_per_area` 1.5e-05
+against 0.648. Forcing a retrace before each segment reproduced the
+numerical answer exactly, which is what confirmed it.
+
+`CarouselFilter._invalidate_compiled_model`, called in the segment loop
+after `_apply_due_rotations`, now retraces when the backend has a compiled
+model. All six backends agree:
+
+    ScipyBackend         1.63 s  1.165992001  sat 0.337534 0.226477
+    AssimuloBackend      1.52 s  1.165991584  sat 0.337540 0.226478
+    CarouselCVode        1.45 s  1.165991584  sat 0.337540 0.226478
+    JaxBackend           2.21 s  1.165992191  sat 0.337534 0.226474
+    JaxAssimuloBackend   1.30 s  1.165991585  sat 0.337540 0.226478
+    CasadiBackend        1.40 s  1.165989442  sat 0.337576 0.226478
+
+Worth being honest about the speed: tracing buys the carousel little, and
+JaxBackend is slower than scipy here, because the retrace per cycle is the
+cost and three cycles is not enough to earn it back. The nutsche needs no
+retrace at all - its cake is a solver state and its schedule goes through
+`of_time` - which is why it gained 2-19x and the carousel does not. A long
+carousel run with many steps per cycle may still come out ahead; three
+60 s cycles do not.
+
+This is also an upstream point, added to PHARMAPY_UPSTREAM_CHANGES.md: a
+unit has no supported way to tell a traced backend that its own per-cycle
+constants have changed.
+
+Both suites together after the carousel fix: 49 passed (27 carousel,
+22 nutsche), 434.28 s. The continuous units are still untouched.
+
+## 2026-12-18 - The continuous units: only one of the three has a solver
+
+Checked before converting anything. Of the three "continuous" modules only
+`continuous_filter_mpv.py` is a dynamic unit:
+
+- `continuous_dissolver.py` - `ContinuousDissolver` is a plain class with a
+  `solve()` that bins, shrinks and roots-finds on flow objects. No
+  `get_solver_state_rates`, no integrator.
+- `continuous_filter.py` - likewise, `ContinuousFilter` with no right-hand
+  side; the steady-state belt.
+- `continuous_filter_mpv.py` - `BeltCakeMechanism(Mechanism)` and
+  `ContinuousFilter(MultiPhaseVessel)`, with a real
+  `get_solver_state_rates`.
+
+The first two have nothing for JAX or CasADi to compile, so they are left
+alone. Converting them would be busywork; their `flatnonzero` and in-place
+writes sit in setup and root-finding, which never see a tracer.
+
+The belt filter took six edits: `PharmaPy.xp as np`; `xp.add_at` for the
+wash addition (the wash cells are belt geometry, so the branch stays);
+`xp.as_float` on the outlet volumetric flow and the empty-belt csolids; the
+three-way feed `csolids` as a select, since the feed is a live inlet and so
+a state; and the `or 0.0` on an inlet's volumetric flow tested against None
+instead, which otherwise asks a traced value for its truth.
+
+One real difference between the array libraries turned up here, which the
+other two modules did not hit: `np.concatenate([[0.0], f[:-1]])` is fine in
+numpy, which takes a nested sequence, and a TypeError in jax.numpy, which
+wants arrays. The upwind boundary values now use `np.zeros(1)` and
+`np.atleast_1d(...)`. PharmaPy's own `upwind_fvm` has the same
+`([boundary_cond], f)` shape, so it will hit this too if it is ever traced.
+
+Backends on a 50 s run, 30 cells:
+
+    ScipyBackend          2.79 s  cake_solids 29.999285298  sat 7.424971987
+    AssimuloBackend       2.62 s  cake_solids 29.999285299  sat 7.424971725
+    JaxBackend           12.31 s  cake_solids 29.999285298  sat 7.424971987
+    JaxAssimuloBackend    0.87 s  cake_solids 29.999285299  sat 7.424971735
+    CasadiBackend         4.82 s  cake_solids 29.999285263  sat 7.424948445
+
+All within 3e-6. No staleness trap here: the belt does not rotate, so
+nothing the right-hand side closes over changes between solves, and no
+forced retrace is needed. JaxAssimulo is 3.2x scipy; plain JaxBackend is
+slowest, the compile dominating a run this short.
+
+All nine suites after the continuous work: 141 passed, 767.56 s. Three
+modules now trace - NutscheFilter_Refactored, CarouselFilter_Refactored and
+continuous_filter_mpv - and nothing is committed.
