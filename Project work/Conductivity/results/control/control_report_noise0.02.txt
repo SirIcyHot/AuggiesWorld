@@ -1,0 +1,11 @@
+Phase E, placeholder conductivity and spec
+W01H: kappa_th = kappa_spec, endpoint set point 225 s of 300 s; g = -0.80, lam 0.5
+  from_base  wash 1.1 -> 0.912 g/s (0.83x base), endpoint 225 s, r at wash end 0.0017; settled (5 %) from stage 8
+  from_low   wash 0.44 -> 0.912 g/s (0.83x base), endpoint 225 s, r at wash end 0.0017; settled (5 %) from stage 10
+  feed crystals x1.2 at stage 14: open loop r 0.0017 -> 0.0047, endpoint 267 s; loop r -> 0.0017, wash 0.912 -> 1.15 g/s, settled from stage 19
+  loop's worst r after the step 0.0047 (spec 0.01)
+W01R: kappa_th = kappa_spec, endpoint set point 225 s of 300 s; g = -0.87, lam 0.5
+  from_base  wash 0.5 -> 0.224 g/s (0.45x base), endpoint 224 s, r at wash end 0.0017; settled (5 %) from stage 10
+  from_low   wash 0.2 -> 0.224 g/s (0.45x base), endpoint 224 s, r at wash end 0.0017; settled (5 %) from stage 7
+  feed crystals x1.2 at stage 14: open loop r 0.0017 -> 0.005, endpoint 269 s; loop r -> 0.0017, wash 0.224 -> 0.276 g/s, settled from stage 18
+  loop's worst r after the step 0.005 (spec 0.01)

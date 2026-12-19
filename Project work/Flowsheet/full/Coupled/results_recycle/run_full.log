@@ -25,18 +25,18 @@ encountered in multiply
   return np.asarray(mole_conc, dtype=float) * self.mw * liquid_flow
 full/Coupled recycle flowsheet (CVode), tear iterate, recycle fraction 1
 
-Concurrent solve on CVode: 1025 states, 508 saved points, t = 16.0 h, 650.7 min wall, linear solver krylov, tears 3 (iterate; 292527 iterated, at most 5 sweeps)
+Concurrent solve on CVode: 1025 states, 511 saved points, t = 16.0 h, 570.1 min wall, linear solver krylov, tears 3 (iterate; 254450 iterated, at most 5 sweeps)
 
 Streams at the final time [g/s; L/s at the steady-state density]:
   stream                   T [K]     total    solids        L/s  holdup L  main components
-  Feed A makeup           293.15    0.1021    0.0000  7.363e-05            A 0.08418, B 0.01791
-  Filtrate 1 recycle      279.87    0.9323    0.0037  0.0008885            B 0.7911, A 0.1348, F 0.00261, C 8.02e-05 | solid F 0.003729
+  Feed A makeup           293.15    0.1021    0.0000  7.362e-05            A 0.08418, B 0.0179
+  Filtrate 1 recycle      279.87    0.9323    0.0037  0.0008886            B 0.7911, A 0.1348, F 0.00261, C 8.02e-05 | solid F 0.003729
   Feed C                  293.15    0.2070    0.0000  0.0001588            C 0.1944, B 0.01263
-  CR01H out               282.69    1.2666    0.3086   0.001223     1.001  B 0.8464, F 0.06395, A 0.04576, C 0.001775 | solid F 0.3086
+  CR01H out               282.69    1.2666    0.3086   0.001223     1.001  B 0.8464, F 0.06396, A 0.04576, C 0.001775 | solid F 0.3086
   A push                  293.15    0.1000    0.0000  6.614e-05            A 0.1
-  CR02H out               279.87    1.3667    0.3729    0.00129      0.99  B 0.8466, A 0.1442, F 0.002793, C 8.582e-05 | solid F 0.3729
+  CR02H out               279.87    1.3667    0.3729    0.00129      0.99  B 0.8466, A 0.1442, F 0.002793, C 8.583e-05 | solid F 0.3729
   F01H cake               279.87    0.4343    0.3692                       B 0.0555, A 0.009456, F 0.0001831, C 5.627e-06 | solid F 0.3692
-  Filtrate 1              279.87    0.9323    0.0037  0.0008885            B 0.7911, A 0.1348, F 0.00261, C 8.02e-05 | solid F 0.003729
+  Filtrate 1              279.87    0.9323    0.0037  0.0008886            B 0.7911, A 0.1348, F 0.00261, C 8.02e-05 | solid F 0.003729
   Filtrate 1 purge        279.87    0.0000    0.0000          0            
   W02H wash H makeup      298.15    0.0576    0.0000  5.492e-05            H 0.05761
   W02H cake               281.12    0.4345    0.3693                       H 0.05761, B 0.006395, A 0.00109, F 6.758e-05 | solid F 0.3693
@@ -49,55 +49,57 @@ Streams at the final time [g/s; L/s at the steady-state density]:
   CR02R makeup            303.15    3.4633    0.0000   0.002967            G 1.521, H 1.007, A 0.6836, I 0.251
   CR02R out               335.68    4.4120    0.0831   0.003802     14.56  H 1.939, G 1.37, A 0.5911, E 0.1388 | solid F 0.00121, D 0.03667, E 0.0376, J 0.007587
   Feed B                  298.15    3.8200    0.0000   0.003831            B 3.82
-  D01R out                333.84    8.2296    0.3364   0.007656     15.33  B 3.595, H 3.483, A 0.5911, I 0.132 | solid D 0.1609, E 0.1755, J 1.011e-05
-  F01R cake               333.84    0.4758    0.3330                       B 0.065, H 0.06298, A 0.01069, I 0.002387 | solid D 0.1593, E 0.1737, J 1e-05
-  Filtrate 2              333.84    7.7538    0.0034   0.007342            B 3.53, H 3.42, A 0.5804, I 0.1296 | solid D 0.001609, E 0.001755
-  W02R wash B makeup      298.15    0.0518    0.0000  5.192e-05            B 0.05177
-  W02R cake               333.15    0.4710    0.3297                       B 0.1168, H 0.01301, A 0.01068, I 0.0004933 | solid D 0.1577, E 0.172
-  W02R filtrate           333.15    0.5458    0.0033  0.0005284     1.004  B 0.4482, H 0.04996, A 0.04101, I 0.001894 | solid D 0.001593, E 0.001737
-  W02R filtrate A+B recycle  333.15    0.4892    0.0000  0.0004767            B 0.4482, A 0.04101
+  D01R out                333.83    8.2291    0.3696   0.007656     15.33  B 3.595, H 3.483, A 0.5911, I 0.132 | solid D 0.1609, E 0.1755, J 0.03315
+  F01R cake               333.83    0.5227    0.3659                       B 0.07171, H 0.06948, A 0.01179, I 0.002633 | solid D 0.1593, E 0.1737, J 0.03282
+  Filtrate 2              333.83    7.7065    0.0037   0.007301            B 3.523, H 3.413, A 0.5793, I 0.1294 | solid D 0.001609, E 0.001755, J 0.0003315
+  W02R wash B makeup      298.15    0.0423    0.0000  4.239e-05            B 0.04226
+  W02R cake               333.15    0.4710    0.3297                       B 0.114, A 0.01178, H 0.008253, J 0.006545 | solid D 0.1577, E 0.172
+  W02R filtrate           333.15    0.5709    0.0033  0.0005473     1.004  B 0.4577, A 0.04733, H 0.03315, J 0.02629 | solid D 0.001593, E 0.001737
+  W02R filtrate A+B recycle  333.15    0.5051    0.0000  0.0004904            B 0.4577, A 0.04733
   W02R filtrate A+B purge  333.15    0.0000    0.0000          0            
-  W02R filtrate H+rest    333.15    0.0565    0.0033   5.17e-05            H 0.04996, I 0.001894, G 0.0008157, J 0.0004989 | solid D 0.001593, E 0.001737
+  W02R filtrate H+rest    333.15    0.0658    0.0033  5.692e-05            H 0.03315, J 0.02629, I 0.002108, G 0.0009054 | solid D 0.001593, E 0.001737
   Feed L                  298.15    1.5280    0.0000   0.001389            L 1.528
-  D03R product            333.15    2.0025    0.0022   0.001706     5.386  L 1.528, E 0.1726, D 0.1584, B 0.1168 | solid D 0.001024, E 0.001181
+  D03R product            333.15    2.0025    0.0022   0.001705     5.386  L 1.528, E 0.1726, D 0.1584, B 0.114 | solid D 0.001023, E 0.00118
 
 Mass closure [g/s], (in - out) at the final time:
-  CR01H   in    1.2414  out    1.2666  gap  -0.02514 ( -2.02%)
-  CR02H   in    1.3666  out    1.3667  gap  -0.00011 ( -0.01%)
+  CR01H   in    1.2414  out    1.2666  gap  -0.02513 ( -2.02%)
+  CR02H   in    1.3666  out    1.3667  gap  -0.00012 ( -0.01%)
   F01H    in    1.3667  out    1.3667  gap   0.00000 (  0.00%)
   Split 1 in    0.9323  out    0.9323  gap   0.00000 (  0.00%)
   W02H    in    0.9386  out    0.9386  gap   0.00001 (  0.00%)
   Split H in    0.5042  out    0.5042  gap   0.00000 (  0.00%)
   D01H    in    0.9345  out    0.9345  gap  -0.00000 ( -0.00%)
   CR02R   in    4.3977  out    4.4120  gap  -0.01426 ( -0.32%)
-  D01R    in    8.2320  out    8.2296  gap   0.00243 (  0.03%)
-  F01R    in    8.2296  out    8.2296  gap   0.00000 (  0.00%)
-  W02R    in    1.0168  out    1.0168  gap   0.00000 (  0.00%)
-  Split R in    0.5458  out    0.5458  gap   0.00000 (  0.00%)
+  D01R    in    8.2320  out    8.2291  gap   0.00283 (  0.03%)
+  F01R    in    8.2291  out    8.2291  gap   0.00000 (  0.00%)
+  W02R    in    1.0700  out    1.0419  gap   0.02808 (  2.62%)
+  Split R in    0.5709  out    0.5709  gap   0.00000 (  0.00%)
   D03R    in    1.9990  out    2.0025  gap  -0.00346 ( -0.17%)
-  Plant   in    9.8297  out    9.8703  gap  -0.04053 ( -0.41%)
+  Plant   in    9.8202  out    9.8323  gap  -0.01205 ( -0.12%)
 
 Fresh feed saved by the recycle [g/s]:
-  Feed A makeup        A 0.219 -> 0.08418, B 0.809 -> 0.01791  (90.1% less fresh feed)
+  Feed A makeup        A 0.219 -> 0.08418, B 0.809 -> 0.0179  (90.1% less fresh feed)
   W02H wash H makeup   H 0.5 -> 0.05761  (88.5% less fresh feed)
-  W02R wash B makeup   B 0.5 -> 0.05177  (89.6% less fresh feed)
+  W02R wash B makeup   B 0.5 -> 0.04226  (91.5% less fresh feed)
 
 CR01H mixed feed (makeup + recycle) at the end: 1.0344 g/s at 281.18 K (Feed A alone: 293.15 K)
-F01H link vs ContinuousFilter: 0.00e+00 relative
+F01H link vs ContinuousFilter: 1.25e-16 relative
 
 Change over the last 10 % of the run (settled below ~1 %):
-  CR01H       0.03%
-  CR02H       0.01%
+  CR01H       0.00%
+  CR02H       0.00%
   D02H        0.00%
   D01H        0.00%
-  CR02R       0.08%
-  D01R        0.03%
-  D02R        0.09%
-  D03R        0.13%
+  CR02R       0.09%
+  D01R        0.04%
+  D02R        0.08%
+  D03R        0.16%
 
 BUILD-UP WARNING (recycle loops):
   ! C: W02H filtrate carries 4.309e-05 g/s, 9.00x the no-recycle run (the H+rest loop)
-  ! A: W02R filtrate carries 0.04101 g/s, 5.02x the no-recycle run (the A+B loop)
+  ! A: W02R filtrate carries 0.04733 g/s, 5.79x the no-recycle run (the A+B loop)
+  ! F: W02R filtrate carries 2.086e-05 g/s, 1.22x the no-recycle run (the A+B loop)
+  ! J: W02R filtrate carries 0.02629 g/s, 56.76x the no-recycle run (the A+B loop)
 
 Filtrate 1 split (recycled / purged), the purge leaving the plant:
   at the end      100.00% / 0.00%

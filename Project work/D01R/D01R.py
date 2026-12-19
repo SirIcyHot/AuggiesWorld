@@ -1,4 +1,4 @@
-"""D01R: continuous antisolvent crystallizer for D and E, with B.
+"""D01R: continuous antisolvent crystallizer for D, E and J, with B.
 
 The unit::
 
@@ -9,12 +9,9 @@ The unit::
 ``D01R`` is a jacketed ``PharmaPy.Reactive_Crystallizers.
 ContinuousReactiveCrystallizer`` charged with B and fed two streams: an H-based slurry carrying D, E and J
 (dissolved and as crystals) and pure B as antisolvent. B lowers the
-solubility of D and E faster than it dilutes them, and each crystallizes as
-its own solid phase with its own population balance, nucleation, growth and
-dissolution kinetics. J dissolves in B and stays in the liquid, leaving with
-the mother liquor apart from what a cake would carry on. J still has a solid
-phase, with a fixed solubility (``J_SOLUBILITY``) far above its
-concentration and only dissolution kinetics, so fed J crystals dissolve.
+solubility of all three faster than it dilutes them, and each crystallizes
+as its own solid phase with its own population balance, nucleation, growth
+and dissolution kinetics.
 
 One reaction runs in the liquid, G + B --> 2 H, first order in G and in B
 and mildly exothermic (-60 kJ/mol); at the 34 min residence time and the
@@ -119,17 +116,17 @@ DB_PATH = R02R.DEFAULT_DATABASE_PATH
 # ---------------------------------------------------------------- settings
 # The species that crystallize here. F01R, D02R, F02R and D03R take their
 # solid phases from this tuple.
-CRYSTAL_SPECIES = ("D", "E")
-# J dissolves in B (see the module docstring). It still gets a solid phase,
-# last, so that fed J crystals dissolve through PharmaPy's own dissolution
-# kinetics.
-SOLID_SPECIES = CRYSTAL_SPECIES + ("J",)
+CRYSTAL_SPECIES = ("D", "E", "J")
+# Every solid phase here crystallizes, so the two tuples are the same. The
+# split is kept because F01R, D02R, F02R and D03R read SOLID_SPECIES, and a
+# species may again be carried as a solid that only dissolves.
+SOLID_SPECIES = CRYSTAL_SPECIES
 SOLVENT_NAME = "B"  # the tank charge (the feed's solvent is H)
 ANTISOLVENT_NAME = "B"
 
 # Fresh antisolvent feed, pure ANTISOLVENT_NAME.
-# 0.02 kg/s, doubled from 0.01 (when J still crystallized here, to push it
-# from 95.8 % to 99.1 %); D and E crystallize ~100 % either way. Raising K_B
+# 0.02 kg/s, doubled from 0.01 to push J from 95.8 % to 99.1 %
+# crystallized; D and E crystallize ~100 % either way. Raising K_B
 # to 0.3 instead made scipy BDF fail in the start-up transient.
 # R-side scale (CR02R.R_SIDE_SCALE, 0.191; not imported, CR02R imports
 # D01R): the B feed, the charge and the diameter follow CR02R's makeup down,
@@ -174,25 +171,18 @@ COOLANT_H_CONV = 1000.0  # W/m**2/K, jacket side
 
 # Solubility c_sat = S0 * exp(-K_B [B]) [mol/L]. S0 is kept low so D01R
 # crystallizes nearly all the D and E fed, even from a dilute feed.
-SOLUBILITY_S0 = {"D": 0.0284, "E": 0.01505}  # mol/L
+SOLUBILITY_S0 = {"D": 0.0284, "E": 0.01505, "J": 0.0886}  # mol/L
 # L/mol: each 1 mol/L of B in the liquid multiplies every solubility by
 # exp(-K_B) = 0.82; at 0.01 kg/s of B the tank settled at ~19.4 mol/L B,
 # exp(-K_B * 19.4) = 0.021, so ~96 % crystallized; ANTISOLVENT_FLOW now
 # doubles that B feed. 0.0364 (0.49 at steady state) crystallizes ~4 %.
 ANTISOLVENT_K_B = 0.2
-# J's solubility [mol/L], with no antisolvent effect: J dissolves in B. About
-# 25x the J the design feed brings in (~0.004 mol/L dissolved plus crystals), so
-# J crystals always meet undersaturated liquid (sigma ~ -0.96).
-J_SOLUBILITY = 0.1
 
 # Kinetics per species, (k, E_a [J/mol], order). Units: nucleation
 # #/(s m**3 slurry), growth and dissolution um/s.
-# J only dissolves: its nucleation and growth are off.
-NUCL_PRIM = {**{name: (1.0e10, 0.0, 2.0) for name in CRYSTAL_SPECIES},
-             "J": (0.0, 0.0, 2.0)}
+NUCL_PRIM = {name: (1.0e10, 0.0, 2.0) for name in CRYSTAL_SPECIES}
 NUCL_SEC = {name: (0.0, 0.0, 0.0, 0.0) for name in SOLID_SPECIES}
-GROWTH = {**{name: (10.0, 0.0, 1.0) for name in CRYSTAL_SPECIES},
-          "J": (0.0, 0.0, 1.0)}
+GROWTH = {name: (10.0, 0.0, 1.0) for name in CRYSTAL_SPECIES}
 # Dissolution kinetics for each species: k_d is the shrink rate [um/s] at
 # sigma = -1 (crystals in solute-free liquid). 50 um/s is still fast: a
 # 1 mm crystal dissolves in ~20 s at sigma = -1, against a ~0.8 h residence
@@ -272,14 +262,8 @@ def antisolvent_stream(names) -> LiquidStream:
 
 
 def make_solubility_function(names, species: str):
-    """c_sat of ``species`` [mol/L] from the liquid's antisolvent content
-    (J: the constant J_SOLUBILITY)."""
+    """c_sat of ``species`` [mol/L] from the liquid's antisolvent content."""
     index_b = names.index(ANTISOLVENT_NAME)
-
-    if species == "J":
-        def solubility(temp, conc):
-            return np.full(np.shape(conc)[:-1], J_SOLUBILITY)
-        return solubility
 
     s0 = SOLUBILITY_S0[species]
 
@@ -564,7 +548,8 @@ def steady_state_gap(balance: SimpleNamespace) -> float:
     """Largest relative accumulation: liquid species against the feed flow,
     crystal species against their rate of formation."""
     liquid = np.abs(balance.accumulation).max() / balance.inlet.sum()
-    # J only dissolves what is fed, so its scale is the feed, not growth.
+    # A species that only dissolves what is fed is scaled by the feed, not
+    # by growth, so the larger of the two is used.
     crystals = [abs(t["accumulation"])
                 / max(abs(t["growth"]), abs(t["inlet"]), 1e-30)
                 for t in balance.crystal.values()
@@ -669,7 +654,7 @@ def plot_profiles(feed, profiles):
         axis.legend(title="i", frameon=False)
         _style(axis)
 
-    fig.suptitle(f"D01R - antisolvent crystallizer for D and E  "
+    fig.suptitle(f"D01R - antisolvent crystallizer for D, E and J  "
                  f"(residence time {tau:.1f} min, run "
                  f"{t[-1] / tau:.0f} residence times)")
     fig.tight_layout()

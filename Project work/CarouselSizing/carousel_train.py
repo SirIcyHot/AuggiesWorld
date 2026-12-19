@@ -81,15 +81,58 @@ def liquid_properties(flow: SlurryFlow, solvent=None, temp=None):
                 float(np.mean(liquid.getSurfTension())))
 
 
-def build_stations(kinds, dP):
-    """Stations from (name, kind) pairs; ``dP`` maps kind -> pressure drop."""
-    return [Station(name, dP.get(kind, 0.0), wash=(kind == "wash"))
+def build_stations(kinds, dP, gas_temp=None):
+    """Stations from (name, kind) pairs; ``dP`` maps kind -> pressure drop;
+    kind 'dry' blows gas at ``gas_temp`` [K]."""
+    return [Station(name, dP.get(kind, 0.0), wash=(kind == "wash"),
+                    drying=(kind == "dry"),
+                    gas_temp=gas_temp if kind == "dry" else None)
             for name, kind in kinds]
+
+
+def drying_properties(flow, wash_solvent, database_path=DB_PATH):
+    """Wash-solvent Antoine constants, molar mass [kg/mol] and liquid cp,
+    the crystals' cp [J/(kg K)], at the feed temperature; and the feed's
+    Sauter diameter [m]."""
+    import json
+
+    with open(database_path) as handle:
+        db = json.load(handle)
+    T = flow.temp
+
+    def cp(entry, key):
+        poly = np.atleast_1d(db[entry][key])
+        return float(np.dot(poly, T ** np.arange(len(poly)))
+                     / db[entry]["mw"] * 1000)
+
+    names = list(flow.name_species)
+    solid_cp = sum(frac * cp(name, "cp_solid")
+                   for name, frac in zip(names, flow.solid_mass_frac)
+                   if frac > 0)
+    n, x, dx = flow.crystal_flow, flow.x_grid, flow.dx
+    d32 = float(np.sum(n * x**3 * dx) / np.sum(n * x**2 * dx)) * 1e-6
+    return {"wash_antoine": tuple(db[wash_solvent]["p_vap"]),
+            "wash_mw": db[wash_solvent]["mw"] / 1000.0,
+            "wash_cp": cp(wash_solvent, "cp_liq"),
+            "solid_cp": solid_cp, "d32": d32}
+
+
+# 1D cakes (axial_cells) solve on SUNDIALS CVode with a dense linear solver
+# and the carousel's exact Jacobian (CarouselCVode). The saturated layers at
+# the cloth are very stiff: with a finite-difference Jacobian the layer
+# composition drifts in the wash chamber and the solver crawls or fails from
+# ~10 layers on. Lumped cakes keep the default (scipy) solver.
+CVODE_OPTIONS = {"maxh": 60.0, "rtol": 1e-6, "atol": 1e-9, "verbosity": 50}
 
 
 def build_carousel(flow: SlurryFlow, stations, chamber_diam, cycle_time,
                    wash_solvent=None, wash_flow=0.0, wash_temp=None,
                    **filter_kwargs) -> CarouselFilter:
+    if (filter_kwargs.get("axial_cells") is not None
+            and filter_kwargs.get("integrator") is None):
+        from CarouselFilter_Refactored import CarouselCVode
+        filter_kwargs["integrator"] = CarouselCVode(
+            options=dict(CVODE_OPTIONS))
     carousel = CarouselFilter(stations=stations, chamber_diam=chamber_diam,
                               cycle_time=cycle_time, **filter_kwargs)
 
@@ -153,14 +196,19 @@ def steady_state(carousel: CarouselFilter, flow: SlurryFlow,
     idx = [names.index(n) for n in impurities]
     cake = carousel.cake
     last = carousel.cycle_log[-1]
-    liquid = np.asarray(last["discharged_liquid"])
+    # Clipped at 0: a dried cake's trace species sit at solver tolerance.
+    liquid = np.maximum(np.asarray(last["discharged_liquid"]), 0.0)
     solids = float(cake.solids_per_area(last["discharged_crystals"]))
     lod = liquid.sum() / (liquid.sum() + solids)
 
+    # Impurity mass left, as a fraction of what a saturated cake of mother
+    # liquor holds (the sizing's definition; also right for a dried cake).
     feed_frac = flow.liquid_mass_j / flow.liquid_mass_flow
     cake_frac = liquid / max(liquid.sum(), 1e-30)
-    remaining = (cake_frac[idx].sum() / feed_frac[idx].sum()
-                 if feed_frac[idx].sum() > 0 else 0.0)
+    eps = carousel.porosity
+    pores = solids / (cake.rho_solid * (1 - eps)) * eps
+    held = pores * cake.rho_liquid * feed_frac[idx].sum()
+    remaining = float(liquid[idx].sum() / held) if held > 0 else 0.0
 
     receivers = {}
     for name in carousel.receiver_names:
@@ -169,6 +217,7 @@ def steady_state(carousel: CarouselFilter, flow: SlurryFlow,
         receivers[name] = (mass, frac)
 
     return {"solids": solids, "liquid": liquid, "lod": lod,
+            "temp": last.get("discharged_temp", flow.temp),
             "cake_frac": cake_frac, "remaining": remaining,
             "receivers": receivers, "constants": last["charge_constants"],
             "solids_expected": flow.solid_mass_flow * carousel.cycle_time}
@@ -200,7 +249,8 @@ def balances(carousel: CarouselFilter, flow: SlurryFlow) -> tuple:
     end = float(np.asarray(carousel.result.time)[-1])
     fed = flow.liquid_mass_j * end + inv["wash_used"]
     held = (inv["buffer_liquid"] + inv["chamber_liquid"]
-            + inv["discharged_liquid"] + inv["filtrate_liquid"])
+            + inv["discharged_liquid"] + inv["filtrate_liquid"]
+            + inv["evaporated"])
     liquid_err = abs(held.sum() - fed.sum()) / fed.sum()
     n_fed = flow.crystal_flow * end
     n_held = (inv["buffer_crystals"] + inv["chamber_crystals"]
@@ -230,11 +280,17 @@ def print_report(title, carousel, flow, impurities, wash_solvent,
     a, s, p = ss["constants"]
     print(f"  Cake law   alpha {a:.3g} m/kg, S_inf {s:.3f}, p_th {p:.3g} Pa "
           "(per charge, from its CSD unless given)")
+    if carousel.vapour_index is not None:
+        gas = carousel.result.drying_gas_flow
+        print(f"  Drying     gas {', '.join(sorted({f'{st.gas_temp:.1f} K' for st in carousel.stations if st.drying}))}, "
+              f"up to {np.max(gas) * 1e3:.3g} g/s; evaporated "
+              f"{inv['evaporated'].sum():.4g} kg over the run")
 
     print("\n  Steady-state discharge (one cake per stage)")
+    print(f"    temperature {ss['temp']:.1f} K")
     print(f"    solids {ss['solids']:.4g} kg (feed per stage "
-          f"{ss['solids_expected']:.4g} kg), LOD {ss['lod']:.3f}, "
-          f"mother liquor left {ss['remaining']:.3g} "
+          f"{ss['solids_expected']:.4g} kg), LOD {ss['lod']:.3g}, "
+          f"impurities left {ss['remaining']:.3g} "
           f"(of {'+'.join(impurities)})")
     top = np.argsort(ss["cake_frac"])[::-1][:5]
     print("    cake liquid  " + ", ".join(
@@ -290,7 +346,23 @@ def standard_inputs(flow, feed_note, wash_solvent, wash_temp, cake,
         "wash_viscosity": Param(mu_w, "Pa s", "database",
                                 f"Wash ({wash_solvent}) viscosity",
                                 f"at {wash_temp:.1f} K"),
+        "feed_temp": Param(flow.temp, "K", "simulated", "Feed temperature",
+                           feed_note),
     }
+    dry = drying_properties(flow, wash_solvent)
+    p.update({
+        "wash_antoine": Param(dry["wash_antoine"], "", "database",
+                              f"Wash ({wash_solvent}) Antoine A, B, C",
+                              "log10 p[Pa] = A - B/(T + C); dH_vap from it"),
+        "wash_mw": Param(dry["wash_mw"], "kg/mol", "database",
+                         f"Wash ({wash_solvent}) molar mass"),
+        "wash_cp": Param(dry["wash_cp"], "J/(kg K)", "database",
+                         f"Wash ({wash_solvent}) liquid cp"),
+        "solid_cp": Param(dry["solid_cp"], "J/(kg K)", "database",
+                          "Crystal cp"),
+        "d32": Param(dry["d32"], "m", "simulated", "Crystal Sauter diameter",
+                     "from the design CSD"),
+    })
     p.update(cake)
     eq = default_equipment()
     for key, value in (equipment or {}).items():
@@ -302,7 +374,28 @@ def standard_inputs(flow, feed_note, wash_solvent, wash_temp, cake,
             sp[key], value=value)
     p.update(eq)
     p.update(sp)
+    p["wash_solvent"] = Param(wash_solvent, "", "spec", "Wash solvent")
+    res_sp = p["residual_species"].value
+    names = list(flow.name_species)
+    frac = (float(flow.liquid_mass_j[names.index(res_sp)]
+                  / flow.liquid_mass_flow) if res_sp in names else 0.0)
+    p["residual_feed_frac"] = Param(frac, "kg/kg", "simulated",
+                                    f"{res_sp} in the mother liquor",
+                                    feed_note)
     return p
+
+
+def residual_left(ss, flow, p):
+    """Residual species in the discharged cake as a fraction of what a
+    saturated cake of mother liquor holds (the sizing definition)."""
+    names = list(flow.name_species)
+    sp = p["residual_species"].value
+    if sp not in names:
+        return None
+    eps = p["porosity"].value
+    pores = ss["solids"] / (p["solid_density"].value * (1 - eps)) * eps
+    held = pores * p["liquid_density"].value * p["residual_feed_frac"].value
+    return float(ss["liquid"][names.index(sp)] / held) if held > 0 else None
 
 
 def sizing_csd(flow):
@@ -324,10 +417,11 @@ def verify(module, res, p):
     """Simulate the carousel ``res`` recommends and compare with targets."""
     kinds = stations_for(res)
     dP = {"filter": p["dP_filter"].value, "wash": p["dP_wash"].value,
-          "deliquor": p["dP_deliquor"].value}
+          "deliquor": p["dP_deliquor"].value, "dry": p["dP_dry"].value}
     wash_flow = res["wash_flow"] / res["n_parallel"]
     flow = module.design_flow()
-    carousel = module.build(stations=build_stations(kinds, dP),
+    carousel = module.build(stations=build_stations(kinds, dP,
+                                                    p["gas_temp"].value),
                             chamber_diam=res["D"], cycle_time=res["T"],
                             wash_flow=wash_flow, flow=flow)
     run_to_steady_state(carousel)
@@ -340,17 +434,26 @@ def verify(module, res, p):
                       for n, s in zip(carousel.station_names, sat)))
     target_lod = p["target_lod"].value
     if res.get("lod_reached") is not None:
-        print(f"  Calculator predicted LOD {res['lod_reached']:.3f}; "
-              f"simulated {ss['lod']:.3f}")
+        print(f"  Calculator predicted LOD {res['lod_reached']:.3g}; "
+              f"simulated {ss['lod']:.3g}")
     target_rem = p["impurity_remaining"].value
     ok_filter = sat[res["n_filter"] - 1] <= 1.0
     print(f"  Check: last filter station drained (S <= 1)   "
           f"{'yes' if ok_filter else 'NO'}")
-    print(f"  Check: LOD {ss['lod']:.3f} <= target {target_lod:.3f}        "
-          f"{'yes' if ss['lod'] <= target_lod * 1.05 else 'NO'}")
-    print(f"  Check: mother liquor left {ss['remaining']:.3g} <= "
+    lod_ok = "yes" if ss["lod"] <= target_lod * 1.05 else "NO"
+    if not p["size_to_lod"].value:
+        lod_ok += " (advisory)"
+    print(f"  Check: LOD {ss['lod']:.3g} <= suggested {target_lod:.3g}   "
+          f"{lod_ok}")
+    print(f"  Check: other impurities left {ss['remaining']:.3g} <= "
           f"{target_rem:.3g}   "
           f"{'yes' if ss['remaining'] <= target_rem * 1.05 else 'NO'}")
+    left = residual_left(ss, flow, p)
+    if left is not None:
+        target = p["residual_fraction"].value
+        print(f"  Check: {p['residual_species'].value} left {left:.3g} <= "
+              f"{target:.3g} ({res.get('residual_by')})   "
+              f"{'yes' if left <= target * 1.05 else 'NO'}")
     return carousel, ss
 
 

@@ -52,6 +52,8 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent           # Project work/CarouselSizing
 PROJECT = HERE.parent                            # Project work
+if str(PROJECT) not in sys.path:                 # design_specs.py
+    sys.path.append(str(PROJECT))
 
 GRAVITY = 9.81
 PERMEABILITY_EXPONENT = 3.4                      # as the carousel model
@@ -65,10 +67,11 @@ SOURCES = {
     "database": ("OK", "compound database"),
     "simulated": ("CHECK", "flowsheet simulation"),
     "estimated": ("ESTIMATE", "correlation"),
+    "proposed": ("CHECK", "proposed spec, to confirm"),
     "assumed": ("ASSUMED", "assumed default"),
     "missing": ("MISSING", "placeholder, no data"),
 }
-NEEDS_DATA = {"simulated", "estimated", "assumed", "missing"}
+NEEDS_DATA = {"simulated", "proposed", "estimated", "assumed", "missing"}
 
 
 @dataclass
@@ -125,6 +128,13 @@ EXPERIMENTS = {
            "Laser diffraction / microscopy of the slurry as it reaches the "
            "filter (and of the cake, for breakage). Replaces the simulated "
            "CSD that alpha, S_inf and p_th are estimated from."),
+    "E7": ("Drying test (TGA or pilot drying station)",
+           "Dry wet cake samples (after the wash) at 2-3 gas temperatures "
+           "in a TGA, or in one carousel port with hot gas at the drying dP; "
+           "log mass (and cake temperature) against time. The constant-rate "
+           "period gives hM a; the bend points give the critical and "
+           "equilibrium LOD (falling-rate period). Also check the product's "
+           "highest safe temperature (melting, form change, degradation)."),
     "S1": ("Product / downstream spec (decision, not an experiment)",
            "Target cake LOD (what the dryer or the next unit accepts) and "
            "the allowed impurity in the cake liquid, as a fraction of the "
@@ -153,6 +163,13 @@ EXPERIMENT_OF = {
     "min_cake_height": "V1", "chamber_depth": "V1",
     "max_chamber_diam": "V1", "safety_factor": "V1",
     "max_deliquor_stations": "V1",
+    "dP_dry": "V1", "gas_temp": "V1", "max_drying_stations": "V1",
+    "max_product_temp": "S1", "size_to_lod": "S1",
+    "residual_species": "S1", "residual_fraction": "S1",
+    "wash_solvent": "S1", "residual_feed_frac": "F1",
+    "hm_a": "E7", "lod_critical": "E7", "lod_equilibrium": "E7",
+    "wash_antoine": "E5", "wash_mw": "E5", "wash_cp": "E5",
+    "solid_cp": "E5", "feed_temp": "F1", "d32": "E6",
 }
 
 # Which calculated result each input decides.
@@ -171,7 +188,7 @@ AFFECTS = {
     "sat_inf": "achievable LOD, deliquoring stations",
     "p_thresh": "deliquoring stations",
     "impurity_remaining": "wash volume, wash stations",
-    "target_lod": "deliquoring stations",
+    "target_lod": "reported against (stations only if size_to_lod)",
     "wash_efficiency": "wash volume (dilution model assumed)",
     "wash_solubility": "yield lost in the wash",
     "csd": "alpha, S_inf, p_th estimates",
@@ -186,7 +203,30 @@ AFFECTS = {
     "max_chamber_diam": "parallel carousels",
     "safety_factor": "all stations",
     "max_deliquor_stations": "station count when the LOD target is slow",
+    "dP_dry": "drying gas flow -> drying stations",
+    "gas_temp": "drying rate -> drying stations, cake temperature",
+    "max_drying_stations": "station count when drying is slow",
+    "max_product_temp": "allowed drying gas temperature",
+    "size_to_lod": "whether the LOD adds stations",
+    "residual_species": "what the wash / drying must remove",
+    "residual_fraction": "wash volume (H side) or drying stations (R side)",
+    "wash_solvent": "whether the wash or drying removes the residual",
+    "residual_feed_frac": "drying target when drying removes the residual",
+    "hm_a": "drying rate (gas-side mass transfer)",
+    "lod_critical": "falling-rate period -> drying stations",
+    "lod_equilibrium": "lowest LOD drying can reach",
+    "wash_antoine": "vapour pressure -> drying rate",
+    "wash_mw": "drying rate",
+    "wash_cp": "cake heat-up during drying",
+    "solid_cp": "cake heat-up during drying",
+    "feed_temp": "drying start temperature",
+    "d32": "hM a estimate",
 }
+
+
+def _drying_gas_temp():
+    import design_specs as ds
+    return ds.DRYING_GAS_TEMP
 
 
 def default_equipment() -> dict[str, Param]:
@@ -208,21 +248,47 @@ def default_equipment() -> dict[str, Param]:
                                "Time safety factor per duty"),
         "max_deliquor_stations": Param(3, "-", "assumed",
                                        "Max deliquoring stations"),
+        "dP_dry": Param(8e4, "Pa", "assumed", "Drying dP"),
+        "gas_temp": Param(_drying_gas_temp(), "K", "assumed",
+                          "Drying gas inlet temperature",
+                          "at the max cake temperature; None: no drying"),
+        "max_drying_stations": Param(6, "-", "assumed",
+                                     "Max drying stations"),
     }
 
 
 def default_spec() -> dict[str, Param]:
-    """Placeholder specs: not decided yet."""
+    """Specs from ``design_specs.py`` (Project work), and placeholders."""
+    import design_specs as ds
     return {
-        "target_lod": Param(0.10, "kg/kg", "missing",
-                            "Target cake LOD (wet basis)"),
-        "impurity_remaining": Param(0.01, "-", "missing",
-                                    "Allowed mother liquor left after wash"),
+        "target_lod": Param(ds.SUGGESTED_LOD, "kg/kg", "proposed",
+                            "Suggested cake LOD (wet basis)",
+                            "advisory, not sized to"),
+        "size_to_lod": Param(ds.SIZE_TO_LOD, "", "spec",
+                             "Size stations to the LOD"),
+        "residual_species": Param(ds.RESIDUAL_SPECIES, "", "spec",
+                                  "Species to minimise in the cake"),
+        "residual_fraction": Param(ds.RESIDUAL_FRACTION, "-", "spec",
+                                   "Residual left / in cake mother liquor",
+                                   "by wash, or by drying if it is the "
+                                   "wash solvent"),
+        "impurity_remaining": Param(ds.OTHER_IMPURITY_REMAINING, "-",
+                                    "missing",
+                                    "Other impurities left after wash"),
         "wash_efficiency": Param("dilution", "", "assumed",
                                  "Wash mechanism",
                                  "well-mixed dilution, as the carousel"),
         "wash_solubility": Param(None, "kg/kg", "missing",
                                  "Product solubility in wash"),
+        "max_product_temp": Param(ds.MAX_CAKE_TEMP, "K", "proposed",
+                                  "Max cake temperature", "80 C, to check"),
+        "hm_a": Param(None, "kg/(m3 s Pa)", "estimated",
+                      "Drying mass transfer hM a",
+                      "packed-bed correlation on d32"),
+        "lod_critical": Param(0.02, "kg/kg", "assumed",
+                              "Critical LOD (falling rate starts)"),
+        "lod_equilibrium": Param(0.0, "kg/kg", "assumed",
+                                 "Equilibrium LOD (drying stops)"),
     }
 
 
@@ -266,6 +332,73 @@ def _stations(time, T, safety):
     if time is None:
         return None
     return int(math.ceil(safety * time / T - 1e-9))
+
+
+GAS_CONSTANT = 8.314462618
+GAS_PERMEABILITY_EXPONENT = 1.4
+DRYING_GAS = {"visc": 1.9e-5, "cp": 1010.0, "mw": 0.029,
+              "pressure": 101325.0, "diffusivity": 1.5e-5}
+
+
+def estimate_hm_a(u_g, d32, eps, mw, T, gas_temp):
+    """hM a [kg/(m3 s Pa)] from the packed-bed (Wakao-Funazkri) Sherwood
+    number, as the carousel's drying station estimates it."""
+    R, g = GAS_CONSTANT, DRYING_GAS
+    rho_g = g["pressure"] * g["mw"] / (R * gas_temp)
+    Re = rho_g * u_g * d32 / g["visc"]
+    Sc = g["visc"] / (rho_g * g["diffusivity"])
+    k_c = (2 + 1.1 * Re ** 0.6 * Sc ** (1 / 3)) * g["diffusivity"] / d32
+    return k_c * 6 * (1 - eps) / d32 * mw / (R * T)
+
+
+def drying_run(L0, w, Hc, eps, rho_w, sat_inf, alpha, Rm, dP, gas_temp,
+               T0, antoine, mw, cp_liquid, cp_solid, hm_a, d32, lod_critical,
+               lod_equilibrium, L_target=None, t_end=None):
+    """Lumped hot-gas drying of one cake of wash liquor, as the carousel's
+    drying station computes it (drainage during drying ignored, which is
+    conservative). Liquid ``L`` [kg/m2] and cake temperature are integrated
+    until ``L_target`` or ``t_end``. Returns (time, L, T_max, T_end), time
+    None if the target is not reached."""
+    from scipy.integrate import solve_ivp
+
+    R, g = GAS_CONSTANT, DRYING_GAS
+    a, b, c = antoine
+    pores = eps * Hc * rho_w                         # kg/m2 at S = 1
+
+    def rates(t, y):
+        L, T = max(y[0], 0.0), y[1]
+        S = L / pores
+        s_red = min(max((S - sat_inf) / (1 - sat_inf), 0.0), 1.0)
+        k_rg = (1 - s_red) ** 2 * (1 - s_red ** GAS_PERMEABILITY_EXPONENT)
+        u_g = k_rg * dP / (g["visc"] * (alpha * w + Rm))
+        n_g = u_g * g["pressure"] / (R * gas_temp)
+        hma = (estimate_hm_a(u_g, d32, eps, mw, T, gas_temp)
+               if hm_a is None else hm_a)
+        lod = L / (L + w)
+        s = min(max((lod - lod_equilibrium) / (lod_critical - lod_equilibrium),
+                    0.0), 1.0)
+        eta = s * s * (3 - 2 * s)
+        p_sat = 10 ** (a - b / (T + c))
+        a1, a2 = hma * Hc * eta, mw * n_g / g["pressure"]
+        r = p_sat * a1 * a2 / (a1 + a2 + 1e-300)
+        dh = R * math.log(10) * b * T ** 2 / (T + c) ** 2 / mw
+        cap = w * cp_solid + L * cp_liquid
+        dT = (n_g * g["mw"] * g["cp"] * (gas_temp - T) - r * dh) / cap
+        return [-r, dT]
+
+    events = []
+    if L_target is not None:
+        def reached(t, y):
+            return y[0] - L_target
+        reached.terminal = True
+        events.append(reached)
+    span = t_end if t_end is not None else 1e6
+    sol = solve_ivp(rates, (0, span), [L0, T0], method="BDF", events=events,
+                    rtol=1e-6, atol=[1e-9, 1e-6], max_step=span / 50)
+    t_hit = (float(sol.t_events[0][0]) if events and len(sol.t_events[0])
+             else None)
+    return (t_hit, float(sol.y[0, -1]), float(sol.y[1].max()),
+            float(sol.y[1, -1]))
 
 
 def size_carousel(p: dict[str, Param], csd=None) -> dict:
@@ -337,8 +470,17 @@ def size_carousel(p: dict[str, Param], csd=None) -> dict:
     # ---- filtration
     t_form = mu * v_f * (alpha * w / 2 + Rm) / v["dP_filter"]
 
-    # ---- wash (dilution of the liquid held in a saturated cake)
+    # ---- wash (dilution of the liquid held in a saturated cake). The
+    # residual species is washed out unless it is the wash solvent itself,
+    # in which case drying has to remove it.
     r = v["impurity_remaining"]
+    res_sp, res_frac = v.get("residual_species"), v.get("residual_fraction")
+    residual_by = None
+    if res_sp is not None and res_frac is not None:
+        residual_by = ("drying" if res_sp == v.get("wash_solvent")
+                       else "wash")
+        if residual_by == "wash":
+            r = res_frac if r is None else min(r, res_frac)
     if r is None or r >= 1:
         V_w = t_wash = 0.0
     else:
@@ -353,7 +495,10 @@ def size_carousel(p: dict[str, Param], csd=None) -> dict:
     lod_floor = lod_from_saturation(sat_inf, eps, rho_w, rho_s)
     drive = v["dP_deliquor"] - p_th
     t_deliq = None
-    if S_t <= sat_inf:
+    size_to_lod = bool(v.get("size_to_lod", True))
+    if S_t <= sat_inf and not size_to_lod:
+        pass
+    elif S_t <= sat_inf:
         warn.append(f"Target LOD {v['target_lod']:.3g} is below what "
                     f"deliquoring can reach (S_inf {sat_inf:.3f} -> LOD "
                     f"{lod_floor:.3g}); needs a dryer or a different wash "
@@ -379,7 +524,9 @@ def size_carousel(p: dict[str, Param], csd=None) -> dict:
                   else max(1, _stations(t_deliq, T, sf)))
     n_max = int(v.get("max_deliquor_stations") or 10**6)
     n_d = n_d_target
-    if drive > 0 and (n_d_target is None or n_d_target > n_max):
+    if not size_to_lod:
+        n_d = 1                                    # drain, LOD advisory
+    elif drive > 0 and (n_d_target is None or n_d_target > n_max):
         n_d = n_max                                # best effort, flagged
     total = None if n_d is None else n_f + n_w + n_d + 1
     total_target = (None if n_d_target is None
@@ -397,13 +544,84 @@ def size_carousel(p: dict[str, Param], csd=None) -> dict:
             S = sat_inf + (1 - sat_inf) * s_red
             lod_by_stations[n] = lod_from_saturation(S, eps, rho_w, rho_s)
     lod_reached = lod_by_stations.get(n_d) if n_d else None
-    if n_d is not None and n_d != n_d_target:
+
+    # ---- hot-gas drying: to remove the residual species when it is the
+    # wash solvent, and to meet the LOD when sized to it and deliquoring
+    # alone cannot.
+    n_dry, t_dry, dry_temp, hm_a_used = 0, None, None, None
+    gas_temp = v.get("gas_temp")
+    dry_targets = {}
+    residual_lod = None
+    if residual_by == "drying":
+        left = res_frac * eps * Hc * rho_l * (v.get("residual_feed_frac")
+                                              or 0.0)            # kg/m2
+        residual_lod = left / (left + w)
+        dry_targets[f"{res_sp} left {res_frac:.3g}"] = residual_lod
+    if size_to_lod and (n_d_target is None or n_d_target > n_max):
+        dry_targets["LOD"] = v["target_lod"]
+    lod_after_deliq = (lod_by_stations.get(1) if drive > 0
+                       else lod_from_saturation(1.0, eps, rho_w, rho_s))
+    dry_targets = {k: t for k, t in dry_targets.items()
+                   if lod_after_deliq is None or t < lod_after_deliq}
+    can_dry = gas_temp is not None and v.get("wash_antoine") is not None
+    if dry_targets and not can_dry:
+        warn.append(f"Drying needed ({', '.join(dry_targets)}) but no gas "
+                    "temperature or vapour pressure data.")
+    use_drying = bool(dry_targets) and can_dry
+    if use_drying:
+        n_d = 1 if drive > 0 else 0
+        L0 = lod_after_deliq / (1 - lod_after_deliq) * w
+        dry_reason = min(dry_targets, key=dry_targets.get)
+        lod_t = dry_targets[dry_reason]
+        d32 = v.get("d32") or 1e-4
+        args = (L0, w, Hc, eps, rho_w, sat_inf, alpha, Rm, v["dP_dry"],
+                gas_temp, v["feed_temp"], v["wash_antoine"], v["wash_mw"],
+                v["wash_cp"], v["solid_cp"], v.get("hm_a"), d32,
+                v["lod_critical"], v["lod_equilibrium"])
+        n_dry_max = int(v.get("max_drying_stations") or 10**6)
+        if lod_t <= v["lod_equilibrium"]:
+            warn.append(f"Drying target ({dry_reason}: LOD {lod_t:.3g}) is "
+                        "at or below the drying equilibrium LOD "
+                        f"{v['lod_equilibrium']:.3g}.")
+            t_dry = None
+        else:
+            t_dry, _, dry_temp, _ = drying_run(
+                *args, L_target=lod_t / (1 - lod_t) * w,
+                t_end=n_dry_max * T / sf * 1.0001)
+        if t_dry is not None:
+            n_dry = max(1, _stations(t_dry, T, sf))
+            lod_reached = lod_t
+        else:
+            n_dry = n_dry_max
+            _, L_end, dry_temp, _ = drying_run(*args, t_end=n_dry * T / sf)
+            lod_reached = L_end / (L_end + w)
+            warn.append(f"DRYING TARGET NOT MET ({dry_reason}): LOD "
+                        f"{lod_t:.3g} not reached in {n_dry} drying stations "
+                        f"(LOD {lod_reached:.3g}). Raise dP_dry, or allow "
+                        "more drying stations.")
+        if gas_temp > (v.get("max_product_temp") or 1e9):
+            warn.append(f"Drying gas {gas_temp:.1f} K is above the product "
+                        f"limit {v['max_product_temp']:.1f} K; the cake "
+                        f"reaches {dry_temp:.1f} K.")
+        total = n_f + n_w + n_d + n_dry + 1
+        total_target = total if t_dry is not None else None
+        u_dry = v["dP_dry"] / (DRYING_GAS["visc"] * (alpha * w + Rm))
+        hm_a_used = v.get("hm_a") or estimate_hm_a(
+            u_dry, d32, eps, v["wash_mw"], gas_temp, gas_temp)
+        if v["dP_dry"] > v["max_dP"]:
+            warn.append(f"dP_dry {v['dP_dry']:.3g} Pa exceeds max_dP.")
+    elif size_to_lod and n_d is not None and n_d != n_d_target:
         need = ("cannot be reached" if n_d_target is None
                 else f"needs {n_d_target} stations")
         warn.append(f"TARGET LOD NOT MET: {v['target_lod']:.3g} {need} "
                     f"(floor {lod_floor:.3g}); capped at {n_d} deliquoring "
                     f"stations -> LOD {lod_reached:.3g}. Relax the target, "
                     "leave the rest to the dryer, or raise dP_deliquor.")
+
+    if (not size_to_lod and lod_reached is not None
+            and lod_reached > v["target_lod"]):
+        warn.append(f"LOD {lod_reached:.3g} is above the suggested "
+                    f"{v['target_lod']:.3g} (advisory; not sized to it).")
 
     if t_form < 0.2 * T and n_f == 1:
         warn.append(f"Filtration takes {t_form:.3g} s of a {T:.3g} s stage: "
@@ -422,6 +640,11 @@ def size_carousel(p: dict[str, Param], csd=None) -> dict:
         "n_filter": n_f, "n_wash": n_w, "n_deliq": n_d, "chambers": total,
         "n_deliq_target": n_d_target, "chambers_target": total_target,
         "lod_reached": lod_reached,
+        "n_dry": n_dry, "t_dry": t_dry, "dry_temp": dry_temp,
+        "hm_a_used": hm_a_used,
+        "residual_by": residual_by, "residual_lod": residual_lod,
+        "dry_reason": dry_reason if use_drying else None,
+        "gas_temp": gas_temp if n_dry else None,
         "wash_flow": wash_flow, "wash_ratio": wash_ratio,
         "lod_by_stations": lod_by_stations,
         "warnings": warn,
@@ -434,6 +657,7 @@ def stations_for(result: dict) -> list[tuple]:
     out += [(f"wash {i + 1}", "wash") for i in range(result["n_wash"])]
     out += [(f"deliquor {i + 1}", "deliquor")
             for i in range(result["n_deliq"] or 0)]
+    out += [(f"dry {i + 1}", "dry") for i in range(result.get("n_dry", 0))]
     out.append(("discharge", "discharge"))
     return out
 
@@ -455,6 +679,10 @@ def _fmt(value, unit):
         return "-"
     if isinstance(value, str):
         return value
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (tuple, list)):
+        return "(" + ", ".join(f"{x:.4g}" for x in value) + ")"
     return f"{value:.4g} {unit}"
 
 
@@ -521,16 +749,27 @@ def print_sizing(title: str, res: dict):
     print(f"  Duty times                filter {res['t_form']:.3g} s, wash "
           f"{res['t_wash']:.3g} s, deliquor {td}")
     nd = "?" if res["n_deliq"] is None else res["n_deliq"]
+    dry = f"{res['n_dry']} dry + " if res.get("n_dry") else ""
     print(f"  Stations                  {res['n_filter']} filter + "
-          f"{res['n_wash']} wash + {nd} deliquor + 1 discharge")
+          f"{res['n_wash']} wash + {nd} deliquor + {dry}1 discharge")
+    if res.get("n_dry"):
+        td = ("not reached" if res["t_dry"] is None
+              else f"{res['t_dry']:.4g} s")
+        print(f"  Drying                    gas {res['gas_temp']:.1f} K, "
+              f"time to target {td}, cake up to {res['dry_temp']:.1f} K")
     total = "not feasible" if res["chambers"] is None else res["chambers"]
     print(f"  => CHAMBERS PER CAROUSEL  {total}")
     if res["lod_reached"] is not None:
-        print(f"  Cake LOD reached          {res['lod_reached']:.3f}")
+        print(f"  Cake LOD reached          {res['lod_reached']:.3g}")
+    if res.get("residual_by"):
+        how = ("the wash removes it" if res["residual_by"]
+               == "wash" else f"it is the wash solvent, so drying removes "
+               f"it (to LOD {res['residual_lod']:.2g})")
+        print(f"  Residual species          {how}")
     if res["chambers_target"] != res["chambers"]:
         tgt = ("not reachable" if res["chambers_target"] is None
                else res["chambers_target"])
-        print(f"  Chambers for the LOD target  {tgt}")
+        print(f"  Chambers to reach the LOD   {tgt}")
     print(f"  Wash flow                 {res['wash_flow'] * 1e3:.4g} g/s "
           f"(wash ratio {res['wash_ratio']:.3g} kg / kg solids)")
     if res["lod_by_stations"]:
@@ -546,7 +785,7 @@ def _cell(r):
     missed)."""
     n = "-" if r["chambers"] is None else str(r["chambers"])
     par = f"x{r['n_parallel']}" if r["n_parallel"] > 1 else ""
-    lod = "-" if r["lod_reached"] is None else f"{r['lod_reached']:.3f}"
+    lod = "-" if r["lod_reached"] is None else f"{r['lod_reached']:.2g}"
     miss = "*" if r["chambers_target"] != r["chambers"] else ""
     return f"{n} / {r['D']:.2f}{par} / {lod}{miss}"
 
@@ -555,7 +794,7 @@ def sweep(p, csd, cycle_times=(60, 120, 300, 600, 900),
           pressures=(3e4, 5e4, 1e5)):
     """Chambers, chamber diameter and LOD over stage time and dP."""
     print("\n  Sweep: chambers / chamber diameter [m] / cake LOD  "
-          "(dP on every duty; * = LOD target missed)")
+          "(dP on every duty; * = LOD above target / suggestion)")
     print("  " + f"{'T [s]':>8}" + "".join(
         f"{'dP %g bar' % (dp / 1e5):>24}" for dp in pressures))
     for T in cycle_times:
@@ -580,8 +819,14 @@ def what_if(p, csd, base):
             ("porosity 0.3", "porosity", 0.3),
             ("porosity 0.5", "porosity", 0.5),
             ("S_inf +0.1", "sat_inf", min(base["sat_inf"] + 0.1, 0.95)),
-            ("impurity 1e-3", "impurity_remaining", 1e-3)):
-        if p[key].source not in NEEDS_DATA:
+            ("impurity 1e-3", "impurity_remaining", 1e-3),
+            ("hM a x0.1", "hm_a", None),
+            ("LOD_crit 0.10", "lod_critical", 0.10)):
+        if key == "hm_a":
+            if base.get("hm_a_used") is None:
+                continue
+            val = base["hm_a_used"] * 0.1
+        if key not in p or p[key].source not in NEEDS_DATA:
             continue
         q = dict(p)
         q[key] = replace(p[key], value=val)
@@ -593,16 +838,17 @@ def what_if(p, csd, base):
     if not cases:
         return
     print("\n  What if an unmeasured input is off (chambers = filter + wash "
-          "+ deliquor + 1):")
+          "+ deliquor [+ dry] + 1):")
     for label, r in cases:
         nd = "?" if r["n_deliq"] is None else r["n_deliq"]
         tot = "infeasible" if r["chambers"] is None else r["chambers"]
         lod = ("" if r["lod_reached"] is None
-               else f"  (LOD {r['lod_reached']:.3f}"
+               else f"  (LOD {r['lod_reached']:.2g}"
                + ("*" if r["chambers_target"] != r["chambers"] else "")
                + ")")
-        print(f"    {label:<16} {r['n_filter']} + {r['n_wash']} + {nd} + 1"
-              f" = {tot}{lod}")
+        dry = f" + {r['n_dry']}" if r.get("n_dry") else ""
+        print(f"    {label:<16} {r['n_filter']} + {r['n_wash']} + {nd}{dry}"
+              f" + 1 = {tot}{lod}")
 
 
 # ---------------------------------------------------------------- trains
@@ -631,6 +877,8 @@ def size_train(name: str, verify: bool = False):
     sweep(p, csd)
     what_if(p, csd, res)
     p = fill_estimates(p, res["alpha"], res["sat_inf"], res["p_thresh"])
+    if "hm_a" in p and p["hm_a"].value is None and res.get("hm_a_used"):
+        p["hm_a"] = replace(p["hm_a"], value=res["hm_a_used"])
     print_checklist(name, p)
     print_missing(name, p)
 

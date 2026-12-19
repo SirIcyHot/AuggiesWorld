@@ -43,6 +43,7 @@ import carousel_train as ct  # noqa: E402  (puts CustomUnitOps on the path)
 import design_feed  # noqa: E402
 from carousel_sizing import (Param, fill_estimates,  # noqa: E402
                              print_checklist, print_missing)
+import design_specs as ds  # noqa: E402  (Project work/design_specs.py)
 
 NAME = "W01H"
 DESCRIPTION = "carousel filter + H wash on the CR02H outlet"
@@ -68,16 +69,18 @@ IMPURITIES = ("A", "B")
 # ---------------------------------------------------------------- wash
 WASH_SOLVENT = "H"                     # as W02H
 WASH_TEMPERATURE = 298.15              # K (the carousel itself is isothermal)
-WASH_FLOW = 1.1e-3                     # kg/s (carousel_sizing: 1.08 g/s for 1 % left; W02H uses 0.5)
+WASH_FLOW = 1.62e-3                    # kg/s (carousel_sizing: 1.62 g/s for B left 1e-3; W02H uses 0.5)
 
 # ---------------------------------------------------------------- carousel
 CYCLE_TIME = 300.0                     # s, stage (index) time
 CHAMBER_DIAM = 0.065                   # m (carousel_sizing, 50 mm cake)
-STATION_DP = {"filter": 5e4, "wash": 5e4, "deliquor": 8e4}   # Pa
-# carousel_sizing's design: 1 filter + 1 wash + 3 deliquor + discharge.
+STATION_DP = {"filter": 5e4, "wash": 5e4, "deliquor": 8e4,
+              "dry": 8e4}                                     # Pa
+# carousel_sizing's design: 1 filter + 1 wash + 1 deliquor + discharge
+# (the H wash removes B; LOD is advisory, so no drying stations). Add
+# ("dry 1", "dry") ... before discharge to dry the cake further.
 STATIONS = [("filter 1", "filter"), ("wash 1", "wash"),
-            ("deliquor 1", "deliquor"), ("deliquor 2", "deliquor"),
-            ("deliquor 3", "deliquor"), ("discharge", "discharge")]
+            ("deliquor 1", "deliquor"), ("discharge", "discharge")]
 
 # Cake constants. None: estimated per charge from its CSD (PharmaPy
 # CakePhysics). Replace with E1 / E2 results when measured.
@@ -87,9 +90,28 @@ POROSITY = 0.4                         # -
 SAT_INF = None                         # -
 P_THRESH = None                        # Pa
 
-# Specs and equipment limits for sizing (placeholders until decided).
-SPEC = {"target_lod": 0.10, "impurity_remaining": 0.01}
-EQUIPMENT = {"cycle_time": CYCLE_TIME}
+# Cake model. None: lumped (depth-averaged) cake. An int: that many
+# layers, depth-resolved after Destro et al. 2021 (slower). Deliquoring
+# gas pressure through the cake: 'full' station dP, or 'cake_share'
+# (Destro's Eq. 15: the cloth takes its share). R_m (E2) decides which.
+AXIAL_CELLS = None
+DELIQUORING_PRESSURE = "full"
+# Cloth fouling: None keeps RESIST_MEDIUM constant; else a dict for
+# CarouselFilter_Refactored.Fouling, e.g. {"rate": 1e12 (1/m2, CHECK),
+# "rinse_recovery": 0.5, "clean_every": 20, "clean_downtime": 1800}.
+FOULING = None
+
+# Hot-gas drying ('dry' stations). None: hM a from a packed-bed
+# correlation on the charge's Sauter diameter. Replace with E7 results.
+GAS_TEMP = ds.DRYING_GAS_TEMP          # K, at the 80 C cake limit
+HM_A = None                            # kg/(m3 s Pa)
+LOD_CRITICAL = 0.02                    # -, falling rate starts (assumed)
+LOD_EQUILIBRIUM = 0.0                  # -, drying stops (assumed)
+
+# Specs (design_specs.py) and equipment limits for sizing.
+SPEC = {"lod_critical": LOD_CRITICAL, "lod_equilibrium": LOD_EQUILIBRIUM}
+EQUIPMENT = {"cycle_time": CYCLE_TIME, "gas_temp": GAS_TEMP,
+             "dP_dry": STATION_DP["dry"]}
 
 
 def cake_params() -> dict:
@@ -115,15 +137,19 @@ def design_flow():
 
 
 def build(stations=None, chamber_diam=CHAMBER_DIAM, cycle_time=CYCLE_TIME,
-          wash_flow=WASH_FLOW, flow=None):
+          wash_flow=WASH_FLOW, flow=None, axial_cells=AXIAL_CELLS,
+          deliquoring_pressure=DELIQUORING_PRESSURE, fouling=FOULING):
     flow = design_flow() if flow is None else flow
-    stations = stations or ct.build_stations(STATIONS, STATION_DP)
+    stations = stations or ct.build_stations(STATIONS, STATION_DP,
+                                             GAS_TEMP)
     return ct.build_carousel(
         flow, stations, chamber_diam, cycle_time,
         wash_solvent=WASH_SOLVENT, wash_flow=wash_flow,
         wash_temp=WASH_TEMPERATURE, alpha=ALPHA,
         resist_medium=RESIST_MEDIUM, porosity=POROSITY, sat_inf=SAT_INF,
-        p_thresh=P_THRESH)
+        p_thresh=P_THRESH, hm_a=HM_A, lod_critical=LOD_CRITICAL,
+        lod_equilibrium=LOD_EQUILIBRIUM, axial_cells=axial_cells,
+        deliquoring_pressure=deliquoring_pressure, fouling=fouling)
 
 
 def run_unit(**kwargs):

@@ -203,8 +203,9 @@ def phase_label(record: dict) -> str:
 
 def product_dissolved(data: dict) -> dict[str, float]:
     """The share of D and E (the crystals D03R is there to dissolve) that
-    leaves dissolved in the product. Other solids passing through (lite's
-    F and J) are not counted."""
+    leaves dissolved in the product. Solids passing through are not counted:
+    J, which crystallizes in D01R and which D03R has no kinetics for, and
+    lite's F."""
     record = data["streams"]["D03R product"]
     out = {}
     for name in D03R_DISSOLVES:

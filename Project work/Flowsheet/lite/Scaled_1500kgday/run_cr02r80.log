@@ -1,0 +1,129 @@
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+Scaled lite recycle: k = 63.289, geometric, 16 h
+  R01H.FLOW_A: 0.001028 -> 0.0650611
+  R01H.FLOW_B: 0.000207 -> 0.0131008
+  R01H.REACTOR_VOLUME: 0.001 -> 0.063289
+  R01H.COOLANT_MASS_FLOW: 0.1 -> 6.3289
+  R01H.REACTOR_DIAMETER: 0.2 -> 0.797026
+  CR01H.FLOW_A: 0.001028 -> 0.0650611
+  CR01H.FLOW_B: 0.000207 -> 0.0131008
+  CR01H.REACTOR_VOLUME: 0.001 -> 0.063289
+  CR01H.COOLANT_MASS_FLOW: 0.1 -> 6.3289
+  CR01H.REACTOR_DIAMETER: 0.2 -> 0.797026
+  CR02H.FLOW_A_PUSH: 0.0001 -> 0.0063289
+  CR02H.REACTOR_VOLUME: 0.001 -> 0.063289
+  CR02H.COOLANT_MASS_FLOW: 0.1 -> 6.3289
+  CR02H.REACTOR_DIAMETER: 0.2 -> 0.797026
+  D01H.H_FLOW: 0.0005 -> 0.0316445
+  D01H.INITIAL_MASS: 1 -> 63.289
+  D01H.DISSOLVER_DIAMETER: 0.1 -> 0.398513
+  D02H.H_FLOW: 0.0005 -> 0.0316445
+  D02H.INITIAL_MASS: 1 -> 63.289
+  D02H.DISSOLVER_DIAMETER: 0.1 -> 0.398513
+  CR02R.MAKEUP_SCALE: 0.191 -> 12.0882
+  CR02R.CHARGE_MASS: 15.28 -> 967.056
+  CR02R.VESSEL_DIAMETER: 0.115179 -> 0.459005
+  R02R.COOLANT_MASS_FLOW: 0.1 -> 6.3289
+  D01R.ANTISOLVENT_FLOW: 0.00382 -> 0.241764
+  D01R.INITIAL_MASS: 15.28 -> 967.056
+  D01R.COOLANT_MASS_FLOW: 0.5 -> 31.6445
+  D01R.CRYSTALLIZER_DIAMETER: 0.115179 -> 0.459005
+  D02R.B_FLOW: 0.0005 -> 0.0316445
+  D02R.INITIAL_MASS: 1 -> 63.289
+  D02R.DISSOLVER_DIAMETER: 0.1 -> 0.398513
+  D03R.L_FLOW: 0.001528 -> 0.0967056
+  D03R.INITIAL_MASS: 5.921 -> 374.734
+  D03R.DISSOLVER_DIAMETER: 0.0863845 -> 0.344254
+  CR01H coolant inlet -> 284.550 K
+  CR02H coolant inlet -> 273.150 K
+  CR02R coolant inlet -> 346.420 K
+  D01R coolant inlet -> 328.810 K
+
+Streams at the final time [g/s; L/s at the steady-state density]:
+  stream                   T [K]     total    solids        L/s  holdup L  main components
+  Feed A makeup           293.15    6.1870    0.0000   0.004399            A 5.288, B 0.8993
+  Filtrate 1 recycle      279.82   59.1499    0.2199    0.05638            B 50.3, A 8.57, F 0.05105, C 0.004869 | solid F 0.2199
+  Feed C                  293.15   13.1008    0.0000    0.01005            C 12.3, B 0.7992
+  CR01H out               282.67   78.4312   17.6904    0.07584     63.33  B 53.57, F 4.167, A 2.894, C 0.1098 | solid F 17.69
+  A push                  293.15    6.3289    0.0000   0.004186            A 6.329
+  CR02H out               279.82   84.7600   21.9885    0.08007     63.29  B 53.58, A 9.129, F 0.05438, C 0.005186 | solid F 21.99
+  F01H cake               279.82   25.6102   21.7686                       B 3.279, A 0.5587, F 0.003328, C 0.0003174 | solid F 21.77
+  Filtrate 1              279.82   59.1499    0.2199    0.05638            B 50.3, A 8.57, F 0.05105, C 0.004869 | solid F 0.2199
+  Filtrate 1 purge        279.82    0.0000    0.0000          0            
+  W02H wash H makeup      298.15    3.1949    0.0000   0.003046            H 3.195
+  W02H cake               281.12   25.3547   21.5515                       H 3.196, B 0.3312, F 0.2196, A 0.05642 | solid F 21.55
+  W02H filtrate           281.12   34.0755    0.2177    0.03241     60.33  H 28.45, B 2.948, F 1.955, A 0.5023 | solid F 0.2177
+  W02H filtrate A+B       281.12    3.4504    0.0000   0.003289            B 2.948, A 0.5023
+  W02H filtrate H+rest recycle  281.12   30.6251    0.2177    0.02912            H 28.45, F 1.955, C 0.002808 | solid F 0.2177
+  W02H filtrate H+rest purge  281.12    0.0000    0.0000          0            
+  Feed H                  298.15   31.6445    0.0000    0.03017            H 31.64
+  D01H out                281.12   56.9992   21.5515    0.05362     60.33  H 34.84, B 0.3312, F 0.2195, A 0.05642 | solid F 21.55
+  CR02R makeup            303.15  219.1866    0.0000     0.1877            G 96.29, H 63.75, A 43.27, I 15.88
+  CR02R out               353.14  278.4239    4.7863     0.2407     921.9  H 124.1, G 87.36, A 37.81, D 13.06 | solid D 4.73, F 0.05613
+  Feed B                  298.15  241.7640    0.0000     0.2425            B 241.8
+  D01R out                333.84  520.1870   19.7299     0.4848       970  B 227.3, H 222.6, A 37.81, I 8.88 | solid D 17.71, E 1.959, F 0.05613
+  F01R cake               333.84   27.9038   19.5326                       B 3.802, H 3.723, A 0.6324, I 0.1485 | solid D 17.54, E 1.94, F 0.05557
+  Filtrate 2              333.84  492.2832    0.1973      0.466            B 223.5, H 218.8, A 37.18, I 8.732 | solid D 0.1771, E 0.01959, F 0.0005613
+  W02R wash B makeup      298.15    3.0875    0.0000   0.003097            B 3.088
+  W02R cake               333.15   27.6246   19.3372                       B 6.89, H 0.7236, A 0.6321, I 0.02887 | solid D 17.36, E 1.92, F 0.05502
+  W02R filtrate           333.15   34.5432    0.1953    0.03346     63.48  B 28.56, H 2.999, A 2.62, I 0.1197 | solid D 0.1754, E 0.0194, F 0.0005557
+  W02R filtrate A+B recycle  333.15   31.1767    0.0000    0.03038            B 28.56, A 2.62
+  W02R filtrate A+B purge  333.15    0.0000    0.0000          0            
+  W02R filtrate H+rest    333.15    3.3665    0.1953   0.003084            H 2.999, I 0.1197, G 0.049, J 0.002068 | solid D 0.1754, E 0.0194, F 0.0005557
+  Feed L                  298.15   96.7056    0.0000    0.08791            L 96.71
+  D03R product            333.15  124.3297    0.1866     0.1066     340.7  L 96.71, D 17.24, B 6.89, E 1.914 | solid D 0.1252, E 0.006402, F 0.05502
+
+Mass closure [g/s], (in - out) at the final time:
+  CR01H   in   78.4377  out   78.4312  gap   0.00653 (  0.01%)
+  CR02H   in   84.7601  out   84.7600  gap   0.00006 (  0.00%)
+  F01H    in   84.7600  out   84.7600  gap   0.00000 (  0.00%)
+  Split 1 in   59.1499  out   59.1499  gap   0.00000 (  0.00%)
+  W02H    in   59.4302  out   59.4302  gap   0.00003 (  0.00%)
+  Split H in   34.0755  out   34.0755  gap   0.00000 (  0.00%)
+  D01H    in   56.9992  out   56.9992  gap   0.00000 (  0.00%)
+  CR02R   in  276.1858  out  278.4239  gap  -2.23813 ( -0.81%)
+  D01R    in  520.1879  out  520.1870  gap   0.00090 (  0.00%)
+  F01R    in  520.1870  out  520.1870  gap   0.00000 (  0.00%)
+  W02R    in   62.1680  out   62.1678  gap   0.00014 (  0.00%)
+  Split R in   34.5432  out   34.5432  gap   0.00000 (  0.00%)
+  D03R    in  124.3302  out  124.3297  gap   0.00056 (  0.00%)
+  Plant   in  621.1999  out  623.4298  gap  -2.22990 ( -0.36%)
+
+Fresh feed saved by the recycle [g/s]:
+  Feed A makeup        A 13.86 -> 5.288, B 51.2 -> 0.8993  (90.5% less fresh feed)
+  W02H wash H makeup   H 31.64 -> 3.195  (89.9% less fresh feed)
+  W02R wash B makeup   B 31.64 -> 3.088  (90.2% less fresh feed)
+
+Change over the last 10 % of the run (settled below ~1 %):
+  CR01H       0.00%
+  CR02H       0.00%
+  D02H        0.45%
+  D01H        0.49%
+  CR02R       0.05%
+  D01R        0.01%
+  D02R        0.09%
+  D03R        0.17%
+
+Filtrate 1 split (recycled / purged), the purge leaving the plant:
+  at the end      100.00% / 0.00%
+  lowest           73.87% / 26.13%  at 0.07 h
+  purging until   1.14 h; 36.3 kg purged of 3.45e+03 kg filtrate (1.05%)
+
+D03R product D+E: 19.28178 g/s = 69.4144 kg/h = 1665.95 kg/day (target 1500 kg/day)
+  D alone 1500.02 kg/day, E alone 165.92 kg/day
+Vessel temperatures at the end [K]:
+  CR01H      282.67
+  CR02H      279.82
+  D02H       281.12
+  D01H       281.12
+  CR02R      353.14
+  D01R       333.84
+  D02R       333.15
+  D03R       333.15
+
+Saved C:\Users\17asi\Coding\AuggiesWorld\Project work\Flowsheet\lite\Scaled_1500kgday\results_cr02r80\flowsheet_streams.json and plant_boundary_kg_h.csv (4.39 min)

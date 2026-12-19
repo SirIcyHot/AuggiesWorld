@@ -40,7 +40,7 @@ constant is. With the medium-resolution assumptions that gives
 
     CR01H F: crystallizes          CR02H F: crystallizes
     D02H, D01H F: dissolve         CR02R F: dissolves; D, E, J crystallize
-    D01R D, E: both; J: dissolves  D02R: nothing (passes solids through)
+    D01R D, E, J: both             D02R: nothing (passes solids through)
     D03R D, E: dissolve (Apelblat)
 
 A species with no solubility law in a unit (CR02R's few F crystals reaching
@@ -97,10 +97,6 @@ from PharmaPy.Phases_Refactored import SolidPhase
 from PharmaPy.Streams_Refactored import SolidStream
 
 RESULTS_DIR = HERE / "results"
-
-# J needs its population balance back, for its solubility law (the medium
-# model gives it a feed solid instead). It only dissolves.
-D01R.SOLID_SPECIES = D01R.CRYSTAL_SPECIES + ("J",)
 
 
 # ------------------------------------------------- the lite vessel

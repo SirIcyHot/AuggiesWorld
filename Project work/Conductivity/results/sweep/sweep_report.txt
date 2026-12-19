@@ -1,0 +1,83 @@
+Phase D, placeholder spec: residual mother liquor <= 0.01 (design 0.005, margin 2); conductivity parameters ASSUMED (C1 pending)
+
+W01H  (wash 1.62 g/s H, stage 300 s)
+  D1 kappa_spec 0.03199 mS/cm at r = 0.01; design 0.004894 mS/cm; pure H 0.001; smallest resolvable r 0.0072; no ambiguous range
+  handle             value  r wash end  t@spec s      W*     LOD   B kg/kg wash/solid steady drained      bal
+  wash_flow           0.25       0.034         -    5.78   0.141   0.00457       1.11      4     yes  1.7e-13
+  wash_flow            0.4     0.00772       280    9.25   0.141   0.00102       1.78      4     yes  1.6e-13
+  wash_flow            0.6     0.00132       202   13.88   0.142  0.000171       2.67      4     yes  3.8e-14
+  wash_flow            0.8     0.00026       160   18.50   0.142  3.31e-05       3.56      4     yes  2.4e-13
+  wash_flow              1    5.72e-05       134   23.13   0.142  7.14e-06       4.45      4     yes  2.9e-13
+  wash_flow            1.4     3.5e-06       102   32.38   0.142  4.22e-07       6.23      4     yes  3.4e-13
+  wash_flow              2    1.47e-07        77   46.26   0.142  1.28e-08       8.89      4     yes  1.9e-12
+  dP_wash            2e+04    0.000638       177   23.13   0.142  8.24e-05       4.45      4     yes  4.1e-16
+  dP_wash          3.5e+04    0.000298       160   23.13   0.142  3.81e-05       4.45      4     yes  5.5e-14
+  dP_wash            5e+04    5.72e-05       134   23.13   0.142  7.14e-06       4.45      4     yes  2.9e-13
+  dP_wash            7e+04    1.67e-05       119   23.13   0.141  2.04e-06       4.45      4     yes  3.1e-12
+  dP_wash            1e+05    5.26e-06       108   23.14   0.141  6.33e-07       4.45      4     yes  1.6e-12
+  dP_deliquor        4e+04    5.73e-05       134   23.11   0.173  9.04e-06       4.45      4     yes  2.1e-13
+  dP_deliquor        6e+04    5.72e-05       134   23.12   0.151   7.7e-06       4.45      4     yes  1.2e-13
+  dP_deliquor        8e+04    5.72e-05       134   23.13   0.142  7.14e-06       4.45      4     yes  2.9e-13
+  dP_deliquor        1e+05    5.71e-05       134   23.14   0.136  6.79e-06       4.45      4     yes  1.4e-13
+  dP_deliquor      1.2e+05    5.71e-05       134   23.14   0.132  6.56e-06       4.45      4     yes  1.3e-13
+  feed_solids          0.8    5.55e-06       106   30.16   0.137  6.52e-07       5.56      4     yes  3.0e-13
+  feed_solids            1    5.72e-05       134   23.13   0.142  7.14e-06       4.45      4     yes  2.9e-13
+  feed_solids          1.2    0.000279       161   18.59   0.145  3.67e-05       3.71      4     yes  3.0e-15
+  feed_impurity        0.8    5.45e-05       131   23.31   0.141  6.93e-06       4.45      4     yes  3.0e-13
+  feed_impurity          1    5.72e-05       134   23.13   0.142  7.14e-06       4.45      4     yes  2.9e-13
+  feed_impurity        1.2       6e-05       135   22.96   0.143  7.33e-06       4.45      4     yes  2.7e-13
+  D4 least wash for r <= 0.005: 0.728 g/s, 55% less than base 1.62 g/s
+  D5 gains at base: d ln r / d ln wash -7.70; d t@spec / d(wash x base) -96 s
+     feed_solids    -20 %: r xn/a (r < 1e-5, solver noise), t@spec -27 s; +20 %: r x4.89, t@spec +27 s
+     feed_impurity  -20 %: r x0.952, t@spec -2 s; +20 %: r x1.05, t@spec +2 s
+
+W01R  (wash 0.5 g/s B, stage 300 s)
+  D1 kappa_spec 5.683 mS/cm at r = 0.01; design 2.898 mS/cm; pure B 0.001; smallest resolvable r 1.7e-05; no ambiguous range
+  handle             value  r wash end  t@spec s      W*     LOD   B kg/kg wash/solid steady drained      bal
+  wash_flow           0.25       0.023         -    5.21   0.000 -7.79e-11      0.365      4     yes  8.9e-16
+  wash_flow            0.4     0.00335       239    8.33   0.000 -2.31e-12      0.584      4     yes  2.6e-16
+  wash_flow            0.6    0.000298       167   12.50   0.000 -5.36e-10      0.876      7     yes  1.1e-15
+  wash_flow            0.8    3.28e-05       130   16.66   0.000  1.14e-07       1.17      4     yes  2.6e-16
+  wash_flow              1    2.62e-06       107   20.83   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  wash_flow            1.4    6.29e-07        80   29.16   0.000  5.67e-07       2.04      4     yes  6.6e-16
+  wash_flow              2    -3.2e-09        59   41.66   0.000  5.71e-07       2.92      4     yes  6.6e-16
+  dP_wash            2e+04     0.00888       287   20.83   0.000 -3.42e-07       1.46      4     yes  8.8e-16
+  dP_wash          3.5e+04    2.43e-05       125   20.83   0.000  1.75e-07       1.46      4     yes  2.6e-16
+  dP_wash            5e+04    2.62e-06       107   20.83   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  dP_wash            7e+04    -6.1e-07        99   20.83   0.000  5.62e-07       1.46      4     yes  4.0e-16
+  dP_wash            1e+05    1.19e-06        93   20.85   0.000  5.71e-07       1.46      4     yes  4.4e-16
+  dP_deliquor        4e+04    4.08e-06       107   20.83   0.000  5.15e-07       1.46      4     yes  1.3e-16
+  dP_deliquor        6e+04    2.39e-06       107   20.83   0.000  4.77e-07       1.46      4     yes  2.2e-16
+  dP_deliquor        8e+04    2.62e-06       107   20.83   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  dP_deliquor        1e+05    4.55e-06       107   20.85   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  dP_deliquor      1.2e+05    3.96e-06       107   20.86   0.000  5.35e-07       1.46      4     yes  0.0e+00
+  gas_temp           323.1       7e-06       107   20.83   0.000  1.91e-06       1.46      4     yes  1.3e-15
+  gas_temp           333.1    3.09e-06       107   20.83   0.000  1.22e-06       1.46      4     yes  8.8e-16
+  gas_temp           343.1    2.58e-06       107   20.83   0.000  7.82e-07       1.46      4     yes  1.3e-15
+  gas_temp           353.1    2.62e-06       107   20.83   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  dP_dry             4e+04    3.31e-06       107   20.83   0.000  7.39e-07       1.46      4     yes  1.8e-15
+  dP_dry             6e+04    2.62e-06       107   20.83   0.000  6.14e-07       1.46      4     yes  5.3e-16
+  dP_dry             8e+04    2.62e-06       107   20.83   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  dP_dry           1.2e+05    3.13e-06       107   20.86   0.000  4.27e-07       1.46      4     yes  4.4e-16
+  feed_solids          0.8    1.74e-07        85   26.41   0.000  5.61e-07       1.83      4     yes  6.6e-16
+  feed_solids            1    2.62e-06       107   20.83   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  feed_solids          1.2    3.26e-05       128   17.14   0.000  1.51e-07       1.22      4     yes  8.8e-16
+  feed_impurity        0.8    2.42e-06       104   20.93   0.000  5.04e-07       1.46      4     yes  1.2e-16
+  feed_impurity          1    2.62e-06       107   20.83   0.000   5.2e-07       1.46      4     yes  4.4e-16
+  feed_impurity        1.2    5.89e-06       109   20.74   0.000   4.7e-07       1.46      4     yes  6.0e-16
+  D4 least wash for r <= 0.005: 0.184 g/s, 63% less than base 0.5 g/s
+  D5 gains at base: d ln r / d ln wash -7.07; d t@spec / d(wash x base) -83 s
+     feed_solids    -20 %: r xn/a (r < 1e-5, solver noise), t@spec -21 s; +20 %: r xn/a (r < 1e-5, solver noise), t@spec +22 s
+     feed_impurity  -20 %: r xn/a (r < 1e-5, solver noise), t@spec -3 s; +20 %: r xn/a (r < 1e-5, solver noise), t@spec +2 s
+
+Reslurry tanks (one mixed stage)
+  D02H wash x0.25  W/L  1.964  r 0.337 (one stage 0.337)  kappa 168.9 mS/cm  wash/solid 0.347  settled yes
+  D02H wash x0.5   W/L  3.928  r 0.203 (one stage 0.203)  kappa 85.36 mS/cm  wash/solid 0.693  settled yes
+  D02H wash x1     W/L  7.856  r 0.113 (one stage 0.113)  kappa 27.55 mS/cm  wash/solid 1.39  settled yes
+  D02H wash x2     W/L 15.712  r 0.0598 (one stage 0.0598)  kappa 5.619 mS/cm  wash/solid 2.77  settled yes
+  D02H wash x4     W/L 31.424  r 0.0308 (one stage 0.0308)  kappa 0.8652 mS/cm  wash/solid 5.55  settled yes
+  D02R wash x0.25  W/L  0.863  r 0.536 (one stage 0.537)  kappa 197 mS/cm  wash/solid 0.37  settled yes
+  D02R wash x0.5   W/L  1.725  r 0.367 (one stage 0.367)  kappa 147.9 mS/cm  wash/solid 0.739  settled yes
+  D02R wash x1     W/L  3.451  r 0.225 (one stage 0.225)  kappa 99.41 mS/cm  wash/solid 1.48  settled yes
+  D02R wash x2     W/L  6.901  r 0.127 (one stage 0.127)  kappa 60.69 mS/cm  wash/solid 2.96  settled yes
+  D02R wash x4     W/L 13.803  r 0.0675 (one stage 0.0676)  kappa 34.53 mS/cm  wash/solid 5.92  settled yes

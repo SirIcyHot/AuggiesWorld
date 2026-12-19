@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-10T18:04:41.638002</dc:date>
+    <dc:date>2026-12-16T18:11:09.239227</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -3282,7 +3282,7 @@ z
 " style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
     <g id="text_162">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="671.28552" y="417.1034" transform="rotate(-0 671.28552 417.1034)">0.000821</text>
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="671.28552" y="417.1034" transform="rotate(-0 671.28552 417.1034)">0.000817</text>
     </g>
     <g id="patch_348">
      <path d="M 676.1352 425.709305 
@@ -3293,7 +3293,7 @@ z
 " style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
     <g id="text_163">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="719.78232" y="417.1034" transform="rotate(-0 719.78232 417.1034)">0.000822</text>
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="719.78232" y="417.1034" transform="rotate(-0 719.78232 417.1034)">0.000818</text>
     </g>
     <g id="patch_349">
      <path d="M 724.632 425.709305 
@@ -3312,7 +3312,7 @@ z
 " style="fill: #bbd4f2; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
     <g id="text_164">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="417.1034" transform="rotate(-0 816.77592 417.1034)">0.0571</text>
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="417.1034" transform="rotate(-0 816.77592 417.1034)">0.0569</text>
     </g>
     <g id="patch_351">
      <path d="M 821.6256 425.709305 
@@ -3342,10 +3342,10 @@ L 967.116 425.709305
 L 967.116 403.17523 
 L 918.6192 403.17523 
 z
-" style="fill: #c2d8f3; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
     <g id="text_167">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="962.26632" y="417.1034" transform="rotate(-0 962.26632 417.1034)">0.0314</text>
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="962.26632" y="417.1034" transform="rotate(-0 962.26632 417.1034)">0.000802</text>
     </g>
     <g id="patch_354">
      <path d="M 967.116 425.709305 
@@ -3394,7 +3394,10 @@ L 1209.6 425.709305
 L 1209.6 403.17523 
 L 1161.1032 403.17523 
 z
-" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #f9d4c5; stroke: #e5e4e0; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_171">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1204.75032" y="417.1034" transform="rotate(-0 1204.75032 417.1034)">0.0306</text>
     </g>
     <g id="patch_359">
      <path d="M 7.2 448.243381 
@@ -3404,7 +3407,7 @@ L 7.2 425.709305
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_171">
+    <g id="text_172">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="22.8312" y="439.637672" transform="rotate(-0 22.8312 439.637672)">F01R cake</text>
     </g>
     <g id="patch_360">
@@ -3415,7 +3418,7 @@ L 163.512 425.709305
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_172">
+    <g id="text_173">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="171.3276" y="439.637672" transform="rotate(-0 171.3276 439.637672)">wet cake</text>
     </g>
     <g id="patch_361">
@@ -3426,7 +3429,7 @@ L 241.668 425.709305
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_173">
+    <g id="text_174">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="290.3652" y="439.637476" transform="rotate(-0 290.3652 439.637476)">334</text>
     </g>
     <g id="patch_362">
@@ -3437,8 +3440,8 @@ L 295.776 425.709305
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_174">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="439.637476" transform="rotate(-0 349.884 439.637476)">0.436</text>
+    <g id="text_175">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="439.637476" transform="rotate(-0 349.884 439.637476)">0.48</text>
     </g>
     <g id="patch_363">
      <path d="M 355.896 448.243381 
@@ -3462,10 +3465,10 @@ L 530.6448 448.243381
 L 530.6448 425.709305 
 L 482.148 425.709305 
 z
-" style="fill: #d1e2f6; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #cfe1f6; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_175">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="439.637476" transform="rotate(-0 525.79512 439.637476)">0.00996</text>
+    <g id="text_176">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="439.637476" transform="rotate(-0 525.79512 439.637476)">0.011</text>
     </g>
     <g id="patch_366">
      <path d="M 530.6448 448.243381 
@@ -3473,10 +3476,10 @@ L 579.1416 448.243381
 L 579.1416 425.709305 
 L 530.6448 425.709305 
 z
-" style="fill: #bad3f2; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #b9d2f1; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_176">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="439.637476" transform="rotate(-0 574.29192 439.637476)">0.0596</text>
+    <g id="text_177">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="439.637476" transform="rotate(-0 574.29192 439.637476)">0.0658</text>
     </g>
     <g id="patch_367">
      <path d="M 579.1416 448.243381 
@@ -3516,10 +3519,10 @@ L 821.6256 448.243381
 L 821.6256 425.709305 
 L 773.1288 425.709305 
 z
-" style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #edf4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_177">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="439.637476" transform="rotate(-0 816.77592 439.637476)">0.000948</text>
+    <g id="text_178">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="439.637476" transform="rotate(-0 816.77592 439.637476)">0.00104</text>
     </g>
     <g id="patch_372">
      <path d="M 821.6256 448.243381 
@@ -3527,10 +3530,10 @@ L 870.1224 448.243381
 L 870.1224 425.709305 
 L 821.6256 425.709305 
 z
-" style="fill: #bad4f2; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #b9d3f2; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_178">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="439.637476" transform="rotate(-0 865.27272 439.637476)">0.0574</text>
+    <g id="text_179">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="439.637476" transform="rotate(-0 865.27272 439.637476)">0.0634</text>
     </g>
     <g id="patch_373">
      <path d="M 870.1224 448.243381 
@@ -3538,10 +3541,10 @@ L 918.6192 448.243381
 L 918.6192 425.709305 
 L 870.1224 425.709305 
 z
-" style="fill: #e3edfa; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #e2ecf9; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_179">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="439.637476" transform="rotate(-0 913.76952 439.637476)">0.00237</text>
+    <g id="text_180">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="439.637476" transform="rotate(-0 913.76952 439.637476)">0.00262</text>
     </g>
     <g id="patch_374">
      <path d="M 918.6192 448.243381 
@@ -3549,10 +3552,7 @@ L 967.116 448.243381
 L 967.116 425.709305 
 L 918.6192 425.709305 
 z
-" style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
-    </g>
-    <g id="text_180">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="962.26632" y="439.637476" transform="rotate(-0 962.26632 439.637476)">0.000521</text>
+" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
     <g id="patch_375">
      <path d="M 967.116 448.243381 
@@ -3601,7 +3601,10 @@ L 1209.6 448.243381
 L 1209.6 425.709305 
 L 1161.1032 425.709305 
 z
-" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #f9d4c5; stroke: #e5e4e0; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_184">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1204.75032" y="439.637476" transform="rotate(-0 1204.75032 439.637476)">0.0303</text>
     </g>
     <g id="patch_380">
      <path d="M 7.2 470.777457 
@@ -3611,7 +3614,7 @@ L 7.2 448.243381
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_184">
+    <g id="text_185">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="22.8312" y="462.171747" transform="rotate(-0 22.8312 462.171747)">Filtrate 2</text>
     </g>
     <g id="patch_381">
@@ -3622,7 +3625,7 @@ L 163.512 448.243381
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_185">
+    <g id="text_186">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="171.3276" y="462.171357" transform="rotate(-0 171.3276 462.171357)">slurry</text>
     </g>
     <g id="patch_382">
@@ -3633,7 +3636,7 @@ L 241.668 448.243381
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_186">
+    <g id="text_187">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="290.3652" y="462.171552" transform="rotate(-0 290.3652 462.171552)">334</text>
     </g>
     <g id="patch_383">
@@ -3644,8 +3647,8 @@ L 295.776 448.243381
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_187">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="462.171552" transform="rotate(-0 349.884 462.171552)">7.75</text>
+    <g id="text_188">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="462.171552" transform="rotate(-0 349.884 462.171552)">7.71</text>
     </g>
     <g id="patch_384">
      <path d="M 355.896 470.777457 
@@ -3655,8 +3658,8 @@ L 355.896 448.243381
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_188">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="410.004" y="462.171552" transform="rotate(-0 410.004 462.171552)">0.00734</text>
+    <g id="text_189">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="410.004" y="462.171552" transform="rotate(-0 410.004 462.171552)">0.0073</text>
     </g>
     <g id="patch_385">
      <path d="M 416.016 470.777457 
@@ -3674,8 +3677,8 @@ L 482.148 448.243381
 z
 " style="fill: #9dc1ec; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_189">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="462.171552" transform="rotate(-0 525.79512 462.171552)">0.59</text>
+    <g id="text_190">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="462.171552" transform="rotate(-0 525.79512 462.171552)">0.589</text>
     </g>
     <g id="patch_387">
      <path d="M 530.6448 470.777457 
@@ -3685,7 +3688,7 @@ L 530.6448 448.243381
 z
 " style="fill: #86b2e8; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_190">
+    <g id="text_191">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="462.171552" transform="rotate(-0 574.29192 462.171552)">3.53</text>
     </g>
     <g id="patch_388">
@@ -3704,8 +3707,8 @@ L 627.6384 448.243381
 z
 " style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_191">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="671.28552" y="462.171552" transform="rotate(-0 671.28552 462.171552)">0.000808</text>
+    <g id="text_192">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="671.28552" y="462.171552" transform="rotate(-0 671.28552 462.171552)">0.000802</text>
     </g>
     <g id="patch_390">
      <path d="M 676.1352 470.777457 
@@ -3715,8 +3718,8 @@ L 676.1352 448.243381
 z
 " style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_192">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="719.78232" y="462.171552" transform="rotate(-0 719.78232 462.171552)">0.000808</text>
+    <g id="text_193">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="719.78232" y="462.171552" transform="rotate(-0 719.78232 462.171552)">0.000803</text>
     </g>
     <g id="patch_391">
      <path d="M 724.632 470.777457 
@@ -3734,8 +3737,8 @@ L 773.1288 448.243381
 z
 " style="fill: #bbd4f2; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_193">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="462.171552" transform="rotate(-0 816.77592 462.171552)">0.0561</text>
+    <g id="text_194">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="462.171552" transform="rotate(-0 816.77592 462.171552)">0.0559</text>
     </g>
     <g id="patch_393">
      <path d="M 821.6256 470.777457 
@@ -3745,7 +3748,7 @@ L 821.6256 448.243381
 z
 " style="fill: #87b3e8; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_194">
+    <g id="text_195">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="462.171552" transform="rotate(-0 865.27272 462.171552)">3.4</text>
     </g>
     <g id="patch_394">
@@ -3756,8 +3759,8 @@ L 870.1224 448.243381
 z
 " style="fill: #afccf0; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_195">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="462.171552" transform="rotate(-0 913.76952 462.171552)">0.141</text>
+    <g id="text_196">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="462.171552" transform="rotate(-0 913.76952 462.171552)">0.14</text>
     </g>
     <g id="patch_395">
      <path d="M 918.6192 470.777457 
@@ -3765,10 +3768,10 @@ L 967.116 470.777457
 L 967.116 448.243381 
 L 918.6192 448.243381 
 z
-" style="fill: #c2d9f3; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_196">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="962.26632" y="462.171552" transform="rotate(-0 962.26632 462.171552)">0.0309</text>
+    <g id="text_197">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="962.26632" y="462.171552" transform="rotate(-0 962.26632 462.171552)">0.000787</text>
     </g>
     <g id="patch_396">
      <path d="M 967.116 470.777457 
@@ -3786,7 +3789,7 @@ L 1015.6128 448.243381
 z
 " style="fill: #fdf0ea; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_197">
+    <g id="text_198">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1059.25992" y="462.171552" transform="rotate(-0 1059.25992 462.171552)">0.00143</text>
     </g>
     <g id="patch_398">
@@ -3797,7 +3800,7 @@ L 1064.1096 448.243381
 z
 " style="fill: #fdeee9; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_198">
+    <g id="text_199">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1107.75672" y="462.171552" transform="rotate(-0 1107.75672 462.171552)">0.00165</text>
     </g>
     <g id="patch_399">
@@ -3824,7 +3827,7 @@ L 7.2 470.777457
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_199">
+    <g id="text_200">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="22.8312" y="484.705823" transform="rotate(-0 22.8312 484.705823)">W02R wash B</text>
     </g>
     <g id="patch_402">
@@ -3835,7 +3838,7 @@ L 163.512 470.777457
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_200">
+    <g id="text_201">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="171.3276" y="484.705433" transform="rotate(-0 171.3276 484.705433)">liquid</text>
     </g>
     <g id="patch_403">
@@ -3846,7 +3849,7 @@ L 241.668 470.777457
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_201">
+    <g id="text_202">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="290.3652" y="484.705628" transform="rotate(-0 290.3652 484.705628)">298</text>
     </g>
     <g id="patch_404">
@@ -3857,7 +3860,7 @@ L 295.776 470.777457
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_202">
+    <g id="text_203">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="484.705628" transform="rotate(-0 349.884 484.705628)">0.5</text>
     </g>
     <g id="patch_405">
@@ -3868,7 +3871,7 @@ L 355.896 470.777457
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_203">
+    <g id="text_204">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="410.004" y="484.705628" transform="rotate(-0 410.004 484.705628)">0.000502</text>
     </g>
     <g id="patch_406">
@@ -3895,7 +3898,7 @@ L 530.6448 470.777457
 z
 " style="fill: #9fc2ed; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_204">
+    <g id="text_205">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="484.705628" transform="rotate(-0 574.29192 484.705628)">0.5</text>
     </g>
     <g id="patch_409">
@@ -4010,7 +4013,7 @@ L 7.2 493.311533
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_205">
+    <g id="text_206">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="22.8312" y="507.239899" transform="rotate(-0 22.8312 507.239899)">W02R cake</text>
     </g>
     <g id="patch_423">
@@ -4021,7 +4024,7 @@ L 163.512 493.311533
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_206">
+    <g id="text_207">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="171.3276" y="507.239899" transform="rotate(-0 171.3276 507.239899)">wet cake</text>
     </g>
     <g id="patch_424">
@@ -4032,7 +4035,7 @@ L 241.668 493.311533
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_207">
+    <g id="text_208">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="290.3652" y="507.239704" transform="rotate(-0 290.3652 507.239704)">333</text>
     </g>
     <g id="patch_425">
@@ -4043,8 +4046,8 @@ L 295.776 493.311533
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_208">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="507.239704" transform="rotate(-0 349.884 507.239704)">0.432</text>
+    <g id="text_209">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="507.239704" transform="rotate(-0 349.884 507.239704)">0.475</text>
     </g>
     <g id="patch_426">
      <path d="M 355.896 515.845609 
@@ -4068,10 +4071,10 @@ L 530.6448 515.845609
 L 530.6448 493.311533 
 L 482.148 493.311533 
 z
-" style="fill: #e5eefa; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #e3edfa; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_209">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="507.239704" transform="rotate(-0 525.79512 507.239704)">0.00204</text>
+    <g id="text_210">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="507.239704" transform="rotate(-0 525.79512 507.239704)">0.00243</text>
     </g>
     <g id="patch_429">
      <path d="M 530.6448 515.845609 
@@ -4079,10 +4082,10 @@ L 579.1416 515.845609
 L 579.1416 493.311533 
 L 530.6448 493.311533 
 z
-" style="fill: #b2cef0; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #b1cdf0; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_210">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="507.239704" transform="rotate(-0 574.29192 507.239704)">0.115</text>
+    <g id="text_211">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="507.239704" transform="rotate(-0 574.29192 507.239704)">0.125</text>
     </g>
     <g id="patch_430">
      <path d="M 579.1416 515.845609 
@@ -4130,10 +4133,10 @@ L 870.1224 515.845609
 L 870.1224 493.311533 
 L 821.6256 493.311533 
 z
-" style="fill: #cfe0f6; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #ccdff5; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_211">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="507.239704" transform="rotate(-0 865.27272 507.239704)">0.0118</text>
+    <g id="text_212">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="507.239704" transform="rotate(-0 865.27272 507.239704)">0.014</text>
     </g>
     <g id="patch_436">
      <path d="M 870.1224 515.845609 
@@ -4141,7 +4144,10 @@ L 918.6192 515.845609
 L 918.6192 493.311533 
 L 870.1224 493.311533 
 z
-" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_213">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="507.239704" transform="rotate(-0 913.76952 507.239704)">0.00058</text>
     </g>
     <g id="patch_437">
      <path d="M 918.6192 515.845609 
@@ -4167,7 +4173,7 @@ L 1015.6128 493.311533
 z
 " style="fill: #f7c6b3; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_212">
+    <g id="text_214">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1059.25992" y="507.239704" transform="rotate(-0 1059.25992 507.239704)">0.14</text>
     </g>
     <g id="patch_440">
@@ -4178,7 +4184,7 @@ L 1064.1096 493.311533
 z
 " style="fill: #f7c5b1; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_213">
+    <g id="text_215">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1107.75672" y="507.239704" transform="rotate(-0 1107.75672 507.239704)">0.161</text>
     </g>
     <g id="patch_441">
@@ -4189,7 +4195,7 @@ L 1112.6064 493.311533
 z
 " style="fill: #fdf3ef; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_214">
+    <g id="text_216">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1156.25352" y="507.239704" transform="rotate(-0 1156.25352 507.239704)">0.000848</text>
     </g>
     <g id="patch_442">
@@ -4198,7 +4204,10 @@ L 1209.6 515.845609
 L 1209.6 493.311533 
 L 1161.1032 493.311533 
 z
-" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #f9d4c6; stroke: #e5e4e0; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_217">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1204.75032" y="507.239704" transform="rotate(-0 1204.75032 507.239704)">0.03</text>
     </g>
     <g id="patch_443">
      <path d="M 7.2 538.379685 
@@ -4208,7 +4217,7 @@ L 7.2 515.845609
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_215">
+    <g id="text_218">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="22.8312" y="529.773975" transform="rotate(-0 22.8312 529.773975)">W02R filtrate</text>
     </g>
     <g id="patch_444">
@@ -4219,7 +4228,7 @@ L 163.512 515.845609
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_216">
+    <g id="text_219">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="171.3276" y="529.773585" transform="rotate(-0 171.3276 529.773585)">slurry</text>
     </g>
     <g id="patch_445">
@@ -4230,7 +4239,7 @@ L 241.668 515.845609
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_217">
+    <g id="text_220">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="290.3652" y="529.77378" transform="rotate(-0 290.3652 529.77378)">333</text>
     </g>
     <g id="patch_446">
@@ -4241,8 +4250,8 @@ L 295.776 515.845609
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_218">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="529.77378" transform="rotate(-0 349.884 529.77378)">0.504</text>
+    <g id="text_221">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="529.77378" transform="rotate(-0 349.884 529.77378)">0.505</text>
     </g>
     <g id="patch_447">
      <path d="M 355.896 538.379685 
@@ -4252,7 +4261,7 @@ L 355.896 515.845609
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_219">
+    <g id="text_222">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="410.004" y="529.77378" transform="rotate(-0 410.004 529.77378)">0.000499</text>
     </g>
     <g id="patch_448">
@@ -4263,7 +4272,7 @@ L 416.016 515.845609
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_220">
+    <g id="text_223">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="475.5348" y="529.77378" transform="rotate(-0 475.5348 529.77378)">1</text>
     </g>
     <g id="patch_449">
@@ -4272,10 +4281,10 @@ L 530.6448 538.379685
 L 530.6448 515.845609 
 L 482.148 515.845609 
 z
-" style="fill: #d4e4f7; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #d3e3f6; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_221">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="529.77378" transform="rotate(-0 525.79512 529.77378)">0.00791</text>
+    <g id="text_224">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="529.77378" transform="rotate(-0 525.79512 529.77378)">0.00856</text>
     </g>
     <g id="patch_450">
      <path d="M 530.6448 538.379685 
@@ -4283,10 +4292,10 @@ L 579.1416 538.379685
 L 579.1416 515.845609 
 L 530.6448 515.845609 
 z
-" style="fill: #a0c3ed; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #a1c3ed; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_222">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="529.77378" transform="rotate(-0 574.29192 529.77378)">0.445</text>
+    <g id="text_225">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="529.77378" transform="rotate(-0 574.29192 529.77378)">0.441</text>
     </g>
     <g id="patch_451">
      <path d="M 579.1416 538.379685 
@@ -4328,8 +4337,8 @@ L 773.1288 515.845609
 z
 " style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_223">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="529.77378" transform="rotate(-0 816.77592 529.77378)">0.000753</text>
+    <g id="text_226">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="816.77592" y="529.77378" transform="rotate(-0 816.77592 529.77378)">0.000812</text>
     </g>
     <g id="patch_456">
      <path d="M 821.6256 538.379685 
@@ -4337,10 +4346,10 @@ L 870.1224 538.379685
 L 870.1224 515.845609 
 L 821.6256 515.845609 
 z
-" style="fill: #bdd5f2; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #bcd5f2; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_224">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="529.77378" transform="rotate(-0 865.27272 529.77378)">0.0456</text>
+    <g id="text_227">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="529.77378" transform="rotate(-0 865.27272 529.77378)">0.0494</text>
     </g>
     <g id="patch_457">
      <path d="M 870.1224 538.379685 
@@ -4348,10 +4357,10 @@ L 918.6192 538.379685
 L 918.6192 515.845609 
 L 870.1224 515.845609 
 z
-" style="fill: #e6effa; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #e5eefa; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_225">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="529.77378" transform="rotate(-0 913.76952 529.77378)">0.00189</text>
+    <g id="text_228">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="529.77378" transform="rotate(-0 913.76952 529.77378)">0.00204</text>
     </g>
     <g id="patch_458">
      <path d="M 918.6192 538.379685 
@@ -4377,7 +4386,7 @@ L 1015.6128 515.845609
 z
 " style="fill: #fdf0eb; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_226">
+    <g id="text_229">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1059.25992" y="529.77378" transform="rotate(-0 1059.25992 529.77378)">0.00142</text>
     </g>
     <g id="patch_461">
@@ -4388,7 +4397,7 @@ L 1064.1096 515.845609
 z
 " style="fill: #fdefe9; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_227">
+    <g id="text_230">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1107.75672" y="529.77378" transform="rotate(-0 1107.75672 529.77378)">0.00163</text>
     </g>
     <g id="patch_462">
@@ -4415,7 +4424,7 @@ L 7.2 538.379685
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_228">
+    <g id="text_231">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="22.8312" y="552.308051" transform="rotate(-0 22.8312 552.308051)">Feed L</text>
     </g>
     <g id="patch_465">
@@ -4426,7 +4435,7 @@ L 163.512 538.379685
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_229">
+    <g id="text_232">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="171.3276" y="552.307661" transform="rotate(-0 171.3276 552.307661)">liquid</text>
     </g>
     <g id="patch_466">
@@ -4437,7 +4446,7 @@ L 241.668 538.379685
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_230">
+    <g id="text_233">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="290.3652" y="552.307856" transform="rotate(-0 290.3652 552.307856)">298</text>
     </g>
     <g id="patch_467">
@@ -4448,7 +4457,7 @@ L 295.776 538.379685
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_231">
+    <g id="text_234">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="552.307856" transform="rotate(-0 349.884 552.307856)">1.53</text>
     </g>
     <g id="patch_468">
@@ -4459,7 +4468,7 @@ L 355.896 538.379685
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_232">
+    <g id="text_235">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="410.004" y="552.307856" transform="rotate(-0 410.004 552.307856)">0.00139</text>
     </g>
     <g id="patch_469">
@@ -4558,7 +4567,7 @@ L 967.116 538.379685
 z
 " style="fill: #91b9ea; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_233">
+    <g id="text_236">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1010.76312" y="552.307856" transform="rotate(-0 1010.76312 552.307856)">1.53</text>
     </g>
     <g id="patch_481">
@@ -4601,7 +4610,7 @@ L 7.2 560.913761
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_234">
+    <g id="text_237">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="22.8312" y="574.841737" transform="rotate(-0 22.8312 574.841737)">D03R product</text>
     </g>
     <g id="patch_486">
@@ -4612,7 +4621,7 @@ L 163.512 560.913761
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_235">
+    <g id="text_238">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="171.3276" y="574.841737" transform="rotate(-0 171.3276 574.841737)">slurry</text>
     </g>
     <g id="patch_487">
@@ -4623,7 +4632,7 @@ L 241.668 560.913761
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_236">
+    <g id="text_239">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="290.3652" y="574.841932" transform="rotate(-0 290.3652 574.841932)">333</text>
     </g>
     <g id="patch_488">
@@ -4634,8 +4643,8 @@ L 295.776 560.913761
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_237">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="574.841932" transform="rotate(-0 349.884 574.841932)">1.96</text>
+    <g id="text_240">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="349.884" y="574.841932" transform="rotate(-0 349.884 574.841932)">2</text>
     </g>
     <g id="patch_489">
      <path d="M 355.896 583.447837 
@@ -4645,8 +4654,8 @@ L 355.896 560.913761
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_238">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="410.004" y="574.841932" transform="rotate(-0 410.004 574.841932)">0.00168</text>
+    <g id="text_241">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="410.004" y="574.841932" transform="rotate(-0 410.004 574.841932)">0.00172</text>
     </g>
     <g id="patch_490">
      <path d="M 416.016 583.447837 
@@ -4656,7 +4665,7 @@ L 416.016 560.913761
 z
 " style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_239">
+    <g id="text_242">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="475.5348" y="574.841932" transform="rotate(-0 475.5348 574.841932)">5.38</text>
     </g>
     <g id="patch_491">
@@ -4665,10 +4674,10 @@ L 530.6448 583.447837
 L 530.6448 560.913761 
 L 482.148 560.913761 
 z
-" style="fill: #e5eefa; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #e3edfa; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_240">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="574.841932" transform="rotate(-0 525.79512 574.841932)">0.00204</text>
+    <g id="text_243">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="525.79512" y="574.841932" transform="rotate(-0 525.79512 574.841932)">0.00243</text>
     </g>
     <g id="patch_492">
      <path d="M 530.6448 583.447837 
@@ -4676,10 +4685,10 @@ L 579.1416 583.447837
 L 579.1416 560.913761 
 L 530.6448 560.913761 
 z
-" style="fill: #b2cef0; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #b1cdf0; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_241">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="574.841932" transform="rotate(-0 574.29192 574.841932)">0.115</text>
+    <g id="text_244">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="574.29192" y="574.841932" transform="rotate(-0 574.29192 574.841932)">0.125</text>
     </g>
     <g id="patch_493">
      <path d="M 579.1416 583.447837 
@@ -4697,7 +4706,7 @@ L 627.6384 560.913761
 z
 " style="fill: #afccf0; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_242">
+    <g id="text_245">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="671.28552" y="574.841932" transform="rotate(-0 671.28552 574.841932)">0.139</text>
     </g>
     <g id="patch_495">
@@ -4708,7 +4717,7 @@ L 676.1352 560.913761
 z
 " style="fill: #adcbef; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_243">
+    <g id="text_246">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="719.78232" y="574.841932" transform="rotate(-0 719.78232 574.841932)">0.161</text>
     </g>
     <g id="patch_496">
@@ -4733,10 +4742,10 @@ L 870.1224 583.447837
 L 870.1224 560.913761 
 L 821.6256 560.913761 
 z
-" style="fill: #cfe0f6; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #ccdff5; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_244">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="574.841932" transform="rotate(-0 865.27272 574.841932)">0.0118</text>
+    <g id="text_247">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="865.27272" y="574.841932" transform="rotate(-0 865.27272 574.841932)">0.014</text>
     </g>
     <g id="patch_499">
      <path d="M 870.1224 583.447837 
@@ -4744,7 +4753,10 @@ L 918.6192 583.447837
 L 918.6192 560.913761 
 L 870.1224 560.913761 
 z
-" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #eef4fc; stroke: #e5e4e0; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_248">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="913.76952" y="574.841932" transform="rotate(-0 913.76952 574.841932)">0.00058</text>
     </g>
     <g id="patch_500">
      <path d="M 918.6192 583.447837 
@@ -4762,7 +4774,7 @@ L 967.116 560.913761
 z
 " style="fill: #91b9ea; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_245">
+    <g id="text_249">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1010.76312" y="574.841932" transform="rotate(-0 1010.76312 574.841932)">1.53</text>
     </g>
     <g id="patch_502">
@@ -4773,8 +4785,8 @@ L 1015.6128 560.913761
 z
 " style="fill: #fdf3ef; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_246">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1059.25992" y="574.841932" transform="rotate(-0 1059.25992 574.841932)">0.000615</text>
+    <g id="text_250">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1059.25992" y="574.841932" transform="rotate(-0 1059.25992 574.841932)">0.000628</text>
     </g>
     <g id="patch_503">
      <path d="M 1064.1096 583.447837 
@@ -4784,8 +4796,8 @@ L 1064.1096 560.913761
 z
 " style="fill: #fdf3ef; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_247">
-     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1107.75672" y="574.841932" transform="rotate(-0 1107.75672 574.841932)">0.000762</text>
+    <g id="text_251">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1107.75672" y="574.841932" transform="rotate(-0 1107.75672 574.841932)">0.000778</text>
     </g>
     <g id="patch_504">
      <path d="M 1112.6064 583.447837 
@@ -4795,7 +4807,7 @@ L 1112.6064 560.913761
 z
 " style="fill: #fdf3ef; stroke: #e5e4e0; stroke-linejoin: miter"/>
     </g>
-    <g id="text_248">
+    <g id="text_252">
      <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1156.25352" y="574.841932" transform="rotate(-0 1156.25352 574.841932)">0.000848</text>
     </g>
     <g id="patch_505">
@@ -4804,10 +4816,13 @@ L 1209.6 583.447837
 L 1209.6 560.913761 
 L 1161.1032 560.913761 
 z
-" style="fill: #ffffff; stroke: #e5e4e0; stroke-linejoin: miter"/>
+" style="fill: #f9d4c6; stroke: #e5e4e0; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_253">
+     <text style="font-size: 10px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: end" x="1204.75032" y="574.841932" transform="rotate(-0 1204.75032 574.841932)">0.03</text>
     </g>
    </g>
-   <g id="text_249">
+   <g id="text_254">
     <text style="font-weight: 700; font-size: 13px; font-family: 'Trebuchet MS', 'DejaVu Sans'; text-anchor: start" x="7.2" y="16.911406" transform="rotate(-0 7.2 16.911406)">lite: one mass-based solid per vessel: stream table [g/s; L/s at the steady-state density; vessel holdup in L]. Blue is dissolved (l), orange is crystals (s); darker means more flow</text>
    </g>
   </g>

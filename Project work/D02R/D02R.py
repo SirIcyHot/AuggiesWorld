@@ -1,8 +1,8 @@
-"""D02R: B wash of a cake of D and E crystals (the dissolver half of W02R).
+"""D02R: B wash of a cake of D, E and J crystals (the dissolver half of W02R).
 
 The unit::
 
-    cake (D, E crystals + mother liquor) --+
+    cake (D, E, J crystals + mother liquor) --+
                                            +--> D02R --> wash slurry
     FEED_B (pure B) -----------------------+
 
@@ -17,14 +17,13 @@ each species gets its own solid phase, population balance and kinetics, as
 in D01R. ``split_cake`` splits the mixed population by crystal volume:
 every species keeps the cake's size distribution shape, and its own
 crystal mass flow exactly. The cake enters as one stream (liquid, then the
-D and E solids, in that order); PharmaPy maps a feed's k-th solid onto the
+D, E and J solids, in that order); PharmaPy maps a feed's k-th solid onto the
 vessel's k-th solid.
 
 Standalone D02R is fed ``DESIGN_FEED``: a fixed cake (temperature, liquid
 mass flow of each species, and each species' crystals as a mass flow with a
-real size distribution (``design_feed_csd.json``); crystals of species other than D and E, a J
-trace, are counted as dissolved). ``run_unit(cake, cake_flow)`` runs it on
-any other cake.
+real size distribution (``design_feed_csd.json``)). ``run_unit(cake,
+cake_flow)`` runs it on any other cake.
 
 Solubility is D01R's, since B is D01R's antisolvent::
 
@@ -112,7 +111,12 @@ import design_feed  # noqa: E402
 DB_PATH = D01R.DB_PATH
 
 # ---------------------------------------------------------------- settings
-CRYSTAL_SPECIES = ("D", "E")
+# D01R's crystals, J included: the wash has no phase change (all kinetics
+# below are zero), so every species the cake brings passes through as solid.
+# J used to be left out, which made the flowsheet hand W02R's inlet J as
+# dissolved liquid - the whole 0.033 g/s of it, which then built up 57x in
+# the A+B wash recycle loop.
+CRYSTAL_SPECIES = D01R.CRYSTAL_SPECIES
 SOLVENT_NAME = "B"  # the wash solvent and tank charge (the cake liquid's is B/H)
 
 # Fresh wash feed, pure B. D01H's defaults: 0.5 g/s at 25 C.

@@ -104,7 +104,12 @@ import design_feed  # noqa: E402
 DB_PATH = R02R.DEFAULT_DATABASE_PATH
 
 # ---------------------------------------------------------------- settings
-CRYSTAL_SPECIES = ("D", "E")
+# Every solid the cake brings, J included. Only DISSOLVING_SPECIES take
+# part: J is carried as a solid with zero nucleation, growth and
+# dissolution, so D01R's J crystals leave in the product as solid. Leaving
+# J out made the flowsheet hand D03R's inlet J as dissolved liquid.
+CRYSTAL_SPECIES = ("D", "E", "J")
+DISSOLVING_SPECIES = ("D", "E")
 SOLVENT_NAME = "L"  # the tank charge (the cake liquid's solvent is B)
 
 # Fresh solvent feed, pure L. Solubility sets the minimum: at the 20 C tank
@@ -136,21 +141,28 @@ DISSOLVER_DIAMETER = 0.15 * R_SIDE_SCALE ** (1.0 / 3.0)  # m (was 0.15)
 SOLUBILITY_APELBLAT = {
     "D": (-40.8721, -0.00214, 6.836632),
     "E": (-21.0593, -0.01149, 3.422698),
+    # J does not dissolve here (its kinetics are all zero), so this entry
+    # only gives CrystKinetics a saturation to measure against; no rate
+    # reads it. D's coefficients stand in for it.
+    "J": (-40.8721, -0.00214, 6.836632),
 }
 SOLUBILITY_BASIS = "mass_per_mass_solvent"
 
 # Kinetics per species, (k, E_a [J/mol], order), D01R's nucleation and
 # growth. Units: nucleation #/(s m**3 slurry), growth and dissolution um/s.
-NUCL_PRIM = {name: (1.0e10, 0.0, 2.0) for name in CRYSTAL_SPECIES}
+NUCL_PRIM = {name: (1.0e10, 0.0, 2.0) if name in DISSOLVING_SPECIES
+             else (0.0, 0.0, 2.0) for name in CRYSTAL_SPECIES}
 NUCL_SEC = {name: (0.0, 0.0, 0.0, 0.0) for name in CRYSTAL_SPECIES}
-GROWTH = {name: (10.0, 0.0, 1.0) for name in CRYSTAL_SPECIES}
+GROWTH = {name: (10.0, 0.0, 1.0) if name in DISSOLVING_SPECIES
+          else (0.0, 0.0, 1.0) for name in CRYSTAL_SPECIES}
 # k_d is the shrink rate [um/s] at sigma = -1 (crystals in solute-free
 # liquid). 10 um/s: a 1 mm crystal dissolves in ~100 s at sigma = -1, well
 # inside the ~50 min residence time. At 50 um/s (D01R's) the leading edge of
 # the crystal distribution crossed a cell every ~0.2-0.4 s, which held a
 # coupled solver to sub-second steps for hours.
 # The dissolution eigenvalues are now near k_d / dx ~1 /s on the 10 um grid.
-DISSOLUTION = {name: (10.0, 0.0, 1.0) for name in CRYSTAL_SPECIES}
+DISSOLUTION = {name: (10.0, 0.0, 1.0) if name in DISSOLVING_SPECIES
+               else (0.0, 0.0, 1.0) for name in CRYSTAL_SPECIES}
 
 # um. The cake's crystals are put on this grid. 10 um, not 20: the crystals
 # dissolve to nothing, and on 20 um cells the crystal loss and liquid gain

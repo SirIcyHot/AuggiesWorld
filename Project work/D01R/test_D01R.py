@@ -82,19 +82,21 @@ def test_steady_mass_balance(default_run):
 
 
 def test_d_e_crystallize_mostly(default_run):
-    """With 0.02 kg/s of B, over 98 % by mass of each species fed (dissolved
-    and as crystals) leaves as crystals, and over 98 % of what the tank holds
+    """With 0.02 kg/s of B, over 97 % by mass of each species fed (dissolved
+    and as crystals) leaves as crystals, and over 97 % of what the tank holds
     is crystals. The liquid leaving stays saturated, so short of 100 %, up
     to PharmaPy's dilution term on the crystal inlet, which can add ~0.1 %
     to the crystals of a species that crystallizes almost completely (E
-    read 100.06 % in a 28 h tank)."""
+    read 100.06 % in a 28 h tank). D and E reach ~99.9 % held; J is the most
+    soluble of the three (S0 0.0886 against 0.0284 and 0.01505 mol/L), so it
+    settles near 97.9 % held and 98.1 % of the mass fed."""
     *_, profiles, balance = default_run
 
     for species in D01R.CRYSTAL_SPECIES:
         fraction = D01R.fraction_out_as_crystals(balance, species)
-        assert 0.98 < fraction < 1.002, species
+        assert 0.97 < fraction < 1.002, species
         held = profiles.fraction_crystallized[species][-1]
-        assert 0.98 < held < 1.0, species
+        assert 0.97 < held < 1.0, species
 
 
 def test_crystals_stay_on_the_size_grid(default_run):
@@ -111,9 +113,8 @@ def test_crystals_stay_on_the_size_grid(default_run):
 
 
 def test_only_d_e_j_change_phase(default_run):
-    """Only D, E and J have a solid phase. J's solubility is far above its
-    concentration, so its fed crystals only dissolve: J goes solid -> liquid,
-    never the other way."""
+    """Only D, E and J have a solid phase, and B drops the solubility of all
+    three, so each goes liquid -> solid on balance."""
     *_, balance = default_run
     names = D01R.species_names()
 
@@ -121,9 +122,10 @@ def test_only_d_e_j_change_phase(default_run):
         if name not in D01R.SOLID_SPECIES:
             assert balance.to_solid[j] == pytest.approx(0.0, abs=1e-12), name
 
-    j = names.index("J")
-    assert balance.to_solid[j] < 0
-    assert balance.crystal["J"]["growth"] < 0
+    for species in D01R.CRYSTAL_SPECIES:
+        j = names.index(species)
+        assert balance.to_solid[j] > 0, species
+        assert balance.crystal[species]["growth"] > 0, species
 
 
 def test_crystals_gain_what_the_liquid_loses(default_run):

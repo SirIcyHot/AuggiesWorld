@@ -654,7 +654,7 @@ def cake_template_r(names, dissolver=D02R) -> MixedStream:
     solid_frac = np.zeros(len(names))
     solid_frac[[names.index(s) for s in species]] = 1.0 / len(species)
     density = F01R.mixed_density({s: 1.0 for s in species},
-                                 F01R.solid_densities(DB_PATH))
+                                 F01R.solid_densities(DB_PATH, species))
     flow = SlurryFlow(
         path_thermo=str(DB_PATH), name_species=list(names),
         temp=D01R.CRYSTALLIZER_TEMPERATURE, liquid_mass_j=liquid,
@@ -988,7 +988,7 @@ def print_report(cv, wall: float):
         f"{s} {cr02r_out.solids.get(s, 0.0) / max(cr02r_out.solids.get(s, 0.0) + cr02r_out.liquid[names.index(s)], 1e-30):.1%}"
         for s in CR02R.CRYSTAL_SPECIES)
     print(f"  CR02R crystallizes {shares} of the products it makes.")
-    for species in D03R.CRYSTAL_SPECIES:
+    for species in D03R.DISSOLVING_SPECIES:
         j = names.index(species)
         out = table["D03R product"]
         solid = out.solids.get(species, 0.0)

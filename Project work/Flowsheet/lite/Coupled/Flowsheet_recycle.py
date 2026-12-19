@@ -87,10 +87,23 @@ def ida_backend():
     return dae.DAEBackend(options=dict(dae.SOLVER_OPTIONS))
 
 
+JULIA = None  # None: IDA; else a DiffeqpyBackend algorithm key ("rodas5p",
+              # "fbdf"): the same DAE on DifferentialEquations.jl
+
+
+def julia_backend(algorithm):
+    """DifferentialEquations.jl through diffeqpy, as a mass-matrix DAE (the
+    algebraic tear rows get a zero diagonal), same tolerances as IDA."""
+    from PharmaPy.IntegratorBackends import DiffeqpyBackend
+    dae = load("full", "Coupled", "Flowsheet_dae")
+    return DiffeqpyBackend(options=dict(dae.SOLVER_OPTIONS),
+                           algorithm=algorithm)
+
+
 def build_flowsheet(recycle=True, dae=False):
     cv = lc.build_flowsheet()
     if dae:
-        cv.integrator = ida_backend()
+        cv.integrator = julia_backend(JULIA) if JULIA else ida_backend()
     if recycle:
         recycles.attach_feed_recycle(cv, "CR02H", "CR01H", 0,
                                      cr02h_filtrate(cv.members["CR02H"]))
@@ -126,7 +139,7 @@ def print_report(run, wall, recycle, dae):
     cv = run.cv
     stats = cv.tear_statistics
     t_end = run.records["D03R"].time[-1] / 3600
-    solver = "IDA" if dae else "CVode"
+    solver = (f"Julia {JULIA}" if JULIA else "IDA") if dae else "CVode"
     print(f"\nLite solve: ONE ConcurrentVessel on {solver}, "
           f"{cv.solver_state_collection.dim} states, {len(cv.links)} links, "
           f"tears {len(cv.tears)} ({cv.active_tear_mode}; "
@@ -213,16 +226,23 @@ def main(dae=False):
                         default=recycles.RECYCLE_FRACTION,
                         help="share of Filtrate 1 recycled; 0 "
                              "keeps the tear but recycles nothing (a check)")
+    if dae:
+        parser.add_argument("--julia", choices=["rodas5p", "fbdf"],
+                            help="solve the DAE on DifferentialEquations.jl "
+                                 "(diffeqpy) instead of IDA")
     args = parser.parse_args()
+    global JULIA
+    JULIA = getattr(args, "julia", None)
     recycles.RECYCLE_FRACTION = args.recycle_fraction
     recycle = not args.no_recycle
-    suffix = ("_dae" if dae else "")
+    suffix = ("_dae" if dae else "") + (f"_julia_{JULIA}" if JULIA else "")
     out_dir = HERE / (f"results_norecycle{suffix}" if not recycle
                       else f"results_recycle{suffix}"
                       if recycles.RECYCLE_FRACTION == 1.0
                       else f"results_recycle{suffix}_fraction"
                            f"{recycles.RECYCLE_FRACTION:g}")
-    print(f"lite/Coupled recycle flowsheet ({'IDA' if dae else 'CVode'}), "
+    print(f"lite/Coupled recycle flowsheet "
+          f"({(f'Julia {JULIA}' if JULIA else 'IDA') if dae else 'CVode'}), "
           f"recycles {'on' if recycle else 'OFF'}, "
           f"kink width {lc.KINK_WIDTH:g}")
 
@@ -249,7 +269,9 @@ def main(dae=False):
     if recycle:
         recycles.plot_split(coupling.share_log,
                             out_dir / "filtrate1_split.png")
-    if dae:
+    if dae and JULIA:
+        print(f"Julia solver statistics: {run.cv.integrator.statistics}")
+    elif dae:
         print(f"IDA residuals rejected and retried: "
               f"{type(run.cv.integrator).rejected}")
     return run

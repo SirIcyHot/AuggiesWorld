@@ -41,9 +41,13 @@ SHARED_ASSUMPTIONS = [
     "liquor (CAKE_LIQUID_DESIGN).",
     "CR02R's Apelblat solubilities are made up: F's is high so its crystals "
     "dissolve, and D's, E's and J's are set so ~20 % of each crystallizes "
-    "there. D01R gives J a fixed high solubility, so J only dissolves.",
+    "there. The rest crystallizes in D01R, where B lowers all three "
+    "solubilities.",
     "W02H and W02R are each two unit ops, a dissolver vessel (D02H, D02R) "
     "and a filter link (F02H, F02R), drawn as one block.",
+    "D03R dissolves only D and E (D03R.DISSOLVING_SPECIES), so the J crystals "
+    "D01R makes pass through it and leave as solid in the product. The "
+    "dissolved shares quoted for the product are D's and E's.",
 ]
 
 LINK_DISSOLVES = (
@@ -75,7 +79,7 @@ PB_UNITS = {
     "D02H": ("pb", ["F: all kinetics (wash in H)"]),
     "D01H": ("pb", ["F dissolves"]),
     "CR02R": ("pb", ["F dissolves; D, E, J crystallize"]),
-    "D01R": ("pb", ["D, E crystallize; J dissolves"]),
+    "D01R": ("pb", ["D, E, J crystallize"]),
     "D02R": ("pass", ["D, E carried unchanged", "zero kinetics"]),
     "D03R": ("pb", ["D, E dissolve in L"]),
 }
@@ -86,7 +90,7 @@ LITE_UNITS = {
     "D02H": ("mass", ["F dissolves"]),
     "D01H": ("mass", ["F dissolves"]),
     "CR02R": ("mass", ["F dissolves; D, E, J crystallize"]),
-    "D01R": ("mass", ["D, E both ways; J dissolves"]),
+    "D01R": ("mass", ["D, E, J both ways"]),
     "D02R": ("mass", ["no transfer: passes solids on"]),
     "D03R": ("mass", ["D, E dissolve (Apelblat)"]),
 }
