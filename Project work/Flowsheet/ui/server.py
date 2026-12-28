@@ -1,4 +1,4 @@
-"""The local UI server: stdlib only, read-only in this phase.
+"""The local UI server: stdlib only.
 
     conda activate PharmaPy
     cd "Project work/Flowsheet"
@@ -8,18 +8,24 @@
 Nothing here imports PharmaPy or a flowsheet. The server reads run folders
 from ``ui/runs/`` and the plain-data registries (``flowsheet_profiles``,
 ``ui.models``), so it starts instantly and keeps running whatever a solve
-does. Solving happens in ``ui.runner``, as its own process; the Run button
-that drives it is the next phase, and ``/api/models`` already tells the page
-which models are runnable so the button can be wired without a reload.
+does. Solving happens in ``ui.runner``, in its own process, started and
+watched by ``ui.jobs`` -- so a solve that wedges cannot take the page with
+it, and one that stalls can be stopped.
 
 Endpoints
 ---------
 ``GET /api/runs``            the run list, newest first
 ``GET /api/runs/<id>``       one run, every file in one payload
+``DELETE /api/runs/<id>``    forget a run
 ``GET /api/models``          the model registry, with each model's cost
 ``GET /api/flowsheet``       the plant layout: blocks, streams, wash blocks
 ``GET /api/assumptions/<model>``  the written assumptions for a model
-``DELETE /api/runs/<id>``    forget a run
+``GET /api/jobs``            solves started this session
+``POST /api/jobs``           start one; the body is a run config
+``GET /api/jobs/<id>``       status, elapsed, and the live log
+``POST /api/jobs/<id>/cancel``   stop it
+``POST /api/plan``           what a config would cost, and whether it is
+                             already solved -- no solve started
 
 Bound to 127.0.0.1 only: it reads the repository and will later start
 solves, so it is not something to expose on a network.
@@ -37,6 +43,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from . import assumptions as assumptions_mod
+from . import jobs as jobs_mod
 from . import layout, models, runstore
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -49,8 +56,9 @@ CONTENT_TYPES = {".html": "text/html; charset=utf-8",
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "FlowsheetUI/0.1"
+    server_version = "FlowsheetUI/0.2"
     runs_dir: Path = runstore.RUNS_DIR
+    runner: jobs_mod.JobRunner | None = None
 
     # ------------------------------------------------------------ plumbing
     def log_message(self, fmt: str, *args) -> None:        # quieter default
@@ -83,6 +91,90 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def do_POST(self) -> None:                             # noqa: N802
+        path = unquote(urlparse(self.path).path)
+        try:
+            body = self._body()
+        except ValueError as error:
+            return self._error(HTTPStatus.BAD_REQUEST, str(error))
+
+        if path == "/api/jobs":
+            return self._start_job(body)
+        if path == "/api/plan":
+            return self._plan(body)
+        if path.startswith("/api/jobs/") and path.endswith("/cancel"):
+            job_id = path[len("/api/jobs/"):-len("/cancel")].strip("/")
+            job = self.runner.cancel(job_id)
+            if job is None:
+                return self._error(HTTPStatus.NOT_FOUND, f"no job {job_id}")
+            return self._json(job.summary())
+        return self._error(HTTPStatus.NOT_FOUND, "no such endpoint")
+
+    def _body(self) -> dict:
+        length = int(self.headers.get("Content-Length") or 0)
+        if not length:
+            return {}
+        if length > 1_000_000:
+            raise ValueError("body too large")
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ValueError(f"body is not JSON: {error}") from error
+
+    def _config_from(self, body: dict) -> dict:
+        """A run config from the page's form, with the types it forgot."""
+        config = {
+            "model": body.get("model") or "lite",
+            "runtime_s": _number(body.get("runtime_s")),
+            "points": int(body["points"]) if body.get("points") else None,
+            "label": str(body.get("label") or "")[:200],
+            "overrides": dict(body.get("overrides") or {}),
+            "solver": {},
+        }
+        solver = body.get("solver") or {}
+        if solver.get("integrator"):
+            config["solver"]["integrator"] = str(solver["integrator"])
+        for key in ("rtol", "atol", "maxh", "maxkrylov"):
+            if solver.get(key) not in (None, ""):
+                config["solver"][key] = _number(solver[key])
+        return config
+
+    def _plan(self, body: dict) -> None:
+        """What this config would cost, and whether it is already solved."""
+        config = self._config_from(body)
+        model = models.MODELS.get(config["model"])
+        if model is None:
+            return self._error(HTTPStatus.BAD_REQUEST,
+                               f"unknown model {config['model']!r}")
+        estimate = jobs_mod.estimate_minutes(config["model"],
+                                             config["runtime_s"])
+        return self._json({
+            "hash": runstore.config_hash(config),
+            "cached": self.runner.cached(config),
+            "runnable": config["model"] in models.RUNNABLE,
+            "estimate_min": round(estimate, 2),
+            "measured_min": model.wall_min,
+            "cap_min": round(jobs_mod.cap_minutes(config["model"],
+                                                  config["runtime_s"]), 1),
+            "states": model.states,
+            "integrator": model.integrator,
+        })
+
+    def _start_job(self, body: dict) -> None:
+        config = self._config_from(body)
+        if not body.get("force"):
+            cached = self.runner.cached(config)
+            if cached:
+                return self._json({"cached": cached, "started": False,
+                                   "hash": runstore.config_hash(config)})
+        try:
+            job = self.runner.start(config)
+        except ValueError as error:
+            return self._error(HTTPStatus.BAD_REQUEST, str(error))
+        self.runner.forget_finished()
+        return self._json({**job.summary(), "started": True},
+                          HTTPStatus.ACCEPTED)
+
     def do_DELETE(self) -> None:                           # noqa: N802
         path = unquote(urlparse(self.path).path)
         if path.startswith("/api/runs/"):
@@ -109,6 +201,14 @@ class Handler(BaseHTTPRequestHandler):
                                "runnable": list(models.RUNNABLE)})
         if path == "/api/flowsheet":
             return self._json(layout.plant())
+        if path == "/api/jobs":
+            return self._json({"jobs": self.runner.listing()})
+        if path.startswith("/api/jobs/"):
+            job_id = path[len("/api/jobs/"):].strip("/")
+            job = self.runner.get(job_id)
+            if job is None:
+                return self._error(HTTPStatus.NOT_FOUND, f"no job {job_id}")
+            return self._json({**job.summary(), "log": job.log()})
         if path.startswith("/api/assumptions/"):
             key = path[len("/api/assumptions/"):].strip("/")
             return self._json(assumptions_mod.written(key))
@@ -124,6 +224,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(HTTPStatus.NOT_FOUND, f"no file {path}")
         content = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
         self._send(HTTPStatus.OK, target.read_bytes(), content)
+
+
+def _number(value) -> float | None:
+    """A form field as a number, or None; the page sends strings."""
+    if value in (None, ""):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _safe_id(run_id: str) -> bool:
@@ -152,10 +262,13 @@ def serve(port: int = 8765, runs_dir: Path | None = None,
           open_browser: bool = True) -> None:
     Handler.runs_dir = runs_dir or runstore.RUNS_DIR
     Handler.runs_dir.mkdir(parents=True, exist_ok=True)
+    Handler.runner = jobs_mod.JobRunner(Handler.runs_dir)
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
     print(f"Flowsheet UI on {url}")
     print(f"  runs:   {Handler.runs_dir}")
+    print(f"  solver: {Handler.runner.python}")
+    print(f"  can run: {', '.join(models.RUNNABLE)}")
     print(f"  static: {STATIC_DIR}")
     print("  Ctrl-C to stop")
     if open_browser:

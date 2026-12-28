@@ -52,3 +52,22 @@ def solved(adapter):
     cv.integrator = ScipyBackend()
     cv.solve_unit(time_grid=np.linspace(0.0, 300.0, 5), verbose=False)
     return runner._wrap(adapter, cv, 0.0)
+
+
+def pytest_addoption(parser):
+    parser.addoption("--runslow", action="store_true",
+                     help="also run the end-to-end solve (a minute or two)")
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers",
+                            "slow: a real solve; needs --runslow")
+
+
+def pytest_collection_modifyitems(config, items):
+    if config.getoption("--runslow"):
+        return
+    skip = pytest.mark.skip(reason="a real solve; pass --runslow")
+    for item in items:
+        if "slow" in item.keywords:
+            item.add_marker(skip)

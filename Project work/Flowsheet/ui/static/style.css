@@ -39,6 +39,9 @@
   --unit-8: #ec4647;
 
   --ink-series: #3d6382;      /* the single-series ink of a small multiple */
+  --action: #1c62b8;          /* the Run button: darker than unit-1, so the
+                                 label on it clears 4.5:1 */
+  --action-ink: #ffffff;
   --good: #0f7a3d;
   --warn: #9a6400;
   --bad: #b3261e;
@@ -73,7 +76,11 @@
     --unit-7: #9887ef;
     --unit-8: #eb6263;
 
-    --ink-series: #8fb4d0;
+    --action: #6ea8f5;
+    --action-ink: #0b0b0b;
+    --action: #6ea8f5;
+  --action-ink: #0b0b0b;
+  --ink-series: #8fb4d0;
   }
 }
 
@@ -98,6 +105,8 @@
   --unit-6: #0aac23;
   --unit-7: #9887ef;
   --unit-8: #eb6263;
+  --action: #6ea8f5;
+  --action-ink: #0b0b0b;
   --ink-series: #8fb4d0;
 }
 
@@ -283,3 +292,57 @@ table.settings tr.group th { background: var(--surface-3); font-weight: 600; }
 .block.last-in-row::after { content: ""; }
 .plant { align-items: stretch; }
 .plant > .block { height: 100%; }
+
+/* ------------------------------------------------------- the Run form */
+/* Controls sit in one row above what they act on. The cost line and the
+ * log are the two things that make a long solve legible, so neither is
+ * tucked away: the cost before the click, the solver's own output after. */
+.run-panel .controls {
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-start;
+  margin: 10px 0;
+}
+/* Labels on one grid row, inputs on the next, so a field that carries a
+ * hint does not push its own label out of line with the rest. */
+.field { display: grid; grid-template-rows: auto auto auto; gap: 3px; }
+.field > span {
+  font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-muted); align-self: end;
+}
+.field > small {
+  font-size: 11px; color: var(--text-muted); max-width: 22ch;
+  line-height: 1.35;
+}
+.field input, .field select { min-width: 7ch; }
+.field input[type="number"] { width: 9ch; }
+
+button.primary {
+  background: var(--action); border-color: var(--action);
+  color: var(--action-ink);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+button.ghost { background: transparent; }
+button.danger { color: var(--bad); border-color: var(--bad); }
+.cost { font-variant-numeric: tabular-nums; color: var(--text-muted); }
+
+.job { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.job-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.job-head .sub { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Elapsed against the cap. Not progress -- a solver does not report any --
+ * so it is drawn as a plain fill and labelled by the numbers beside it. */
+.bar {
+  height: 4px; background: var(--surface-3); border-radius: 2px;
+  margin: 8px 0; overflow: hidden;
+}
+.bar-fill {
+  height: 100%; background: var(--action); border-radius: 2px;
+  transition: width 1s linear;
+}
+.log {
+  max-height: 260px; overflow: auto; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px;
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word; margin: 8px 0 0;
+}

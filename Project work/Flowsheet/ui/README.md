@@ -5,9 +5,9 @@ unit op and the kinetics it uses, the stream table, the time profiles, the
 assumptions behind the run, and the solver settings — six tabs over one
 solved run.
 
-Phases 0 and 1 of [`PLAN.md`](PLAN.md) are in: the export and the read-only
-UI. The Run button, editable cells and the self-contained HTML export are
-the next phases.
+Phases 0 to 2 of [`PLAN.md`](PLAN.md) are in: the export, the six tabs, and
+the Run button. Editable parameter cells, run comparison and the
+self-contained HTML export are the next phases.
 
 ## Running it
 
@@ -33,13 +33,23 @@ saves its profiles as PNGs; solve a model to get the time series.
 
 ## Solving
 
+The Solver tab has the form: model, plant time, saved points, integrator,
+tolerances. It shows what the solve should cost before you click, streams
+the solver's own output into the page while it runs, and stops a solve that
+passes its cap. A config already solved opens its run instead of solving it
+again — `Solve again anyway` overrides that.
+
+The same thing from a shell:
+
 ```bash
 python -m ui.runner --model lite
 ```
 
-One solve, one process, one run folder under `ui/runs/`. A process per solve
-is not tidiness: the model scripts rewrite the unit modules as they import,
-so a process that has loaded one model cannot be trusted with another.
+Either way it is one solve, one process, one run folder under `ui/runs/`. A
+process per solve is not tidiness: the model scripts rewrite the unit
+modules as they import, so a process that has loaded one model cannot be
+trusted with another. The server never solves in its own process, which is
+also what lets a stuck solve be killed without taking the page down.
 
 ```bash
 python -m ui.runner --model lite --runtime 3600 --points 61   # wiring check
@@ -57,6 +67,7 @@ from your machine.
 | File | What it does |
 |---|---|
 | `server.py` | the stdlib HTTP server; imports no flowsheet |
+| `jobs.py` | solves in flight: start, watch, cap, cancel |
 | `runner.py` | one solve, one process, one run folder |
 | `backfill.py` | imports the repository's saved results as runs |
 | `models.py` | the model registry: scripts, adapters, measured cost |
@@ -96,11 +107,25 @@ a list kept by hand, and each is a test in `tests/ui/test_hazards.py`:
 python -m pytest tests/ui -q
 ```
 
-Thirty tests. They skip themselves if PharmaPy is not importable. The one to
-keep green above all others is
-`test_streams_match_the_scripts_own_table`: the stream table the page shows
-is compared against the lite script's own `save_streams` output for the same
-solved run, to the digit. Everything else the UI says rests on that.
+```bash
+python -m pytest tests/ui -q --runslow
+```
+
+Forty-six tests, in about fourteen seconds; `--runslow` adds the real solve
+and takes a minute or so more. They skip themselves if PharmaPy is not
+importable.
+
+Two matter more than the rest:
+
+- `test_streams_match_the_scripts_own_table` compares the stream table the
+  page shows against the lite script's own `save_streams` for the same
+  solved run, to the digit. Everything else the UI says rests on that.
+- `test_a_run_started_as_the_page_starts_one_reproduces_the_saved_results`
+  solves 16 h through the job runner — the path the button takes — and
+  checks it against `flowsheet_lite_concurrent_streams.json`, which was
+  solved on CVode. Worst disagreement across 163 values: 0.0009 %, median
+  0.00003 %. Two integrators agreeing to five digits is the strongest
+  statement available here that the UI does not change the answer.
 
 ## Colour
 

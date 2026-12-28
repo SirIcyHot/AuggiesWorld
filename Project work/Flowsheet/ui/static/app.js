@@ -1,9 +1,10 @@
-/* The page: six tabs over one run's exported JSON.
+/* The page: six tabs over one run's exported JSON, and the Run button.
  *
- * Read-only in this phase -- it renders whatever `ui/runs/` holds. The Run
- * button and the editable cells come next; the shapes the server already
- * returns (`/api/models` with each model's cost, the parameter grid with its
- * contested flags) are the ones those will use, so wiring them is additive.
+ * Rendering is read-only -- it draws whatever `ui/runs/` holds. Solving is
+ * the Solver tab's form: it posts a config, the server starts a subprocess,
+ * and the page follows its log until a run folder appears and loads itself.
+ * Editable parameter cells come next; the grid already carries the contested
+ * flags they need.
  */
 
 import { lineChart, seriesTable, seriesCsv, formatValue, hideTooltip }
@@ -32,6 +33,10 @@ const state = {
   tab: 'flowsheet', runs: [], runId: null, data: null,
   models: [], plant: null, unit: null, grams: true, logY: false,
   tableView: false,
+  /* The Run form, and the solve it is watching. `form` survives a tab
+   * change, so a long solve can be left running while you read the streams
+   * of the run before it. */
+  form: null, job: null, plan: null, poll: null,
 };
 
 const $ = selector => document.querySelector(selector);
@@ -46,6 +51,19 @@ async function getJSON(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return response.json();
+}
+
+async function postJSON(url, body) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.error || `${url}: ${response.status}`);
+  }
+  return payload;
 }
 
 /* ------------------------------------------------------------- startup */
@@ -868,10 +886,337 @@ function listOf(items) {
 }
 
 /* ------------------------------------------------------------ 6 solver */
+/* ---------------------------------------------------- the Run button */
+/* A solve is a subprocess the server starts and the page watches. Three
+ * things make that honest rather than a spinner: the cost is shown before
+ * the click, from the measured wall times, scaled to the plant time asked;
+ * the solver's own output streams into the page as it arrives, so a slow
+ * solve looks different from a stuck one; and a config already solved
+ * offers its run instead of solving it again. */
+
+const PRESETS = {
+  check: { hours: 1, points: 21,
+    label: 'wiring check -- an hour of plant, enough to see it run' },
+  full: { hours: 16, points: 161,
+    label: 'full run -- 16 h, the time the reports quote' },
+};
+
+function defaultForm() {
+  const run = state.data?.run || {};
+  const runnable = state.models.filter(m => m.runnable);
+  const model = runnable.some(m => m.key === run.model)
+    ? run.model : (runnable[0]?.key || 'lite');
+  return {
+    model,
+    hours: run.runtime_s ? run.runtime_s / 3600 : 16,
+    points: run.points || 161,
+    integrator: run.solver?.integrator || '',
+    rtol: '', atol: '', maxh: '',
+    label: '',
+  };
+}
+
+function formConfig() {
+  const form = state.form;
+  const solver = {};
+  if (form.integrator) solver.integrator = form.integrator;
+  for (const key of ['rtol', 'atol', 'maxh']) {
+    if (form[key] !== '' && form[key] !== null) solver[key] = form[key];
+  }
+  return {
+    model: form.model,
+    runtime_s: Number(form.hours) * 3600,
+    points: Number(form.points) || null,
+    label: form.label,
+    solver,
+    overrides: {},
+  };
+}
+
+function field(label, node, hint) {
+  const wrap = make('label', 'field');
+  wrap.appendChild(make('span', null, label));
+  wrap.appendChild(node);
+  if (hint) wrap.appendChild(make('small', null, hint));
+  return wrap;
+}
+
+function onForm(key, node, cast) {
+  node.addEventListener('change', () => {
+    state.form[key] = cast ? cast(node.value) : node.value;
+    refreshPlan();
+  });
+  return node;
+}
+
+function runPanel() {
+  if (!state.form) state.form = defaultForm();
+  const form = state.form;
+  const panel = make('div', 'panel run-panel');
+  panel.appendChild(make('h2', null, 'Solve'));
+
+  const runnable = state.models.filter(m => m.runnable);
+  const which = runnable.length === 1
+    ? 'the one runnable model is' : 'the runnable models are';
+  panel.appendChild(make('p', 'note',
+    'One solve, one process. The model scripts rewrite the unit modules as '
+    + 'they import, so a process that has loaded one model cannot be trusted '
+    + `with another -- which is why ${which} solved out of process and the `
+    + 'page only watches. Everything else here is view-only until its '
+    + 'adapter is finished.'));
+
+  const row = make('div', 'controls');
+
+  const model = make('select');
+  for (const entry of state.models) {
+    const option = make('option', null,
+      `${entry.key}${entry.runnable ? '' : ' -- view only'}`);
+    option.value = entry.key;
+    option.disabled = !entry.runnable;
+    if (entry.key === form.model) option.selected = true;
+    model.appendChild(option);
+  }
+  row.appendChild(field('model', onForm('model', model)));
+
+  const hours = Object.assign(make('input'), {
+    type: 'number', min: '0.05', step: '0.5', value: String(form.hours),
+  });
+  row.appendChild(field('plant time [h]',
+    onForm('hours', hours, Number)));
+
+  const points = Object.assign(make('input'), {
+    type: 'number', min: '2', step: '10', value: String(form.points),
+  });
+  row.appendChild(field('saved points', onForm('points', points, Number),
+    'how many times the profiles record, not the solver step'));
+
+  const integrator = make('select');
+  for (const [value, text] of [
+    ['', "the script's default"],
+    ['cvode', 'CVode (Assimulo, ODE)'],
+    ['ida', 'IDA (Assimulo, DAE)'],
+    ['scipy', 'LSODA (SciPy, no Assimulo)'],
+  ]) {
+    const option = make('option', null, text);
+    option.value = value;
+    if (value === form.integrator) option.selected = true;
+    integrator.appendChild(option);
+  }
+  row.appendChild(field('integrator', onForm('integrator', integrator)));
+
+  for (const [key, hint] of [['rtol', '1e-6'], ['atol', '1e-8'],
+    ['maxh', 'seconds']]) {
+    const input = Object.assign(make('input'), {
+      type: 'text', value: form[key] === '' ? '' : String(form[key]),
+      placeholder: hint, size: 7,
+    });
+    row.appendChild(field(key, onForm(key, input,
+      v => (v.trim() === '' ? '' : Number(v)))));
+  }
+
+  const label = Object.assign(make('input'), {
+    type: 'text', value: form.label, placeholder: 'what this run is for',
+  });
+  row.appendChild(field('label', onForm('label', label)));
+  panel.appendChild(row);
+
+  const presets = make('div', 'controls');
+  for (const [key, preset] of Object.entries(PRESETS)) {
+    const button = make('button', 'ghost', preset.label);
+    button.addEventListener('click', () => {
+      state.form.hours = preset.hours;
+      state.form.points = preset.points;
+      render();
+      refreshPlan();
+    });
+    presets.appendChild(button);
+  }
+  panel.appendChild(presets);
+
+  /* the cost line, filled by refreshPlan */
+  const cost = make('p', 'note cost', 'working out what this would cost...');
+  cost.id = 'run-cost';
+  panel.appendChild(cost);
+
+  const actions = make('div', 'controls');
+  const go = make('button', 'primary', 'Run');
+  go.id = 'run-go';
+  go.addEventListener('click', () => startRun(false));
+  actions.appendChild(go);
+
+  const again = make('button', 'ghost', 'Solve again anyway');
+  again.id = 'run-again';
+  again.hidden = true;
+  again.addEventListener('click', () => startRun(true));
+  actions.appendChild(again);
+
+  const stop = make('button', 'ghost danger', 'Stop');
+  stop.id = 'run-stop';
+  stop.hidden = true;
+  stop.addEventListener('click', cancelRun);
+  actions.appendChild(stop);
+  panel.appendChild(actions);
+
+  panel.appendChild(jobPanel());
+  return panel;
+}
+
+function jobPanel() {
+  const wrap = make('div', 'job');
+  wrap.id = 'run-job';
+  const job = state.job;
+  if (!job) {
+    wrap.hidden = true;
+    return wrap;
+  }
+  const kind = { done: 'good', failed: 'bad', cancelled: 'warn',
+    'timed out': 'bad' }[job.status] || 'plain';
+  const head = make('div', 'job-head');
+  head.appendChild(flagFor(kind, job.status));
+  head.appendChild(make('b', null, `${job.model} -- run ${job.run_id}`));
+  const elapsed = `${(job.elapsed_s / 60).toFixed(2)} min`;
+  const cap = `${(job.cap_s / 60).toFixed(0)} min cap`;
+  head.appendChild(make('span', 'sub',
+    job.live ? `${elapsed} elapsed, ${cap}` : elapsed));
+  wrap.appendChild(head);
+
+  if (job.message) wrap.appendChild(make('p', 'note', job.message));
+  if (job.live) {
+    const bar = make('div', 'bar');
+    const fill = make('div', 'bar-fill');
+    fill.style.width =
+      `${Math.min(100, (job.elapsed_s / job.cap_s) * 100).toFixed(1)}%`;
+    bar.appendChild(fill);
+    wrap.appendChild(bar);
+  }
+  const log = make('pre', 'log', job.log || '');
+  log.id = 'run-log';
+  wrap.appendChild(log);
+  return wrap;
+}
+
+async function refreshPlan() {
+  const cost = $('#run-cost');
+  if (!cost) return;
+  try {
+    const plan = await postJSON('/api/plan', formConfig());
+    state.plan = plan;
+    const again = $('#run-again');
+    const go = $('#run-go');
+    const parts = [];
+    if (plan.estimate_min) {
+      parts.push(`about ${plan.estimate_min.toFixed(1)} min`
+        + (plan.measured_min
+          ? ` (measured ${plan.measured_min} min for 16 h)` : ''));
+    }
+    if (plan.states) parts.push(`${plan.states} states`);
+    parts.push(`stopped at ${plan.cap_min} min`);
+    if (plan.cached) {
+      parts.push('this exact config is already solved -- Run opens it');
+      if (again) again.hidden = false;
+    } else if (again) {
+      again.hidden = true;
+    }
+    cost.textContent = parts.join(' \u00b7 ');
+    if (go) {
+      go.disabled = !plan.runnable || Boolean(state.job?.live);
+      go.textContent = plan.cached ? 'Open the solved run' : 'Run';
+    }
+  } catch (error) {
+    cost.textContent = `could not work out the cost: ${error.message}`;
+  }
+}
+
+async function startRun(force) {
+  const go = $('#run-go');
+  if (go) go.disabled = true;
+  try {
+    const answer = await postJSON('/api/jobs', { ...formConfig(), force });
+    if (!answer.started && answer.cached) {
+      await refreshRuns();
+      await loadRun(answer.cached);
+      render();
+      return;
+    }
+    state.job = { ...answer, log: '' };
+    render();
+    watchJob(answer.id);
+  } catch (error) {
+    state.job = { status: 'failed', message: error.message, run_id: '--',
+      model: state.form.model, elapsed_s: 0, cap_s: 1, live: false, log: '' };
+    render();
+  }
+}
+
+function watchJob(jobId) {
+  if (state.poll) clearInterval(state.poll);
+  const tick = async () => {
+    let job;
+    try {
+      job = await getJSON(`/api/jobs/${jobId}`);
+    } catch (error) {
+      clearInterval(state.poll);
+      state.poll = null;
+      return;
+    }
+    const wasLive = state.job?.live;
+    state.job = job;
+    paintJob();
+    if (!job.live) {
+      clearInterval(state.poll);
+      state.poll = null;
+      if (wasLive && job.status === 'done') {
+        await refreshRuns();
+        await loadRun(job.run_id);
+      }
+      render();
+    }
+  };
+  state.poll = setInterval(tick, 1200);
+  tick();
+}
+
+/* Repaint only the job block while a solve runs: re-rendering the tab would
+ * take the focus out of whatever field is being edited. */
+function paintJob() {
+  const current = $('#run-job');
+  if (!current) return;
+  const fresh = jobPanel();
+  const log = fresh.querySelector('#run-log');
+  const atBottom = (() => {
+    const old = current.querySelector('#run-log');
+    if (!old) return true;
+    return old.scrollTop + old.clientHeight >= old.scrollHeight - 24;
+  })();
+  current.replaceWith(fresh);
+  if (log && atBottom) log.scrollTop = log.scrollHeight;
+  const stop = $('#run-stop');
+  if (stop) stop.hidden = !state.job?.live;
+  const go = $('#run-go');
+  if (go) go.disabled = Boolean(state.job?.live) || !state.plan?.runnable;
+}
+
+async function cancelRun() {
+  if (!state.job?.id) return;
+  try {
+    state.job = await postJSON(`/api/jobs/${state.job.id}/cancel`, {});
+    paintJob();
+  } catch (error) {
+    /* it finished between the click and the post; the poll will catch up */
+  }
+}
+
 function renderSolver() {
   const host = $('#panel-solver');
   host.textContent = '';
   const run = state.data.run || {};
+
+  host.appendChild(runPanel());
+  refreshPlan();
+  if (state.job?.live) {
+    const stop = $('#run-stop');
+    if (stop) stop.hidden = false;
+  }
 
   const current = make('div', 'panel');
   current.appendChild(make('h2', null, 'This run'));

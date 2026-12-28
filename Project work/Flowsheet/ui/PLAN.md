@@ -242,10 +242,20 @@ Already useful: the stream table, the profiles and the assumptions in one
 place. *Verified by:* it renders the saved `full` run and the saved `lite` run,
 and the numbers match the saved JSON.
 
-**Phase 2 — the Run button, lite only.** `runner.py`, the job queue, live log,
-cancel, run store and cache. Lite solves in ~1.4 min on CVode, which makes the
-edit-rerun loop real. *Verified by:* a lite run started from the UI reproduces
-`lite/Coupled/results/flowsheet_lite_concurrent_streams.json`.
+**Phase 2 — the Run button, lite only.** *(done)* `runner.py`, `jobs.py`,
+live log, cancel, wall-clock cap, run store and cache. Lite solves in ~1.4 min
+on CVode, which makes the edit-rerun loop real. *Verified by:* a lite run
+started through the job runner reproduces
+`lite/Coupled/results/flowsheet_lite_concurrent_streams.json` — worst
+disagreement 0.0009 % across 163 values, median 0.00003 %, against a reference
+solved on CVode rather than LSODA.
+
+Two things the build changed from this plan. The cost shown before the click
+is `startup + solve × share`, not `wall × share`: startup is about half a
+minute of imports and building that does not scale, so the linear estimate
+said 0.09 min for a run that took 0.55. And the cap is generous — four times
+the estimate, never under ten minutes — because a cap that can kill a healthy
+solve is worse than no cap at all.
 
 **Phase 3 — parameter editing.** The registry, the override layer, the
 contested/invalidated flags, "copy as Python", and the effect tests of §4.
