@@ -131,10 +131,9 @@ def _cap_scipy_jacobian_steps(max_factor=1e-2):
     """
     from scipy.integrate._ivp import bdf, radau
 
-    # Either marker: the carousel module applies the same patch, and
-    # whichever is imported first should be the one that wraps.
-    if (getattr(bdf.num_jac, '_step_capped', False)
-            or getattr(bdf.num_jac, '_carousel_capped', False)):
+    # Another module may apply the same patch; whichever is imported first
+    # should be the one that wraps, so the marker is checked before wrapping.
+    if getattr(bdf.num_jac, '_step_capped', False):
         return
     original = bdf.num_jac
 
@@ -144,7 +143,6 @@ def _cap_scipy_jacobian_steps(max_factor=1e-2):
         return original(fun, t, y, f, threshold, factor, sparsity)
 
     num_jac._step_capped = True
-    num_jac._carousel_capped = True
     bdf.num_jac = num_jac
     radau.num_jac = num_jac
 
