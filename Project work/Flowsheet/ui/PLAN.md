@@ -145,47 +145,85 @@ saturation kink costing 25.6 h for 16 h).
 
 ---
 
-## 4. Editing parameters — the three hazards
+## 4. Editing parameters — the three hazards, and what stops them
 
-This is where a naive implementation would quietly lie to you, so it gets a
-registry and a test rather than `setattr` and hope.
+An override layer can fail in three ways that all look like success on screen.
+None of them is handled by a list I keep by hand; each has a mechanism that
+derives the answer from your code, and each was tried against the real
+flowsheet before being written down here.
 
-**Hazard A — constants captured as default arguments.** `CR02H.build_reactor`
-takes `flow_a_push: float = FLOW_A_PUSH`, bound at import. Setting
-`CR02H.FLOW_A_PUSH` later changes nothing. Builders that read the global in the
-body (`CR01H.build_reactor`, `D01R.build_crystallizer`, …) do respond. The
-registry records, per parameter, whether it applies by `setattr` or must be
-passed as a builder kwarg.
+### A — constants captured as default arguments
 
-**Hazard B — the model scripts mutate the unit modules at import.**
+`CR02H.build_reactor(flow_a_push=FLOW_A_PUSH)` binds the value at import, so
+setting `CR02H.FLOW_A_PUSH` later changes nothing.
+
+*Found by* an AST pass over the unit scripts: any `build_*`/`make_*`/`run_*`
+parameter whose default is a bare `Name` that is also a module-level constant.
+Over `Project work/*/` that currently flags 23 parameters, of which exactly one
+is in the flowsheet's build path and is a number you would want to edit —
+`CR02H.FLOW_A_PUSH`. The rest are `database_path` (one database anyway) or
+`runtime` on `run_*` entry points the flowsheet does not call.
+
+*Fixed by* binding the override onto the builder instead of the module:
+`CR02H.build_reactor = partial(CR02H.build_reactor, flow_a_push=value)`. The
+model script's call site is left alone. Verified: with the plain `setattr` the
+built flowsheet's fingerprint is unchanged, with the bound kwarg it moves.
+
+*Kept fixed by* running the AST pass as a test, so a constant that becomes a
+captured default later fails the suite rather than going quiet.
+
+### B — the model scripts rewrite the unit modules at import
+
 `med/Sequential/Flowsheet.py` zeroes nucleation and growth in D02H, D01H, D02R
-and D03R and reassigns `D01R.SOLID_SPECIES`; `full/Coupled/Flowsheet.py`
-reassigns the size grids and calls `set_produce_b`/`set_mass_closing_h`. So the
-order is fixed: **import the model script → apply the UI overrides → build →
-solve.** Any override that the model script itself sets is flagged in the UI as
-contested, with what the model will do to it.
+and D03R; `full/Coupled/Flowsheet.py` replaces the size grids and calls
+`set_produce_b`/`set_mass_closing_h`. An override applied before the model
+script imports is simply overwritten.
 
-**Hazard C — an accepted edit that has no effect.** Each registry entry carries
-a check: perturb the value, rebuild, assert the built object actually moved
-(the kinetics constant, the inlet flow, the grid length). Run as a test over
-the whole registry, so an edit can never be accepted silently without reaching
-the model. A second test asserts every `^[A-Z_]+ =` constant in each unit
-script is either registered or explicitly excluded, so the registry cannot
-drift as you add settings.
+*Found by* snapshotting every upper-case module constant after importing the
+unit scripts and again after importing the model script; the diff is the
+contested set, computed per model, nothing typed in. For `lite/Coupled` that is
+**17 constants**: six `CRYSTAL_SIZE_GRID`s plus `CR02R.F_SIZE_GRID` and
+`PRODUCT_SIZE_GRID` (lite inherits the full model's coarse grids through the
+tier chain — which I had not realised until the diff printed it), and
+`NUCL_PRIM`/`GROWTH` zeroed on D01H, D02H and D03R.
 
-Overrides are a JSON patch — `{"D01R.ANTISOLVENT_FLOW": 0.005}` — stored with
-the run, never written into your `.py` files. "Copy as Python" emits the
-snippet for the cases you want to keep.
+*Fixed by* the order **import model script → apply overrides → build → solve**,
+which is why the run happens in a subprocess with nothing cached.
+
+*Surfaced by* the UI: a contested parameter shows the model's value, your
+value, and what the model did to it, so "D02H growth = 1000" is never
+displayed as live in a model that has set it to zero.
+
+### C — an edit that is accepted but never reaches the model
+
+The catch-all, and the one that covers hazards I have not thought of.
+
+*Found by* fingerprinting the built flowsheet — inlet mass flows and
+temperatures, phase masses and temperatures, every nucleation, growth and
+dissolution constant, jacket flow and inlet temperature — then, for each
+registry entry: perturb, rebuild, assert the fingerprint moved. Verified on
+the real lite build: `D01R.ANTISOLVENT_FLOW` doubled moves it
+(`7583258f` -> `12977056`), `CR02H.FLOW_A_PUSH` doubled does not
+(`7583258f` -> `7583258f`) — the same test that proves the good case catches
+hazard A without being told about it.
+
+*Kept honest by* a second test asserting every `^[A-Z_]+ =` constant in each
+unit script is either registered or explicitly excluded with a reason, so the
+registry cannot drift as you add settings.
+
+### Where edits live
+
+A JSON patch — `{"D01R.ANTISOLVENT_FLOW": 0.005}` — stored with the run, never
+written into your `.py` files. "Copy as Python" emits the snippet for a case
+worth keeping.
 
 Editable in v1: flows, temperatures, charges and compositions; nucleation,
 growth, dissolution and their orders; solubility coefficients; reaction rate
 constants, activation energies and heats; jacket settings; filter solids loss
 and cake moisture; size grids as start/stop/step; runtime, points and every
-solver knob. Not editable: species lists, the reaction stoichiometry, phase
+solver knob. Not editable: species lists, reaction stoichiometry, phase
 topology, the compound database — those change the model's shape, not a number,
 and belong in the scripts.
-
----
 
 ## 5. Phases
 
