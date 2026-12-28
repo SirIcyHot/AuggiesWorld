@@ -1,0 +1,17 @@
+RUN STARTED 2026-12-26 17:48:11
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\cvodes\cvodes.c:3619][CVode] At the end of the first step, there are still some root functions identically 0. This warning will not be issued again.
+CVode     :   132.2 s wall, linear solver krylov, 305 stream numbers
+[WARNING][rank 0][D:\bld\bld\rattler-build_sundials_1782481729\work\sundials\src\cvodes\cvodes.c:3619][CVode] At the end of the first step, there are still some root functions identically 0. This warning will not be issued again.
+JAX+CVode :    65.6 s wall, linear solver krylov, 305 stream numbers
+CasADi    :    31.9 s wall, linear solver krylov, 305 stream numbers
+
+CVode     :  1.00x CVode, max relative difference from CVode 0.000e+00
+JAX+CVode :  2.01x CVode, max relative difference from CVode 8.011e-04
+CasADi    :  4.14x CVode, max relative difference from CVode 5.740e-03
+RUN FINISHED 2026-12-26 17:52:05 exit 0

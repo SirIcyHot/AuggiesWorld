@@ -1,0 +1,37 @@
+RUN STARTED 2026-12-27 05:38:34
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: overflow encountered in square
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2307: RuntimeWarning: overflow encountered in divide
+  ratio = np.maximum(available, 0.0) / np.where(active, demand, 1.0)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: invalid value encountered in subtract
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+IDA       :   360.7 s wall, states (5, 235)
+CasADi+IDAS:    13.0 s wall, states (5, 235)
+
+tear scales, IDA against CasADi:
+  Filtrate 1 recycle           identical  {'temp': 300.0, 'recycle': array([0.00021896, 0.00080904, 0.00080904, 0.00080904, 0.00080904,
+       0.00080904, 0.00080904, 0.00080904, 0.00080904, 0.00080904,
+       0.00080904, 0.00080904])}
+  W02H filtrate H+rest recycle identical  {'temp': 300.0, 'recycle': array([0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005,
+       0.0005, 0.0005, 0.0005, 0.0005])}
+  W02R filtrate A+B recycle    identical  {'temp': 300.0, 'recycle': array([0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005, 0.0005,
+       0.0005, 0.0005, 0.0005, 0.0005])}
+
+tear residual at each leg's own final state, through the stock right-hand side
+  leg        tear                              max abs     relative
+  IDA        Filtrate 1 recycle             9.8340e-11   9.9594e-11
+  IDA        W02H filtrate H+rest recycle   2.7085e-07   2.8904e-07
+  IDA        W02R filtrate A+B recycle      5.5388e-11   4.9876e-11
+  CasADi     Filtrate 1 recycle             2.9503e-01   2.9503e-01
+  CasADi     W02H filtrate H+rest recycle   7.1694e-02   7.1694e-02
+  CasADi     W02R filtrate A+B recycle      1.6558e-03   1.4910e-03
+
+final solver state vectors: 235 entries, max abs gap 6.7042e-01, max relative gap 1.0000e+00
+of which the tear entries: max abs gap 3.0247e-01, max relative gap 1.0000e+00
+RUN FINISHED 2026-12-27 05:44:52 exit 0

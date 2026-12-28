@@ -1,0 +1,72 @@
+RUN STARTED 2026-12-27 05:09:39
+=== atol/rtol 1e-8 1e-6 ===
+atol 1e-08, rtol 1e-06, 7200 s on 5 points
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: overflow encountered in square
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2307: RuntimeWarning: overflow encountered in divide
+  ratio = np.maximum(available, 0.0) / np.where(active, demand, 1.0)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: invalid value encountered in subtract
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+IDA       :   363.4 s wall
+CasADi+IDAS:    12.9 s wall
+
+speed-up over IDA: 28.09x
+  group                          scale     max abs     max rel
+  CR01H liquid               0.0008464   2.912e-06   3.441e-03
+  CR01H solid                0.0003436   6.615e-05   1.925e-01
+  CR02H liquid               0.0008468   3.003e-06   3.546e-03
+  CR02H solid                0.0003434   6.647e-05   1.935e-01
+  CR02R liquid                0.002186   6.451e-05   2.952e-02
+  CR02R solid                8.234e-07   1.945e-07   2.363e-01
+  D01H liquid                0.0005658   6.217e-06   1.099e-02
+  D01H solid                 0.0003192   7.092e-05   2.222e-01
+  D01R liquid                  0.00378   5.624e-05   1.488e-02
+  D01R solid                 5.314e-05   1.257e-05   2.366e-01
+  D02H liquid                0.0005079   2.245e-05   4.420e-02
+  D02H solid                  0.000337   6.897e-05   2.047e-01
+  D02R liquid                0.0005558   1.425e-05   2.565e-02
+  D02R solid                 2.994e-05   8.081e-06   2.699e-01
+  D03R liquid                 0.001572   1.312e-05   8.344e-03
+  D03R solid                 1.315e-06   4.809e-07   3.657e-01
+
+worst stream-scale gap: liquid 4.420e-02, solid 3.657e-01
+=== atol/rtol 1e-12 1e-8 ===
+atol 1e-12, rtol 1e-08, 7200 s on 5 points
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: overflow encountered in square
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+IDA       :   715.0 s wall
+CasADi+IDAS:    15.4 s wall
+
+speed-up over IDA: 46.46x
+  group                          scale     max abs     max rel
+  CR01H liquid               0.0008464   2.912e-06   3.441e-03
+  CR01H solid                0.0003436   6.615e-05   1.925e-01
+  CR02H liquid               0.0008468   3.003e-06   3.546e-03
+  CR02H solid                0.0003434   6.647e-05   1.935e-01
+  CR02R liquid                0.002186   6.451e-05   2.952e-02
+  CR02R solid                8.234e-07   1.945e-07   2.363e-01
+  D01H liquid                0.0005658   6.217e-06   1.099e-02
+  D01H solid                 0.0003192   7.092e-05   2.222e-01
+  D01R liquid                  0.00378   5.624e-05   1.488e-02
+  D01R solid                 5.314e-05   1.257e-05   2.366e-01
+  D02H liquid                0.0005079   2.245e-05   4.420e-02
+  D02H solid                  0.000337   6.898e-05   2.047e-01
+  D02R liquid                0.0005558   1.425e-05   2.565e-02
+  D02R solid                 2.994e-05   8.081e-06   2.699e-01
+  D03R liquid                 0.001572   1.312e-05   8.344e-03
+  D03R solid                 1.315e-06   4.809e-07   3.657e-01
+
+worst stream-scale gap: liquid 4.420e-02, solid 3.657e-01
+RUN FINISHED 2026-12-27 05:28:13 exit 0

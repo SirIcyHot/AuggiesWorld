@@ -1,0 +1,26 @@
+RUN STARTED Sun Dec 27 12:11:12 USEST 2026
+atol 1e-12, rtol 1e-08, 7200 s on 5 points
+IDA       :   707.0 s wall
+CasADi+IDAS:    18.5 s wall
+
+speed-up over IDA: 38.16x
+  group                          scale     max abs     max rel
+  CR01H liquid               0.0008464   1.246e-13   1.472e-10
+  CR01H solid                0.0003436   1.363e-13   3.967e-10
+  CR02H liquid               0.0008468   1.236e-13   1.459e-10
+  CR02H solid                0.0003434   1.516e-13   4.415e-10
+  CR02R liquid                0.002186   1.939e-13   8.869e-11
+  CR02R solid                8.234e-07   5.862e-16   7.120e-10
+  D01H liquid                0.0005658   4.691e-13   8.291e-10
+  D01H solid                 0.0003192   2.548e-13   7.982e-10
+  D01R liquid                  0.00378   3.288e-13   8.699e-11
+  D01R solid                 5.314e-05   2.792e-13   5.255e-09
+  D02H liquid                0.0005079   1.511e-13   2.975e-10
+  D02H solid                  0.000337   1.707e-13   5.064e-10
+  D02R liquid                0.0005558    1.48e-13   2.663e-10
+  D02R solid                 2.994e-05   1.225e-13   4.091e-09
+  D03R liquid                 0.001572   4.366e-13   2.777e-10
+  D03R solid                 1.315e-06   2.288e-14   1.740e-08
+
+worst stream-scale gap: liquid 8.291e-10, solid 1.740e-08
+RUN FINISHED exit 0

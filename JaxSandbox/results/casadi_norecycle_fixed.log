@@ -1,0 +1,25 @@
+RUN STARTED Sun Dec 27 12:04:01 USEST 2026
+stock     :    19.7 s wall, 0 tears, algebraic balance False
+CasADi    :     7.0 s wall, 0 tears, algebraic balance False
+
+speed-up: 2.81x
+  group                          scale     max abs     max rel
+  CR01H liquid               0.0008465   4.423e-10   5.225e-07
+  CR01H solid                0.0002645   7.122e-10   2.693e-06
+  CR02H liquid               0.0008471   3.193e-10   3.770e-07
+  CR02H solid                0.0002639    2.58e-09   9.776e-06
+  CR02R liquid                0.002109   6.351e-10   3.012e-07
+  CR02R solid                5.919e-07   7.395e-12   1.249e-05
+  D01H liquid                0.0005583   4.112e-09   7.365e-06
+  D01H solid                 0.0002345   2.791e-09   1.190e-05
+  D01R liquid                 0.003777    5.34e-09   1.414e-06
+  D01R solid                 3.768e-05   7.475e-10   1.983e-05
+  D02H liquid                0.0005074   1.582e-09   3.119e-06
+  D02H solid                 0.0002548   1.168e-09   4.582e-06
+  D02R liquid                0.0005386   6.067e-10   1.126e-06
+  D02R solid                 1.999e-05   4.671e-10   2.337e-05
+  D03R liquid                 0.001556   1.108e-09   7.117e-07
+  D03R solid                 7.241e-07   1.208e-10   1.668e-04
+
+worst stream-scale gap: liquid 7.365e-06, solid 1.668e-04
+RUN FINISHED exit 0

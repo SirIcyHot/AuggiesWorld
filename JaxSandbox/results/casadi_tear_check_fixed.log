@@ -1,0 +1,38 @@
+RUN STARTED Sun Dec 27 11:50:44 USEST 2026
+IDA       :   359.0 s wall
+CasADi+IDAS:    14.6 s wall
+
+residual at every output time (judge: the IDA run's vessel)
+  t [s]    tear                         max abs residual
+  0        Filtrate 1 recycle           IDA  0.000e+00   CasADi  0.000e+00
+  0        W02H filtrate H+rest recycle IDA  0.000e+00   CasADi  0.000e+00
+  0        W02R filtrate A+B recycle    IDA  0.000e+00   CasADi  0.000e+00
+  1800     Filtrate 1 recycle           IDA  2.078e-09   CasADi  6.396e-10
+  1800     W02H filtrate H+rest recycle IDA  3.618e-11   CasADi  1.352e-11
+  1800     W02R filtrate A+B recycle    IDA  1.293e-08   CasADi  2.220e-16
+  3600     Filtrate 1 recycle           IDA  1.654e-09   CasADi  2.094e-09
+  3600     W02H filtrate H+rest recycle IDA  1.565e-09   CasADi  3.387e-09
+  3600     W02R filtrate A+B recycle    IDA  4.571e-13   CasADi  2.818e-12
+  5400     Filtrate 1 recycle           IDA  3.037e-10   CasADi  2.839e-11
+  5400     W02H filtrate H+rest recycle IDA  3.137e-06   CasADi  2.169e-09
+  5400     W02R filtrate A+B recycle    IDA  7.553e-12   CasADi  2.556e-11
+  7200     Filtrate 1 recycle           IDA  9.834e-11   CasADi  7.772e-16
+  7200     W02H filtrate H+rest recycle IDA  2.709e-07   CasADi  8.993e-15
+  7200     W02R filtrate A+B recycle    IDA  5.539e-11   CasADi  0.000e+00
+
+the same final states judged by the CasADi run's vessel, as a cross-check on the judge
+  Filtrate 1 recycle           IDA  9.834e-11   CasADi  7.772e-16
+  W02H filtrate H+rest recycle IDA  2.709e-07   CasADi  8.993e-15
+  W02R filtrate A+B recycle    IDA  5.539e-11   CasADi  0.000e+00
+
+tear blocks at the final time, scaled units
+  Filtrate 1 recycle
+    IDA    [9.32863e-01 6.21244e-01 9.87416e-01 9.06166e-05 7.54099e-20 0.00000e+00 8.52212e-02 2.03145e-20 1.21741e-20 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00]
+    CasADi [9.32863e-01 6.21244e-01 9.87417e-01 9.06166e-05 0.00000e+00 0.00000e+00 8.52212e-02 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00]
+  W02H filtrate H+rest recycle
+    IDA    [9.37067e-01 4.07477e-21 4.71406e-22 2.71999e-05 9.80620e-22 0.00000e+00 5.25423e-02 1.87892e-20 9.14324e-01 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00]
+    CasADi [9.37067e-01 2.69601e-43 0.00000e+00 2.71998e-05 0.00000e+00 0.00000e+00 5.25420e-02 0.00000e+00 9.14322e-01 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00]
+  W02R filtrate A+B recycle
+    IDA    [1.1105  0.00366 1.      0.      0.      0.      0.      0.      0.      0.      0.      0.      0.     ]
+    CasADi [1.1105  0.00366 1.      0.      0.      0.      0.      0.      0.      0.      0.      0.      0.     ]
+RUN FINISHED exit 0

@@ -1,0 +1,13 @@
+RUN STARTED Mon Dec 28 10:40:59 USEST 2026
+--- stock IDA, algebraic tears (the like-for-like baseline)
+    OK in 219.5 s   (2.73 s simulated per s)
+--- CasADi gmres, no preconditioner, maxh kept
+    {'maxh': 120.0, 'rtol': 1e-06, 'atol': 1e-08, 'linear_solver': 'lapacklu', 'newton_scheme': 'gmres', 'use_preconditioner': False, 'maxsteps': 100000}
+    FAILED: .../casadi/interfaces/sundials/idas_interface.cpp:620: IDASolve returned "IDA_ERR_FAIL". Consult IDAS documentation.
+--- CasADi gmres, no maxh
+    {'rtol': 1e-06, 'atol': 1e-08, 'linear_solver': 'lapacklu', 'newton_scheme': 'gmres', 'use_preconditioner': False, 'maxsteps': 100000}
+    FAILED: .../casadi/interfaces/sundials/idas_interface.cpp:620: IDASolve returned "IDA_ERR_FAIL". Consult IDAS documentation.
+--- CasADi csparse, no maxh
+    {'rtol': 1e-06, 'atol': 1e-08, 'linear_solver': 'csparse', 'maxsteps': 100000}
+    FAILED: .../casadi/interfaces/sundials/idas_interface.cpp:620: IDASolve returned "IDA_CONV_FAIL". Consult IDAS documentation.
+RUN FINISHED exit 0

@@ -1,0 +1,30 @@
+RUN STARTED Sun Dec 27 11:57:21 USEST 2026
+IDA       :   365.4 s wall, 235 states, 3 tears (algebraic), linear solver dense, 192 outlet numbers
+CasADi+IDAS:    14.8 s wall, 235 states, 3 tears (algebraic), linear solver dense, 192 outlet numbers
+
+speed-up over IDA: 24.72x
+max relative difference in the final states: 1.868e-05
+0 of 192 numbers differ by more than 1e-3 (38 by more than 1e-6)
+
+per-stream, against the largest number in the same vessel and phase:
+  group                          scale     max abs     max rel
+  CR01H liquid               0.0008464   2.748e-11   3.247e-08
+  CR01H solid                0.0003436   7.978e-12   2.322e-08
+  CR02H liquid               0.0008468   1.366e-10   1.613e-07
+  CR02H solid                0.0003434   1.476e-10   4.299e-07
+  CR02R liquid                0.002186   9.967e-10   4.560e-07
+  CR02R solid                8.234e-07   1.473e-12   1.789e-06
+  D01H liquid                0.0005658   4.944e-11   8.738e-08
+  D01H solid                 0.0003192   5.513e-10   1.727e-06
+  D01R liquid                  0.00378   1.436e-09   3.799e-07
+  D01R solid                 5.314e-05   1.599e-10   3.010e-06
+  D02H liquid                0.0005079   7.279e-10   1.433e-06
+  D02H solid                  0.000337   5.263e-10   1.562e-06
+  D02R liquid                0.0005558   9.468e-11   1.704e-07
+  D02R solid                 2.994e-05   1.094e-10   3.654e-06
+  D03R liquid                 0.001572   2.087e-10   1.328e-07
+  D03R solid                 1.315e-06   4.723e-13   3.592e-07
+
+worst stream-scale difference: 3.654e-06
+largest absolute difference anywhere: 1.436e-09
+RUN FINISHED exit 0

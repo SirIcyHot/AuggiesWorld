@@ -1,0 +1,30 @@
+RUN STARTED 2026-12-27 05:02:22
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: overflow encountered in square
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2307: RuntimeWarning: overflow encountered in divide
+  ratio = np.maximum(available, 0.0) / np.where(active, demand, 1.0)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: invalid value encountered in subtract
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+IDA       :   361.3 s wall, grid [   0. 1800. 3600. 5400. 7200.], trajectory (5, 192)
+CasADi+IDAS:    13.1 s wall, grid [   0. 1800. 3600. 5400. 7200.], trajectory (5, 192)
+
+CasADi's final row against each IDA row:
+  IDA t =      0.0 s   worst stream-scale gap 4.792e-01
+  IDA t =   1800.0 s   worst stream-scale gap 6.630e+04
+  IDA t =   3600.0 s   worst stream-scale gap 2.460e+02
+  IDA t =   5400.0 s   worst stream-scale gap 3.203e+00
+  IDA t =   7200.0 s   worst stream-scale gap 3.657e-01
+
+row for row on the shared grid:
+  t =      0.0 /      0.0   worst stream-scale gap 0.000e+00
+  t =   1800.0 /   1800.0   worst stream-scale gap 3.163e-01
+  t =   3600.0 /   3600.0   worst stream-scale gap 6.756e-01
+  t =   5400.0 /   5400.0   worst stream-scale gap 4.160e-01
+  t =   7200.0 /   7200.0   worst stream-scale gap 3.657e-01
+RUN FINISHED 2026-12-27 05:08:40 exit 0

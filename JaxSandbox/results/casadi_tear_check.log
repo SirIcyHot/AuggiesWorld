@@ -1,0 +1,50 @@
+RUN STARTED 2026-12-27 05:45:51
+Could not find cannot import name 'dopri5' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'rodas' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find cannot import name 'odassl' from 'assimulo.lib' (C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\assimulo\lib\__init__.py)
+Could not find ODEPACK functions.
+Could not find RADAR5
+Could not find GLIMDA.
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: overflow encountered in square
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2307: RuntimeWarning: overflow encountered in divide
+  ratio = np.maximum(available, 0.0) / np.where(active, demand, 1.0)
+C:\Users\17asi\miniconda3\envs\PharmaPy\Lib\site-packages\PharmaPy\MultiPhaseVessel.py:2255: RuntimeWarning: invalid value encountered in subtract
+  blended = ratio - (ratio - lower) ** 2 / (4.0 * width)
+IDA       :   363.0 s wall
+CasADi+IDAS:    12.9 s wall
+
+residual at every output time (judge: the IDA run's vessel)
+  t [s]    tear                         max abs residual
+  0        Filtrate 1 recycle           IDA  0.000e+00   CasADi  0.000e+00
+  0        W02H filtrate H+rest recycle IDA  0.000e+00   CasADi  0.000e+00
+  0        W02R filtrate A+B recycle    IDA  0.000e+00   CasADi  0.000e+00
+  1800     Filtrate 1 recycle           IDA  2.078e-09   CasADi  3.588e-01
+  1800     W02H filtrate H+rest recycle IDA  3.618e-11   CasADi  2.128e-03
+  1800     W02R filtrate A+B recycle    IDA  1.293e-08   CasADi  2.066e-08
+  3600     Filtrate 1 recycle           IDA  1.654e-09   CasADi  3.141e-01
+  3600     W02H filtrate H+rest recycle IDA  1.565e-09   CasADi  7.190e-03
+  3600     W02R filtrate A+B recycle    IDA  4.571e-13   CasADi  2.154e-05
+  5400     Filtrate 1 recycle           IDA  3.037e-10   CasADi  2.976e-01
+  5400     W02H filtrate H+rest recycle IDA  3.137e-06   CasADi  2.924e-02
+  5400     W02R filtrate A+B recycle    IDA  7.553e-12   CasADi  3.634e-04
+  7200     Filtrate 1 recycle           IDA  9.834e-11   CasADi  2.950e-01
+  7200     W02H filtrate H+rest recycle IDA  2.709e-07   CasADi  7.169e-02
+  7200     W02R filtrate A+B recycle    IDA  5.539e-11   CasADi  1.656e-03
+
+the same final states judged by the CasADi run's vessel, as a cross-check on the judge
+  Filtrate 1 recycle           IDA  9.834e-11   CasADi  2.950e-01
+  W02H filtrate H+rest recycle IDA  2.709e-07   CasADi  7.169e-02
+  W02R filtrate A+B recycle    IDA  5.539e-11   CasADi  1.656e-03
+
+tear blocks at the final time, scaled units
+  Filtrate 1 recycle
+    IDA    [9.32863e-01 6.21244e-01 9.87416e-01 9.06166e-05 7.54099e-20 0.00000e+00 8.52212e-02 2.03145e-20 1.21741e-20 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00]
+    CasADi [0.92717 0.92371 1.      0.      0.      0.      0.      0.      0.      0.      0.      0.      0.     ]
+  W02H filtrate H+rest recycle
+    IDA    [9.37067e-01 4.07477e-21 4.71406e-22 2.71999e-05 9.80620e-22 0.00000e+00 5.25423e-02 1.87892e-20 9.14324e-01 0.00000e+00 0.00000e+00 0.00000e+00 0.00000e+00]
+    CasADi [0.93707 0.      0.      0.      0.      0.      0.      0.      1.      0.      0.      0.      0.     ]
+  W02R filtrate A+B recycle
+    IDA    [1.1105  0.00366 1.      0.      0.      0.      0.      0.      0.      0.      0.      0.      0.     ]
+    CasADi [1.1105 0.     1.     0.     0.     0.     0.     0.     0.     0.     0.     0.     0.    ]
+RUN FINISHED 2026-12-27 05:52:11 exit 0

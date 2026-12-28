@@ -1,0 +1,55 @@
+RUN STARTED 2026-12-27 05:01:08
+IDA       :   362.1 s wall (cached casadi_dae_ida.npz)
+CasADi+IDAS:    13.3 s wall, 235 states, 3 tears (algebraic), linear solver dense, 192 outlet numbers
+
+speed-up over IDA: 27.26x
+max relative difference in the final states: 8.823e-01
+71 of 192 numbers differ by more than 1e-3 (76 by more than 1e-6)
+  D02H liquid[5]                     IDA   2.54447e-05  CasADi   2.99382e-06  rel 8.823e-01
+  D01H liquid[2]                     IDA   1.15421e-09  CasADi   2.23298e-10  rel 8.065e-01
+  D02H liquid[2]                     IDA   1.51106e-08  CasADi   3.11842e-09  rel 7.936e-01
+  CR02R liquid[2]                    IDA    4.0592e-10  CasADi   9.09911e-11  rel 7.758e-01
+  D01R liquid[2]                     IDA   1.77748e-10  CasADi   4.35073e-11  rel 7.552e-01
+  D01H liquid[5]                     IDA   1.97644e-06  CasADi   5.12336e-07  rel 7.408e-01
+  D03R liquid[0]                     IDA   1.32079e-08  CasADi   4.32122e-09  rel 6.728e-01
+  D03R liquid[5]                     IDA   9.71654e-13  CasADi    3.5231e-13  rel 6.193e-01
+  D02R liquid[0]                     IDA   2.03681e-06  CasADi   8.96652e-07  rel 5.598e-01
+  D03R liquid[9]                     IDA   1.14424e-11  CasADi   5.31637e-12  rel 5.354e-01
+  D03R liquid[7]                     IDA   7.46928e-08  CasADi   3.67371e-08  rel 5.082e-01
+  D03R liquid[6]                     IDA   9.87443e-10  CasADi   4.87293e-10  rel 5.065e-01
+  D03R liquid[8]                     IDA   2.90015e-09  CasADi   1.48393e-09  rel 4.883e-01
+  D02R liquid[5]                     IDA   1.54487e-10  CasADi   7.95739e-11  rel 4.849e-01
+  D02R liquid[3]                     IDA   1.30462e-09  CasADi   7.29346e-10  rel 4.410e-01
+  D02R liquid[4]                     IDA   1.44398e-09  CasADi   8.26838e-10  rel 4.274e-01
+  CR02R liquid[1]                    IDA   1.99108e-06  CasADi    1.2077e-06  rel 3.934e-01
+  D03R solid[9]                      IDA   1.31491e-06  CasADi   8.34052e-07  rel 3.657e-01
+  D01H liquid[0]                     IDA   7.28541e-07  CasADi    4.6937e-07  rel 3.557e-01
+  D01H liquid[1]                     IDA   4.33188e-06  CasADi    2.7944e-06  rel 3.549e-01
+  D02R liquid[9]                     IDA    1.7391e-09  CasADi   1.13884e-09  rel 3.452e-01
+  D03R solid[3]                      IDA    5.4096e-08  CasADi   3.55162e-08  rel 3.435e-01
+  D02R solid[9]                      IDA   5.14646e-06  CasADi   3.39761e-06  rel 3.398e-01
+  D03R liquid[3]                     IDA   5.18448e-06  CasADi    3.4282e-06  rel 3.388e-01
+  D02R solid[3]                      IDA   2.03275e-05  CasADi   1.35476e-05  rel 3.335e-01
+
+per-stream, against the largest number in the same vessel and phase:
+  group                          scale     max abs     max rel
+  CR01H liquid               0.0008464   2.912e-06   3.441e-03
+  CR01H solid                0.0003436   6.615e-05   1.925e-01
+  CR02H liquid               0.0008468   3.003e-06   3.546e-03
+  CR02H solid                0.0003434   6.647e-05   1.935e-01
+  CR02R liquid                0.002186   6.451e-05   2.952e-02
+  CR02R solid                8.234e-07   1.945e-07   2.363e-01
+  D01H liquid                0.0005658   6.217e-06   1.099e-02
+  D01H solid                 0.0003192   7.092e-05   2.222e-01
+  D01R liquid                  0.00378   5.624e-05   1.488e-02
+  D01R solid                 5.314e-05   1.257e-05   2.366e-01
+  D02H liquid                0.0005079   2.245e-05   4.420e-02
+  D02H solid                  0.000337   6.897e-05   2.047e-01
+  D02R liquid                0.0005558   1.425e-05   2.565e-02
+  D02R solid                 2.994e-05   8.081e-06   2.699e-01
+  D03R liquid                 0.001572   1.312e-05   8.344e-03
+  D03R solid                 1.315e-06   4.809e-07   3.657e-01
+
+worst stream-scale difference: 3.657e-01
+largest absolute difference anywhere: 7.092e-05
+RUN FINISHED 2026-12-27 05:01:25 exit 0
