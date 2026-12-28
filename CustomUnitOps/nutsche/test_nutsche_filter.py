@@ -45,7 +45,8 @@ from NutscheFilter_Refactored import (Fouling, NutscheFilter, SlurryFlow,
                                       switch_feed)
 
 # ------------------------------------------------------------------ fixtures
-DATA_PATH = os.path.join(os.path.dirname(__file__), os.pardir, 'tests',
+DATA_PATH = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir,
+                         'tests',
                          'Flowsheet', 'data', 'compound_database.json')
 
 SPECIES = ['A', 'B', 'C', 'D', 'solvent']

@@ -33,7 +33,8 @@ from PharmaPy.Streams_Refactored import LiquidStream
 from continuous_filter import SlurryFlow, flow_from_stream, stream_from_flow
 from continuous_filter_mpv import ContinuousFilter
 
-DATA_PATH = os.path.join(os.path.dirname(__file__), os.pardir, 'tests',
+DATA_PATH = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir,
+                         'tests',
                          'Flowsheet', 'data', 'compound_database.json')
 
 SPECIES = ['A', 'B', 'C', 'D', 'solvent']

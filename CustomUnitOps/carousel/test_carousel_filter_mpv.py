@@ -36,7 +36,8 @@ from PharmaPy.Streams_Refactored import LiquidStream
 from CarouselFilter_Refactored import (CarouselFilter, SlurryFlow, Station,
                                  stream_from_flow)
 
-DATA_PATH = os.path.join(os.path.dirname(__file__), os.pardir, 'tests',
+DATA_PATH = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir,
+                         'tests',
                          'Flowsheet', 'data', 'compound_database.json')
 
 SPECIES = ['A', 'B', 'C', 'D', 'solvent']

@@ -1,22 +1,22 @@
-"""End-to-end flowsheet test: MSMPR crystallizer --> carousel filter.
+"""End-to-end flowsheet test: MSMPR crystallizer --> belt filter.
 
-PharmaPy's own SimulationExec connects the two units, so the carousel takes
-its feed exactly as any refactored unit does: Connections hands it the
-crystallizer's Outlet as a template and the outlet trajectory (``outputs``)
-as ``y_upstream``, and the feed buffer integrates that trajectory, crystal
-size distribution included, cycle by cycle.
+The two units are connected by PharmaPy's own SimulationExec, so the filter
+receives its feed exactly as any refactored unit does: Connections hands it
+the crystallizer's Outlet as a template and the outlet trajectory
+(``outputs``) as ``y_upstream``, and the vessel interpolates that trajectory,
+crystal size distribution included, on every right-hand side evaluation.
 
 The crystallizer is the one from tests/Flowsheet/FlowsheetTester.py
 (stage 8), on the scipy backend.
 
 Checks:
 
-- the carousel receives a trajectory carrying the CSD and the feed rate;
-- the feed the carousel resolves equals what the crystallizer discharged;
-- crystals are conserved over the whole run: what came in is in the buffer,
-  the chambers, or the cake discharged so far;
-- each discharged cake carries the CSD the crystallizer produced over the
-  cycle in which that charge was collected.
+- the filter receives a trajectory carrying the CSD and the feed rate;
+- the feed the filter resolves equals what the crystallizer discharged;
+- crystals are conserved over the whole run: what came in left as cake or
+  is still on the belt;
+- the cake's CSD at the end is the crystallizer's from one belt residence
+  time earlier.
 
 Run with MKL_THREADING_LAYER=SEQUENTIAL if numpy's MKL crashes loading its
 threading layer (Windows fatal exception 0xc06d007f).
@@ -38,9 +38,10 @@ from PharmaPy.SimExec import SimulationExec
 from PharmaPy.Streams_Refactored import LiquidStream
 from PharmaPy.Utilities import CoolingWater
 
-from CarouselFilter_Refactored import CarouselFilter, Station
+from continuous_filter_mpv import ContinuousFilter
 
-PATH = os.path.join(os.path.dirname(__file__), os.pardir, 'tests',
+PATH = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir,
+                    'tests',
                     'Flowsheet', 'data', 'compound_database.json')
 
 # Crystallizer, as FlowsheetTester stage 8.
@@ -62,9 +63,10 @@ VESSEL_DIAM = 0.4
 
 RUNTIME = 3600.0
 
-CYCLE = 120.0
-STATIONS = [Station('filter', 5e4), Station('wash', 5e4),
-            Station('deliquor', 8e4), Station('discharge', 0.0)]
+# Belt: 1.5 m at 5 mm/s, a 300 s residence time.
+BELT = dict(belt_length=1.5, belt_width=0.05, belt_speed=0.005,
+            num_cells=30, deltaP=5e4, resist_medium=1e10, alpha=1e10)
+RESIDENCE = BELT['belt_length'] / BELT['belt_speed']
 
 
 def cryst_solid():
@@ -92,14 +94,13 @@ def crystallizer():
     return unit
 
 
-def carousel_filter():
-    unit = CarouselFilter(STATIONS, chamber_diam=0.05, cycle_time=CYCLE,
-                          alpha=1e10)
+def belt_filter():
+    filt = ContinuousFilter(**BELT)
     conc = np.array([0., 0., CONC_CRYST, 0., 0.])
-    unit.Phases = [LiquidPhase(PATH, temp=TEMP_CRYST, mass_conc=conc,
+    filt.Phases = [LiquidPhase(PATH, temp=TEMP_CRYST, mass_conc=conc,
                                vol=VOL, name_solv='solvent'),
                    cryst_solid()]
-    return unit
+    return filt
 
 
 @pytest.fixture(scope='module')
@@ -107,14 +108,14 @@ def flowsheet():
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
 
-        flst = SimulationExec(PATH, flowsheet='CR01 --> CF01')
+        flst = SimulationExec(PATH, flowsheet='CR01 --> F01')
         flst.CR01 = crystallizer()
-        flst.CF01 = carousel_filter()
+        flst.F01 = belt_filter()
 
         grid = np.linspace(0, RUNTIME, 361)
         flst.SolveFlowsheet(
             kwargs_run={'CR01': {'time_grid': grid, 'verbose': False},
-                        'CF01': {'time_grid': grid, 'verbose': False}},
+                        'F01': {'time_grid': grid, 'verbose': False}},
             verbose=False)
 
     return flst
@@ -125,12 +126,16 @@ def crystal_flow(distrib, vol_flow):
     return np.asarray(distrib) * np.asarray(vol_flow)[..., None]
 
 
+def crystal_mass_flow(filt, flow):
+    return filt.belt.solids_per_area(flow)
+
+
 def mean_size(flow):
     return np.sum(flow * X_GR ** 4) / np.sum(flow * X_GR ** 3)
 
 
-def test_carousel_receives_the_upstream_trajectory(flowsheet):
-    stream = flowsheet.CF01.inlet_connections[0].stream
+def test_filter_receives_the_upstream_trajectory(flowsheet):
+    stream = flowsheet.F01.inlet_connections[0].stream
 
     arrived = getattr(stream, 'y_inlet', None)
     if not arrived:
@@ -143,11 +148,13 @@ def test_carousel_receives_the_upstream_trajectory(flowsheet):
 
 
 def test_resolved_feed_equals_crystallizer_discharge(flowsheet):
-    cr, carousel = flowsheet.CR01, flowsheet.CF01
+    cr, filt = flowsheet.CR01, flowsheet.F01
     out = cr.outputs
 
-    # After the solve the boundary holds the feed at the final time.
-    bnd = carousel.cake.boundary
+    # The filter's boundary at the final time, as its right-hand side sees it.
+    filt.summary(time_index=-1)
+    bnd = filt.belt.boundary
+
     discharged = crystal_flow(out['distrib'][-1], out['vol_flow'][-1])
 
     np.testing.assert_allclose(bnd['crystal_flow'], discharged, rtol=1e-6,
@@ -155,49 +162,42 @@ def test_resolved_feed_equals_crystallizer_discharge(flowsheet):
 
 
 def test_crystals_are_conserved_over_the_run(flowsheet):
-    cr, carousel = flowsheet.CR01, flowsheet.CF01
+    cr, filt = flowsheet.CR01, flowsheet.F01
     out = cr.outputs
 
     t_cr = np.asarray(cr.result.time)
-    flows = crystal_flow(out['distrib'], out['vol_flow'])
-    fed = carousel.cake.solids_per_area(np.trapezoid(flows, t_cr, axis=0))
+    feed_mass = crystal_mass_flow(filt, crystal_flow(out['distrib'],
+                                                     out['vol_flow']))
+    fed = np.trapezoid(feed_mass, t_cr)
 
     assert fed > 0, 'the crystallizer produced no crystals'
 
-    inv = carousel.inventory()
-    held = carousel.cake.solids_per_area(
-        inv['buffer_crystals'] + inv['chamber_crystals']
-        + inv['discharged_crystals'])
+    t_f = np.asarray(filt.result.time)
+    discharged = np.trapezoid(filt.result.cake_solid_mass_flow, t_f)
+    holdup = filt.result.holdup_solid[-1] - filt.result.holdup_solid[0]
 
-    assert held == pytest.approx(fed, rel=2e-3)
-    assert carousel.cake.solids_per_area(inv['discharged_crystals']) > 0
+    assert discharged + holdup == pytest.approx(fed, rel=2e-3)
 
 
-def test_each_cake_carries_the_csd_of_its_collection_cycle(flowsheet):
-    cr, carousel = flowsheet.CR01, flowsheet.CF01
+def test_cake_csd_is_the_crystallizer_csd_one_residence_earlier(flowsheet):
+    cr, filt = flowsheet.CR01, flowsheet.F01
     out = cr.outputs
 
     t_cr = np.asarray(cr.result.time)
     flows = crystal_flow(out['distrib'], out['vol_flow'])
 
-    n = carousel.num_stations
-    record = carousel.cycle_log[-1]
+    sizes = np.array([mean_size(f) if f.sum() > 0 else np.nan
+                      for f in flows])
 
-    # Discharged at the end of cycle k, collected during cycle k - n.
-    k = record['cycle']
-    t0, t1 = (k - n - 1) * CYCLE, (k - n) * CYCLE
+    cake = np.asarray(filt.result.cake_distrib)[-1]
+    cake_size = mean_size(cake)
 
-    fine_t = np.linspace(t0, t1, 241)
-    window = np.array([np.interp(fine_t, t_cr, flows[:, b])
-                       for b in range(len(X_GR))]).T
-    collected = np.trapezoid(window, fine_t, axis=0)
+    # Upwind transport is plug flow plus some numerical mixing, so the cake
+    # resembles the feed of about one residence time ago, not of now. The
+    # crystallizer's product is still coarsening at this point, which is
+    # what makes the comparison discriminating.
+    lagged = np.interp(t_cr[-1] - RESIDENCE, t_cr, sizes)
+    now = sizes[-1]
 
-    # Compared with the crystallizer's product NOW, which is still
-    # coarsening: the cake must look like the collection window instead.
-    now = flows[-1]
-
-    cake_size = mean_size(record['discharged_crystals'])
-
-    assert abs(cake_size - mean_size(collected)) < abs(
-        cake_size - mean_size(now))
-    assert cake_size == pytest.approx(mean_size(collected), rel=2e-3)
+    assert abs(cake_size - lagged) < abs(cake_size - now)
+    assert cake_size == pytest.approx(lagged, rel=2e-3)
