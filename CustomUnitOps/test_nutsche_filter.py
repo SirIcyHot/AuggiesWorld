@@ -1,7 +1,5 @@
 """Tests for NutscheFilter (NutscheFilter_Refactored).
 
-- the same charge and steps give the carousel's discharged cake (lumped and
-  depth-resolved, wet and dried);
 - the cake builds up and is back at zero after the discharge step, whatever
   its length, and each cycle repeats the last;
 - the cake may be discharged after any step, and leaves as a slurry that is
@@ -12,11 +10,14 @@
 - only a clean step touches the cloth, which it rinses and cleans exactly as
   Fouling says; discharging the cake leaves it alone;
 - in a ConcurrentVessel the feed goes to one filter at a time and all of it
-  arrives; schedules that would lose feed are refused.
+  arrives; schedules that would lose feed are refused;
+- the model traces: JAX, JAX+CVode and CasADi compile it and return scipy's
+  cake. These skip when jax or casadi is not installed.
 
-Self-contained but for the first item: the tests that compare the two units
-skip when CarouselFilter_Refactored is not importable, so this file travels
-with the nutsche module alone.
+Self-contained: this file imports nothing but PharmaPy and the nutsche
+module itself, so the two travel together on their own. The cross-check
+against the indexing carousel needs both units and lives apart, in
+test_nutsche_vs_carousel.py.
 
 Run with MKL_THREADING_LAYER=SEQUENTIAL if numpy crashes on import (Windows).
 """
@@ -42,23 +43,6 @@ from NutscheFilter_Refactored import (Fouling, NutscheFilter, SlurryFlow,
                                       Step, StepSchedule, check_switching,
                                       concurrent_sparsity, stream_from_flow,
                                       switch_feed)
-
-# The carousel is NOT needed to test the nutsche filter; it is imported only
-# for the two tests that deliberately compare the two units, and they skip
-# when it is absent. Everything else here stands alone.
-try:
-    # Its own Fouling: the carousel matches that argument on the class, so
-    # it will not take the identical dataclass the nutsche module defines.
-    from CarouselFilter_Refactored import (CarouselCVode, CarouselFilter,
-                                           Fouling as CarouselFouling,
-                                           Station)
-    from test_carousel_filter_mpv import make_carousel
-except ImportError:                                  # pragma: no cover
-    CarouselCVode = CarouselFilter = Station = make_carousel = None
-    CarouselFouling = None
-
-needs_carousel = pytest.mark.skipif(
-    CarouselFilter is None, reason='CarouselFilter_Refactored not available')
 
 # ------------------------------------------------------------------ fixtures
 DATA_PATH = os.path.join(os.path.dirname(__file__), os.pardir, 'tests',
@@ -171,58 +155,19 @@ def dried():
 
 def test_is_a_vessel_in_its_own_right():
     assert NutscheFilter.__bases__ == (MultiPhaseVessel,)
-    # The module must stand alone: a nutsche pull request carries no carousel.
-    source = open(__file__.replace('test_nutsche_filter',
-                                   'NutscheFilter_Refactored'),
-                  encoding='utf-8').read()
-    assert 'CarouselFilter' not in source
-    assert 'CarouselCakeMechanism' not in source
+    # A nutsche pull request carries no carousel, so the module may not name
+    # one at all and these tests may not import one. (This file's docstring
+    # still says where the cross-check went, hence the narrower rule here.)
+    def read(name):
+        return open(__file__.replace('test_nutsche_filter', name),
+                    encoding='utf-8').read()
 
-
-@needs_carousel
-def test_is_not_a_carousel():
-    assert not issubclass(NutscheFilter, CarouselFilter)
-
-
-@needs_carousel
-@pytest.mark.parametrize('cells', [None, 6])
-def test_matches_a_carousel_chamber(cells):
-    kwargs = {'axial_cells': cells}
-    stations = [Station('filter', 5e4), Station('wash', 5e4, wash=True),
-                Station('deliquor', 8e4), Station('discharge')]
-    if cells:
-        pytest.importorskip('assimulo')
-        kwargs['integrator'] = CarouselCVode(options={
-            'maxh': 60.0, 'rtol': 1e-6, 'atol': 1e-9, 'verbosity': 50})
-    carousel = make_carousel(station_list=stations, **kwargs)
-    carousel.WashInlet = wash_stream()
-    carousel.solve_unit(time_grid=np.linspace(0, 6 * T, 61), verbose=False)
-    last = carousel.cycle_log[-1]
-    solids = carousel.cake.solids_per_area(last['discharged_crystals'])
-    liquid = last['discharged_liquid'].sum()
-
-    cake = run(make_nutsche(axial_cells=cells)).cycle_log[-1]
-    # The first fill carries half a valve stroke more than one cycle's feed.
-    assert cake['discharged_solids'] == pytest.approx(solids, rel=1e-3)
-    assert cake['lod'] == pytest.approx(liquid / (liquid + solids), rel=1e-3)
-
-
-@needs_carousel
-def test_dried_cake_matches_a_carousel_chamber(dried):
-    stations = [Station('filter', 5e4), Station('wash', 5e4, wash=True),
-                Station('deliquor', 8e4),
-                Station('dry', 8e4, drying=True, gas_temp=340.0),
-                Station('discharge')]
-    carousel = make_carousel(station_list=stations,
-                             fouling=CarouselFouling(1e10))
-    carousel.WashInlet = wash_stream()
-    carousel.solve_unit(time_grid=np.linspace(0, 7 * T, 71), verbose=False)
-    last, cake = carousel.cycle_log[-1], dried.cycle_log[0]
-    assert cake['discharged_temp'] == pytest.approx(last['discharged_temp'],
-                                                    abs=0.1)
-    assert cake['cloth_at_discharge'] == pytest.approx(
-        last['cloth_at_discharge'], rel=1e-4)
-    assert cake['lod'] < 1e-5
+    module = read('NutscheFilter_Refactored')
+    assert 'arousel' not in module
+    for source in (module, read('test_nutsche_filter')):
+        for line in source.splitlines():
+            if line.startswith(('import ', 'from ')):
+                assert 'arousel' not in line
 
 
 def test_cake_builds_up_and_resets(dried):
@@ -392,6 +337,56 @@ def test_jacobian_pattern_covers_every_dependence():
             moved = y.copy()
             moved[j] += 1.0
             np.testing.assert_array_equal(unit.unit_model(time, moved), base)
+
+
+# The traced backends are the only reason this module routes its array work
+# through PharmaPy.xp. Nothing else in this file would notice if a plain
+# `or 0.0`, a nested-list concatenate or an `.any()` on a state crept back
+# in and broke tracing, so these are that guard. They are also the slowest
+# tests here: each backend traces and compiles the right-hand side afresh.
+TRACED_BACKENDS = ('jax', 'jax+cvode', 'casadi')
+
+
+def traced_integrator(name):
+    """A traced backend, skipped when its library is not installed.
+
+    maxh is left to configure_solver, which floors it at max_step whatever
+    the backend; a traced CVode run without it stalls in the drying step.
+    """
+    pytest.importorskip('casadi' if name == 'casadi' else 'jax')
+    from PharmaPy.TracedBackends import (CasadiBackend, JaxAssimuloBackend,
+                                         JaxBackend)
+    if name == 'jax':
+        return JaxBackend(options={'rtol': 1e-6})
+    if name == 'jax+cvode':
+        pytest.importorskip('assimulo')
+        return JaxAssimuloBackend(options={'rtol': 1e-6, 'atol': 1e-9,
+                                           'verbosity': 50})
+    return CasadiBackend(options={'rtol': 1e-6, 'atol': 1e-9})
+
+
+@pytest.mark.parametrize('name', TRACED_BACKENDS)
+def test_traced_backends_give_the_same_cake(name, dried):
+    """JAX, JAX+CVode and CasADi trace the model and agree with scipy.
+
+    The same charge, steps and fouling as the ``dried`` fixture, which
+    solved on scipy's BDF, so the two cakes compare directly. The compiled
+    model is asserted to exist as well: without it the run would have
+    stayed on numpy and agreed for the wrong reason.
+    """
+    unit = make_nutsche(cycle(dry=True),
+                        fouling=Fouling(1e10, rinse_recovery=0.5,
+                                        clean_every=2),
+                        integrator=traced_integrator(name))
+    run(unit, cycles=2)
+    assert unit.integrator.model is not None        # it really did trace
+    cake, ref = unit.cycle_log[-1], dried.cycle_log[-1]
+    assert cake['discharged_solids'] == pytest.approx(
+        ref['discharged_solids'], rel=1e-4)
+    assert cake['cloth_at_discharge'] == pytest.approx(
+        ref['cloth_at_discharge'], rel=1e-4)
+    # Both are dry; lod is around 1e-7, where a relative bound means little.
+    assert cake['lod'] < 1e-5 and ref['lod'] < 1e-5
 
 
 def test_schedule_refuses_nonsense():
