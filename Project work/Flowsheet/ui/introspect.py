@@ -95,11 +95,32 @@ def fingerprint_items(cv) -> list[tuple[str, str, Any]]:
                               round(_finite(getattr(part, "mass_flow", 0.0)), 12)))
                 items.append((name, f"inlet{index}.temp",
                               round(_finite(getattr(part, "temp", 0.0)), 9)))
+        # Vessel geometry and heat transfer. These reach the solver through
+        # the energy balance, not through any phase, so a fingerprint of the
+        # phases alone calls a diameter or a film coefficient inert.
+        for attr in ("diam", "diam_tank", "vol_tank", "area_base", "area_ht",
+                     "h_conv", "u_ht", "temp_ref", "isothermal", "adiabatic",
+                     "ht_mode"):
+            value = getattr(vessel, attr, None)
+            if isinstance(value, bool) or isinstance(value, str):
+                items.append((name, f"vessel.{attr}", value))
+            elif isinstance(value, (int, float)):
+                items.append((name, f"vessel.{attr}",
+                              round(_finite(value), 12)))
+
         for index, phase in enumerate(vessel.Phases):
             items.append((name, f"phase{index}.mass",
                           round(_finite(getattr(phase, "mass", 0.0)), 12)))
             items.append((name, f"phase{index}.temp",
                           round(_finite(getattr(phase, "temp", 0.0)), 9)))
+            # What the phase is made of, not only how much of it there is:
+            # an initial composition changes the fractions and nothing else.
+            for attr in ("mass_frac", "mole_frac", "mass_conc", "conc"):
+                value = getattr(phase, attr, None)
+                if isinstance(value, np.ndarray) and value.size:
+                    items.append((name, f"phase{index}.{attr}",
+                                  [round(float(v), 12)
+                                   for v in np.ravel(value)]))
             for label, params in _kinetics(phase).items():
                 items.append((name, f"phase{index}.{label}", params))
             grid = _grid(phase)
@@ -113,8 +134,27 @@ def fingerprint_items(cv) -> list[tuple[str, str, Any]]:
                           round(_finite(getattr(utility, "mass_flow", 0.0)), 12)))
             items.append((name, "utility.temp_in",
                           round(_finite(getattr(utility, "temp_in", 0.0)), 9)))
+        # The lite model's transfer laws. Lite has no population balances:
+        # each vessel carries one law per species, holding the solubility
+        # read off the medium model's kinetics and whether that species
+        # grows or dissolves. Everything lite does to the solids is in
+        # here, so leaving it out would call every solubility inert.
+        for index, law in enumerate(getattr(vessel, "lite_laws", None) or []):
+            items.append((name, f"law{index}.species",
+                          str(getattr(law, "species", ""))))
+            items.append((name, f"law{index}.grows",
+                          bool(getattr(law, "grows", False))))
+            items.append((name, f"law{index}.dissolves",
+                          bool(getattr(law, "dissolves", False))))
+            kinetics = getattr(law, "kinetics", None)
+            for attr in ("params", "coeff_solub", "solubility_type",
+                         "custom_sol", "temp_ref"):
+                value = getattr(kinetics, attr, None)
+                if value is None or callable(value):
+                    continue
+                items.append((name, f"law{index}.{attr}", _numbers(value)))
+
         reactions = _reactions(vessel)
-        # (link state is added after the member loop)
         if reactions is not None:
             for index, region in enumerate(reactions["regions"]):
                 items.append((name, f"rxn{index}.params", region["params"]))
@@ -141,6 +181,23 @@ def fingerprint_items(cv) -> list[tuple[str, str, Any]]:
             if isinstance(value, (int, float)):
                 items.append((label, f"link.{attr}", round(float(value), 12)))
     return items
+
+
+def _numbers(value: Any) -> Any:
+    """A comparable, rounded form of whatever a kinetics object holds."""
+    if isinstance(value, dict):
+        return {str(key): _numbers(item) for key, item in sorted(value.items())}
+    if isinstance(value, np.ndarray):
+        if value.dtype == object:
+            return [_numbers(item) for item in np.ravel(value)]
+        return [round(float(v), 12) for v in np.ravel(value)]
+    if isinstance(value, (list, tuple)):
+        return [_numbers(item) for item in value]
+    if isinstance(value, (bool, str)) or value is None:
+        return value
+    if isinstance(value, (int, float, np.generic)):
+        return round(float(value), 12)
+    return repr(value)
 
 
 def fingerprint(cv) -> str:
@@ -281,7 +338,6 @@ def unit_info(cv, species: list[str]) -> dict[str, dict]:
                 "solubility_basis": _solubility_basis(phase),
             })
         reactions = _reactions(vessel)
-        # (link state is added after the member loop)
         out[name] = {
             "class": type(vessel).__name__,
             "module": type(vessel).__module__,

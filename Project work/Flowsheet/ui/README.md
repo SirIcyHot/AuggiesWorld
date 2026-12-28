@@ -5,9 +5,9 @@ unit op and the kinetics it uses, the stream table, the time profiles, the
 assumptions behind the run, and the solver settings — six tabs over one
 solved run.
 
-Phases 0 to 2 of [`PLAN.md`](PLAN.md) are in: the export, the six tabs, and
-the Run button. Editable parameter cells, run comparison and the
-self-contained HTML export are the next phases.
+Phases 0 to 3 of [`PLAN.md`](PLAN.md) are in: the export, the six tabs, the
+Run button, and editable parameters. Run comparison and the self-contained
+HTML export are what is left.
 
 ## Running it
 
@@ -30,6 +30,58 @@ python -m ui.backfill
 That imports every model's saved stream table — the real CVode and IDA runs
 — as a view-only run. They hold the final time only, because the repository
 saves its profiles as PNGs; solve a model to get the time series.
+
+## Editing
+
+Every constant in the Unit ops grid that can be changed is an input. Type a
+value and it joins a queue at the top of the page; `Solve with these edits`
+starts a run with them, `Copy as Python` gives you the same edits as a
+snippet to paste into a script. **Your `.py` files are never written to** —
+the edits are applied to the imported modules after the model script has
+run and before the flowsheet is built, which is the only window in which
+they stick.
+
+A value is refused before anything starts if it is not finite, outside its
+bounds (a mass fraction above one, a negative absolute temperature), or the
+wrong shape — a growth triple is `k_g, Ea, order`, and PharmaPy reads those
+three positionally, so a pair would be a crash deep inside a mechanism
+rather than a message. The same check runs again in the solving process
+against the real objects, because that is the one holding the actual tuple.
+
+### Which edits reach the solver
+
+```bash
+python -m ui.prove --model lite
+```
+
+This perturbs every constant, rebuilds the flowsheet, and watches the build
+fingerprint — hazard C of `PLAN.md` applied to all 219 of them at once. It
+takes about half a minute and writes `ui/proof/<model>.json`, which the grid
+reads to badge each row. For lite, of 219 constants: **94 proven at the
+build, 9 read while the solver runs, 29 unproven, 10 with nothing to
+perturb, 20 aliases, 5 whose perturbation breaks the build, and 51 that
+this model never reads** (27 dead, 24 belonging to units lite does not
+have).
+
+The categories exist because a silent fingerprint does not mean an inert
+parameter, and treating it as one would be hazard C in reverse:
+
+| badge | what it means |
+|---|---|
+| reaches the solver | perturbing it changed the built flowsheet |
+| read while solving | a law handed to the solver reads it on every call — `D01R.ANTISOLVENT_K_B` inside the solubility closure |
+| read into a law | fixed when the flowsheet is built, then held inside a function — `D01R.SOLUBILITY_S0` |
+| unproven | a builder reads it and the build did not change; allowed, flagged |
+| alias | the script copies it from somewhere else, so edit that instead |
+| not read | nothing reads it outside its reports and its standalone run |
+
+Running the prover found three things worth knowing about the scripts, none
+of which is visible from reading one unit file: the lite model never reads
+51 of its units' constants; `D02H`, `F02H`, `F02R` and `CR02R` take twenty
+of their settings from another unit by assignment, so editing the copy does
+nothing; and the fingerprint I had been trusting was blind to vessel
+geometry, phase composition and the lite transfer laws, which made 43 live
+parameters look dead until it was widened.
 
 ## Solving
 
@@ -68,6 +120,8 @@ from your machine.
 |---|---|
 | `server.py` | the stdlib HTTP server; imports no flowsheet |
 | `jobs.py` | solves in flight: start, watch, cap, cancel |
+| `registry.py` | what can be edited, in what units, within what bounds |
+| `prove.py` | which edits reach the solver, found by trying them |
 | `runner.py` | one solve, one process, one run folder |
 | `backfill.py` | imports the repository's saved results as runs |
 | `models.py` | the model registry: scripts, adapters, measured cost |
@@ -111,8 +165,8 @@ python -m pytest tests/ui -q
 python -m pytest tests/ui -q --runslow
 ```
 
-Forty-six tests, in about fourteen seconds; `--runslow` adds the real solve
-and takes a minute or so more. They skip themselves if PharmaPy is not
+Ninety-five tests, in about sixteen seconds; `--runslow` adds three real
+solves and takes four minutes more. They skip themselves if PharmaPy is not
 importable.
 
 Two matter more than the rest:
@@ -126,6 +180,13 @@ Two matter more than the rest:
   solved on CVode. Worst disagreement across 163 values: 0.0009 %, median
   0.00003 %. Two integrators agreeing to five digits is the strongest
   statement available here that the UI does not change the answer.
+- `test_an_edit_changes_the_answer_in_the_direction_it_should` doubles
+  D01R's antisolvent flow and requires the B in its outlet to double and
+  the dissolved D+E+J to fall. Worth reading for what it found: the
+  baseline already crystallizes about 99 % of the three, so doubling the
+  antisolvent moves the crystal mass by 0.04 % and the dissolved tail by
+  5.7 %. If you are looking for the effect of that parameter, the tail is
+  where it is.
 
 ## Colour
 

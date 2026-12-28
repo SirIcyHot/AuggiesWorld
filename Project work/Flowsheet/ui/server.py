@@ -26,6 +26,11 @@ Endpoints
 ``POST /api/jobs/<id>/cancel``   stop it
 ``POST /api/plan``           what a config would cost, and whether it is
                              already solved -- no solve started
+``GET /api/parameters/<run>``    what can be edited in that run's model,
+                             with the proof that each edit reaches the solver
+``POST /api/validate``       check a set of edits without solving: bounds,
+                             shapes, and which assumptions they argue with
+``POST /api/python``         the same edits as a Python snippet
 
 Bound to 127.0.0.1 only: it reads the repository and will later start
 solves, so it is not something to expose on a network.
@@ -44,7 +49,7 @@ from urllib.parse import unquote, urlparse
 
 from . import assumptions as assumptions_mod
 from . import jobs as jobs_mod
-from . import layout, models, runstore
+from . import layout, models, prove, registry, runstore
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 CONTENT_TYPES = {".html": "text/html; charset=utf-8",
@@ -102,6 +107,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._start_job(body)
         if path == "/api/plan":
             return self._plan(body)
+        if path == "/api/validate":
+            return self._validate(body)
+        if path == "/api/python":
+            return self._python(body)
         if path.startswith("/api/jobs/") and path.endswith("/cancel"):
             job_id = path[len("/api/jobs/"):-len("/cancel")].strip("/")
             job = self.runner.cancel(job_id)
@@ -138,6 +147,84 @@ class Handler(BaseHTTPRequestHandler):
             if solver.get(key) not in (None, ""):
                 config["solver"][key] = _number(solver[key])
         return config
+
+    # ------------------------------------------------- editing a run
+    def _run_constants(self, run_id: str) -> tuple[dict, dict, dict]:
+        """``(run, {key: row}, proof)`` for a stored run.
+
+        The rows come from the run's own ``units.json``, so what the page
+        offers to edit is what that run was actually built with, not what
+        the scripts say today.
+        """
+        if not _safe_id(run_id):
+            raise KeyError(run_id)
+        stored = runstore.load(run_id, self.runs_dir)
+        if not stored:
+            raise KeyError(run_id)
+        rows: dict[str, dict] = {}
+        for unit, detail in (stored.get("units", {}).get("units") or {}).items():
+            for row in detail.get("constants") or []:
+                rows[row["key"]] = row
+        model_key = (stored.get("run") or {}).get("model") or ""
+        return stored, rows, prove.parameters(model_key)
+
+    def _parameters(self, run_id: str) -> None:
+        try:
+            stored, rows, proof = self._run_constants(run_id)
+        except KeyError:
+            return self._error(HTTPStatus.NOT_FOUND, f"no run {run_id}")
+        by_unit: dict[str, list[dict]] = {}
+        for unit, detail in (stored.get("units", {}).get("units") or {}).items():
+            by_unit[unit] = detail.get("constants") or []
+        built = registry.build(by_unit, proof)
+        model_key = (stored.get("run") or {}).get("model") or ""
+        built["model"] = model_key
+        built["proved"] = bool(proof)
+        built["proof_note"] = "" if proof else (
+            f"No proof cache for {model_key}: run "
+            f"`python -m ui.prove --model {model_key}` to find out which "
+            f"edits reach the solver. Until then every editable constant "
+            f"is offered unproven.")
+        return self._json(built)
+
+    def _validate(self, body: dict) -> None:
+        run_id = str(body.get("run") or "")
+        try:
+            stored, rows, proof = self._run_constants(run_id)
+        except KeyError:
+            return self._error(HTTPStatus.NOT_FOUND, f"no run {run_id}")
+        patch = dict(body.get("overrides") or {})
+        current = {key: row.get("value") for key, row in rows.items()}
+        clean, problems = _check(patch, rows)
+        contested = (stored.get("units", {}).get("contested") or {})
+        from . import assumptions as assumptions_mod
+
+        return self._json({
+            "ok": not problems,
+            "problems": problems,
+            "count": len(clean),
+            "argued_with": assumptions_mod.argued_with(clean, contested),
+            "unproven": [
+                {"key": key,
+                 "how": proof.get(key, {}).get("how", "unknown"),
+                 "note": proof.get(key, {}).get("note", "")}
+                for key in sorted(clean)
+                if proof.get(key, {}).get("how") not in ("build", None)],
+            "current": {key: current.get(key) for key in clean},
+        })
+
+    def _python(self, body: dict) -> None:
+        run_id = str(body.get("run") or "")
+        try:
+            stored, rows, _proof = self._run_constants(run_id)
+        except KeyError:
+            return self._error(HTTPStatus.NOT_FOUND, f"no run {run_id}")
+        patch = dict(body.get("overrides") or {})
+        clean, problems = _check(patch, rows)
+        if problems:
+            return self._error(HTTPStatus.BAD_REQUEST, problems[0]["message"])
+        current = {key: rows[key].get("value") for key in clean}
+        return self._json({"python": registry.as_python(clean, current)})
 
     def _plan(self, body: dict) -> None:
         """What this config would cost, and whether it is already solved."""
@@ -203,6 +290,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(layout.plant())
         if path == "/api/jobs":
             return self._json({"jobs": self.runner.listing()})
+        if path.startswith("/api/parameters/"):
+            run_id = path[len("/api/parameters/"):].strip("/")
+            return self._parameters(run_id)
         if path.startswith("/api/jobs/"):
             job_id = path[len("/api/jobs/"):].strip("/")
             job = self.runner.get(job_id)
@@ -224,6 +314,55 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(HTTPStatus.NOT_FOUND, f"no file {path}")
         content = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
         self._send(HTTPStatus.OK, target.read_bytes(), content)
+
+
+def _check(patch: dict, rows: dict) -> tuple[dict, list]:
+    """Validate a patch against a run's stored constants.
+
+    The server has no flowsheet, so "what shape is this constant" comes
+    from the exported row rather than from the module. The runner
+    validates again against the real object before it applies anything;
+    this pass is so the page can say no without starting a process.
+    """
+    clean: dict = {}
+    problems: list[dict] = []
+    for key, value in patch.items():
+        row = rows.get(key)
+        if row is None:
+            problems.append({"key": key,
+                             "message": f"{key}: not a constant of this run"})
+            continue
+        if not registry.entry(row).get("editable", False):
+            problems.append({"key": key, "message":
+                             f"{key}: {registry.entry(row)['reason']}"})
+            continue
+        try:
+            clean[key] = registry.validate(key, value, _shape(row))
+        except registry.Invalid as error:
+            problems.append({"key": key, "message": str(error)})
+    return clean, problems
+
+
+def _shape(row: dict):
+    """A stand-in for the live constant, in the right shape.
+
+    ``units.json`` abbreviates a long grid to ``{cells, start, stop,
+    step}``; validation needs something array-shaped to compare against,
+    so the grid is rebuilt from that summary.
+    """
+    import numpy as np
+
+    value = row.get("value")
+    if row.get("kind") == "grid" and isinstance(value, dict):
+        start = float(value.get("start", 0.0))
+        step = float(value.get("step") or 1.0)
+        return np.arange(start, float(value.get("stop", start)) + step * 0.5,
+                         step)
+    if row.get("kind") in ("array", "grid") and isinstance(value, list):
+        return np.asarray(value, dtype=float)
+    if row.get("kind") == "tuple" and isinstance(value, list):
+        return tuple(value)
+    return value
 
 
 def _number(value) -> float | None:

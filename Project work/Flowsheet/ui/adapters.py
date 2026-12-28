@@ -33,6 +33,8 @@ class Adapter:
         self.module: ModuleType | None = None
         self.before: dict[str, str] = {}
         self.after: dict[str, str] = {}
+        self.override_notes: list[dict] = []
+        self.vessel_names: list[str] = []
 
     # ---------------------------------------------------------- loading
     def load(self, overrides: dict | None = None) -> ModuleType:
@@ -42,17 +44,40 @@ class Adapter:
         constants as it imports, so an override applied earlier would be
         overwritten. ``before``/``after`` bracket that import so the UI can
         show which constants the model took over.
+
+        Overrides are validated here against the real objects before
+        anything is set. The server validates too, from the exported
+        shapes, but this is the check that matters: it is the only one
+        holding the actual tuple whose length PharmaPy will read
+        positionally, and it runs whether the value came from the page,
+        the command line or a script.
         """
-        from . import introspect
+        from . import introspect, registry
 
         units = models.unit_modules()
         self.before = introspect.snapshot(units)
         self.module = models.load(self.key)
         units = models.unit_modules()          # same objects, rewritten
         self.after = introspect.snapshot(units)
+        self.override_notes = []
         if overrides:
             from . import overrides as override_layer
-            override_layer.apply(overrides, units)
+
+            current = {}
+            for key in overrides:
+                module_name, _, attribute = key.partition(".")
+                module = units.get(module_name)
+                if module is None or not hasattr(module, attribute):
+                    raise ValueError(
+                        f"{key}: no such constant. The modules this model "
+                        f"has are {', '.join(sorted(units))}.")
+                current[key] = getattr(module, attribute)
+            clean, problems = registry.check(overrides, current)
+            if problems:
+                raise ValueError("these overrides were refused:\n  "
+                                 + "\n  ".join(p["message"]
+                                                for p in problems))
+            self.override_notes = override_layer.apply(clean, units)
         return self.module
 
     def build(self):

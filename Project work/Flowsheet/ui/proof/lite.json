@@ -1,0 +1,1684 @@
+{
+ "by_how": {
+  "absent": 24,
+  "alias": 20,
+  "build": 94,
+  "captured-by-law": 2,
+  "error": 5,
+  "no-population-balance": 1,
+  "solve-time": 7,
+  "unprovable": 10,
+  "unproven": 29,
+  "unread": 27
+ },
+ "fingerprint": "1de70181053f",
+ "model": "lite",
+ "parameters": {
+  "CR01H.ACTIVATION_ENERGIES": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.B_ORDER": {
+   "group": "Kinetics",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR01H.CHARGE_COMPOSITION": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "CR01H.COOLANT_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.COOLANT_MASS_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.COOLANT_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "build_reactor() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "build_reactor"
+   ]
+  },
+  "CR01H.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "grid",
+   "note": "build_reactor() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "build_reactor"
+   ]
+  },
+  "CR01H.FEED_A": {
+   "group": "Feeds",
+   "how": "unproven",
+   "kind": "mapping",
+   "note": "build_reactor() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "build_reactor"
+   ]
+  },
+  "CR01H.FEED_B": {
+   "group": "Feeds",
+   "how": "error",
+   "kind": "mapping",
+   "note": "the build raised ValueError with this constant perturbed: Solute mass fractions sum to 1.39643 > 1.",
+   "reaches": false
+  },
+  "CR01H.FEED_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR01H.FLOW_A": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.FLOW_B": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.GROWTH": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.G_ORDER": {
+   "group": "Kinetics",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR01H.HEAT_OF_REACTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.INITIAL_REACTOR": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "CR01H.INITIAL_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.KB_PRIM": {
+   "group": "Kinetics",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR01H.KG_GROWTH": {
+   "group": "Kinetics",
+   "how": "no-population-balance",
+   "kind": "number",
+   "note": "this model has no population balances, so the size grids and the nucleation, growth and dissolution kinetics are not read -- the lite transfer law uses the solubility and its own rate instead",
+   "reaches": false
+  },
+  "CR01H.KINETICS_TEMP_REF": {
+   "group": "Kinetics",
+   "how": "unproven",
+   "kind": "number",
+   "note": "build_kinetics() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "build_kinetics"
+   ]
+  },
+  "CR01H.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR01H.PARAMS_F_DUMMY": {
+   "group": "Other",
+   "how": "unproven",
+   "kind": "array",
+   "note": "build_kinetics() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "build_kinetics"
+   ]
+  },
+  "CR01H.PRODUCE_B": {
+   "group": "Other",
+   "how": "unproven",
+   "kind": "bool",
+   "note": "set_produce_b() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "set_produce_b"
+   ]
+  },
+  "CR01H.R01H_REACTIONS": {
+   "group": "Kinetics",
+   "how": "unproven",
+   "kind": "tuple",
+   "note": "set_produce_b() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "set_produce_b"
+   ]
+  },
+  "CR01H.RATE_CONSTANTS": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.REACTOR_DIAMETER": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.REACTOR_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.REACTOR_VOLUME": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR01H.SOLUBILITY_B1": {
+   "group": "Solubility",
+   "how": "solve-time",
+   "kind": "number",
+   "note": "the build does not read this, but the function make_solubility_function() defines does -- a law handed to the solver and called while it integrates. The edit takes effect without changing the build, so proving it needs a solve rather than a rebuild.",
+   "reaches": true,
+   "readers": [
+    "make_solubility_function"
+   ]
+  },
+  "CR01H.SOLUBILITY_B2": {
+   "group": "Solubility",
+   "how": "solve-time",
+   "kind": "number",
+   "note": "the build does not read this, but the function make_solubility_function() defines does -- a law handed to the solver and called while it integrates. The edit takes effect without changing the build, so proving it needs a solve rather than a rebuild.",
+   "reaches": true,
+   "readers": [
+    "make_solubility_function"
+   ]
+  },
+  "CR01H.SOLUBILITY_M1": {
+   "group": "Solubility",
+   "how": "solve-time",
+   "kind": "number",
+   "note": "the build does not read this, but the function make_solubility_function() defines does -- a law handed to the solver and called while it integrates. The edit takes effect without changing the build, so proving it needs a solve rather than a rebuild.",
+   "reaches": true,
+   "readers": [
+    "make_solubility_function"
+   ]
+  },
+  "CR01H.SOLUBILITY_M2": {
+   "group": "Solubility",
+   "how": "solve-time",
+   "kind": "number",
+   "note": "the build does not read this, but the function make_solubility_function() defines does -- a law handed to the solver and called while it integrates. The edit takes effect without changing the build, so proving it needs a solve rather than a rebuild.",
+   "reaches": true,
+   "readers": [
+    "make_solubility_function"
+   ]
+  },
+  "CR01H.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02H.ACTIVATION_ENERGIES": {
+   "group": "Kinetics",
+   "how": "unread",
+   "kind": "array",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02H.CHARGE_COMPOSITION": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.COOLANT_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.COOLANT_MASS_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.CR02_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "design_slurry(), build_reactor() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_slurry",
+    "build_reactor"
+   ]
+  },
+  "CR02H.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "grid",
+   "note": "design_slurry(), build_reactor() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_slurry",
+    "build_reactor"
+   ]
+  },
+  "CR02H.FEED_A_PUSH": {
+   "group": "Feeds",
+   "how": "error",
+   "kind": "mapping",
+   "note": "the build raised ValueError with this constant perturbed: Solute mass fractions sum to 1.48 > 1.",
+   "reaches": false
+  },
+  "CR02H.FEED_SOLIDS": {
+   "group": "Feeds",
+   "how": "unproven",
+   "kind": "bool",
+   "note": "design_slurry() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_slurry"
+   ]
+  },
+  "CR02H.FEED_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02H.FLOW_A_PUSH": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.GROWTH": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.HEAT_OF_REACTION": {
+   "group": "Kinetics",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02H.INITIAL_REACTOR": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "CR02H.KINETICS_TEMP_REF": {
+   "group": "Kinetics",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02H.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02H.PUSH_MARGIN": {
+   "group": "Feeds",
+   "how": "captured-by-law",
+   "kind": "number",
+   "note": "size_push_feed() reads this into the law it hands the solver. The value is fixed when the flowsheet is built, which is after the override is applied, so the edit does take effect -- but it ends up inside a function rather than in a number the fingerprint can check.",
+   "reaches": true,
+   "readers": [
+    "size_push_feed"
+   ]
+  },
+  "CR02H.RATE_CONSTANTS": {
+   "group": "Kinetics",
+   "how": "unread",
+   "kind": "array",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02H.REACTOR_DIAMETER": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.REACTOR_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.REACTOR_VOLUME": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02H.SOLUBILITY_B1": {
+   "group": "Solubility",
+   "how": "unproven",
+   "kind": "number",
+   "note": "zero_solubility_a_conc() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "zero_solubility_a_conc"
+   ]
+  },
+  "CR02H.SOLUBILITY_B2": {
+   "group": "Solubility",
+   "how": "unproven",
+   "kind": "number",
+   "note": "zero_solubility_a_conc() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "zero_solubility_a_conc"
+   ]
+  },
+  "CR02H.SOLUBILITY_M1": {
+   "group": "Solubility",
+   "how": "unproven",
+   "kind": "number",
+   "note": "zero_solubility_a_conc() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "zero_solubility_a_conc"
+   ]
+  },
+  "CR02H.SOLUBILITY_M2": {
+   "group": "Solubility",
+   "how": "unproven",
+   "kind": "number",
+   "note": "zero_solubility_a_conc() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "zero_solubility_a_conc"
+   ]
+  },
+  "CR02H.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02R.CHARGE_MASS": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02R.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "solve-time",
+   "kind": "number",
+   "note": "the build does not read this, but the function slurry_stream() defines does -- a law handed to the solver and called while it integrates. The edit takes effect without changing the build, so proving it needs a solve rather than a rebuild.",
+   "reaches": true,
+   "readers": [
+    "slurry_stream"
+   ]
+  },
+  "CR02R.DISSOLUTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "CR02R.F_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "grid",
+   "note": "design_feed(), size_grid() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_feed",
+    "size_grid"
+   ]
+  },
+  "CR02R.GROWTH": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "CR02R.MAKEUP_SCALE": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "CR02R.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "CR02R.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "CR02R.PRODUCT_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "alias",
+   "kind": "grid",
+   "note": "this is an alias: the script sets it from D01R.CRYSTAL_SIZE_GRID, which is what the flowsheet reads. Edit D01R.CRYSTAL_SIZE_GRID instead.",
+   "reaches": false
+  },
+  "CR02R.RUNTIME": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02R.R_SIDE_SCALE": {
+   "group": "Vessel",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02R.SOLUBILITY_APELBLAT": {
+   "group": "Solubility",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "CR02R.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "CR02R.VESSEL_DIAMETER": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.ANTISOLVENT_K_H": {
+   "group": "Feeds",
+   "how": "solve-time",
+   "kind": "number",
+   "note": "the build does not read this, but the function make_solubility_function() defines does -- a law handed to the solver and called while it integrates. The edit takes effect without changing the build, so proving it needs a solve rather than a rebuild.",
+   "reaches": true,
+   "readers": [
+    "make_solubility_function"
+   ]
+  },
+  "D01H.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "design_cake(), build_dissolver() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_cake",
+    "build_dissolver"
+   ]
+  },
+  "D01H.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "grid",
+   "note": "design_cake(), build_dissolver() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_cake",
+    "build_dissolver"
+   ]
+  },
+  "D01H.DESIGN_S0": {
+   "group": "Solubility",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D01H.DISSOLUTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.DISSOLVER_DIAMETER": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.GROWTH": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.H_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.H_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.INITIAL_COMPOSITION": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "D01H.INITIAL_MASS": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "D01H.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D01H.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D01R.ACTIVATION_ENERGIES": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.ANTISOLVENT_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.ANTISOLVENT_K_B": {
+   "group": "Solubility",
+   "how": "solve-time",
+   "kind": "number",
+   "note": "the build does not read this, but the function make_solubility_function() defines does -- a law handed to the solver and called while it integrates. The edit takes effect without changing the build, so proving it needs a solve rather than a rebuild.",
+   "reaches": true,
+   "readers": [
+    "make_solubility_function"
+   ]
+  },
+  "D01R.ANTISOLVENT_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.COOLANT_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.COOLANT_MASS_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.COOLANT_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.CRYSTALLIZER_DIAMETER": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.CRYSTALLIZER_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "design_slurry(), build_crystallizer() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_slurry",
+    "build_crystallizer"
+   ]
+  },
+  "D01R.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "grid",
+   "note": "design_slurry(), build_crystallizer() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "design_slurry",
+    "build_crystallizer"
+   ]
+  },
+  "D01R.DISSOLUTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.GROWTH": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.HEAT_OF_REACTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.INITIAL_COMPOSITION": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "D01R.INITIAL_MASS": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.KINETICS_TEMP_REF": {
+   "group": "Kinetics",
+   "how": "unproven",
+   "kind": "number",
+   "note": "reaction_kinetics() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "reaction_kinetics"
+   ]
+  },
+  "D01R.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D01R.RATE_CONSTANTS": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.REACTOR_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D01R.R_SIDE_SCALE": {
+   "group": "Vessel",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D01R.SOLUBILITY_S0": {
+   "group": "Solubility",
+   "how": "captured-by-law",
+   "kind": "mapping",
+   "note": "make_solubility_function() reads this into the law it hands the solver. The value is fixed when the flowsheet is built, which is after the override is applied, so the edit does take effect -- but it ends up inside a function rather than in a number the fingerprint can check.",
+   "reaches": true,
+   "readers": [
+    "make_solubility_function"
+   ]
+  },
+  "D01R.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D02H.ANTISOLVENT_K_H": {
+   "group": "Feeds",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.ANTISOLVENT_K_H, which is what the flowsheet reads. Edit D01H.ANTISOLVENT_K_H instead.",
+   "reaches": false
+  },
+  "D02H.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.CRYSTAL_KV, which is what the flowsheet reads. Edit D01H.CRYSTAL_KV instead.",
+   "reaches": false
+  },
+  "D02H.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "alias",
+   "kind": "grid",
+   "note": "this is an alias: the script sets it from D01H.CRYSTAL_SIZE_GRID, which is what the flowsheet reads. Edit D01H.CRYSTAL_SIZE_GRID instead.",
+   "reaches": false
+  },
+  "D02H.DISSOLUTION": {
+   "group": "Kinetics",
+   "how": "alias",
+   "kind": "tuple",
+   "note": "this is an alias: the script sets it from D01H.DISSOLUTION, which is what the flowsheet reads. Edit D01H.DISSOLUTION instead.",
+   "reaches": false
+  },
+  "D02H.DISSOLVER_DIAMETER": {
+   "group": "Vessel",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.DISSOLVER_DIAMETER, which is what the flowsheet reads. Edit D01H.DISSOLVER_DIAMETER instead.",
+   "reaches": false
+  },
+  "D02H.GROWTH": {
+   "group": "Kinetics",
+   "how": "alias",
+   "kind": "tuple",
+   "note": "this is an alias: the script sets it from D01H.GROWTH, which is what the flowsheet reads. Edit D01H.GROWTH instead.",
+   "reaches": false
+  },
+  "D02H.H_FLOW": {
+   "group": "Feeds",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.H_FLOW, which is what the flowsheet reads. Edit D01H.H_FLOW instead.",
+   "reaches": false
+  },
+  "D02H.H_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.H_TEMPERATURE, which is what the flowsheet reads. Edit D01H.H_TEMPERATURE instead.",
+   "reaches": false
+  },
+  "D02H.INITIAL_COMPOSITION": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "D02H.INITIAL_MASS": {
+   "group": "Feeds",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.INITIAL_MASS, which is what the flowsheet reads. Edit D01H.INITIAL_MASS instead.",
+   "reaches": false
+  },
+  "D02H.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "alias",
+   "kind": "tuple",
+   "note": "this is an alias: the script sets it from D01H.NUCL_PRIM, which is what the flowsheet reads. Edit D01H.NUCL_PRIM instead.",
+   "reaches": false
+  },
+  "D02H.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "alias",
+   "kind": "tuple",
+   "note": "this is an alias: the script sets it from D01H.NUCL_SEC, which is what the flowsheet reads. Edit D01H.NUCL_SEC instead.",
+   "reaches": false
+  },
+  "D02H.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.NUM_RESIDENCE_TIMES, which is what the flowsheet reads. Edit D01H.NUM_RESIDENCE_TIMES instead.",
+   "reaches": false
+  },
+  "D02H.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01H.STEADY_STATE_TOL, which is what the flowsheet reads. Edit D01H.STEADY_STATE_TOL instead.",
+   "reaches": false
+  },
+  "D02R.ANTISOLVENT_K_B": {
+   "group": "Solubility",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from D01R.ANTISOLVENT_K_B, which is what the flowsheet reads. Edit D01R.ANTISOLVENT_K_B instead.",
+   "reaches": false
+  },
+  "D02R.B_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.B_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_mass_flow(), cake_stream(), design_cake() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_mass_flow",
+    "cake_stream",
+    "design_cake",
+    "build_dissolver"
+   ]
+  },
+  "D02R.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "error",
+   "kind": "grid",
+   "note": "the build raised ValueError with this constant perturbed: operands could not be broadcast together with shapes (42,) (21,) ",
+   "reaches": false
+  },
+  "D02R.DISSOLUTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.DISSOLVER_DIAMETER": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.GROWTH": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.INITIAL_COMPOSITION": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "D02R.INITIAL_MASS": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D02R.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D02R.SOLUBILITY_S0": {
+   "group": "Solubility",
+   "how": "alias",
+   "kind": "mapping",
+   "note": "this is an alias: the script sets it from D01R.SOLUBILITY_S0, which is what the flowsheet reads. Edit D01R.SOLUBILITY_S0 instead.",
+   "reaches": false
+  },
+  "D02R.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D03R.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_mass_flow(), cake_stream(), design_cake() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_mass_flow",
+    "cake_stream",
+    "design_cake",
+    "build_dissolver"
+   ]
+  },
+  "D03R.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "error",
+   "kind": "grid",
+   "note": "the build raised ValueError with this constant perturbed: operands could not be broadcast together with shapes (42,) (21,) ",
+   "reaches": false
+  },
+  "D03R.DISSOLUTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.DISSOLVER_DIAMETER": {
+   "group": "Vessel",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.GROWTH": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.INITIAL_COMPOSITION": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "D03R.INITIAL_MASS": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.L_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.L_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.NUCL_PRIM": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.NUCL_SEC": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D03R.R_SIDE_SCALE": {
+   "group": "Vessel",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "D03R.SOLUBILITY_APELBLAT": {
+   "group": "Solubility",
+   "how": "build",
+   "kind": "mapping",
+   "note": "",
+   "reaches": true
+  },
+  "D03R.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "unread",
+   "kind": "number",
+   "note": "nothing in the unit script reads this outside its reports and its standalone run, so an edit here would be accepted and then ignored",
+   "reaches": false
+  },
+  "F01H.CAKE_MOISTURE": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "F01H.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_number_flow(), design_slurry() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_number_flow",
+    "design_slurry"
+   ]
+  },
+  "F01H.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "grid",
+   "note": "crystal_number_flow(), design_slurry() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_number_flow",
+    "design_slurry"
+   ]
+  },
+  "F01H.CSD_MEAN": {
+   "group": "Other",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_number_flow() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_number_flow"
+   ]
+  },
+  "F01H.CSD_STD": {
+   "group": "Other",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_number_flow() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_number_flow"
+   ]
+  },
+  "F01H.SOLIDS_LOSS": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "F01R.CAKE_MOISTURE": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "F01R.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_number_flow(), design_slurry() read this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_number_flow",
+    "design_slurry"
+   ]
+  },
+  "F01R.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "error",
+   "kind": "grid",
+   "note": "the build raised ValueError with this constant perturbed: operands could not be broadcast together with shapes (21,) (42,) ",
+   "reaches": false
+  },
+  "F01R.CSD_MEAN": {
+   "group": "Other",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_number_flow() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_number_flow"
+   ]
+  },
+  "F01R.CSD_STD": {
+   "group": "Other",
+   "how": "unproven",
+   "kind": "number",
+   "note": "crystal_number_flow() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "crystal_number_flow"
+   ]
+  },
+  "F01R.SOLIDS_LOSS": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "F02H.CAKE_MOISTURE": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "F02H.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from F01H.CRYSTAL_KV, which is what the flowsheet reads. Edit F01H.CRYSTAL_KV instead.",
+   "reaches": false
+  },
+  "F02H.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "alias",
+   "kind": "grid",
+   "note": "this is an alias: the script sets it from F01H.CRYSTAL_SIZE_GRID, which is what the flowsheet reads. Edit F01H.CRYSTAL_SIZE_GRID instead.",
+   "reaches": false
+  },
+  "F02H.SOLIDS_LOSS": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "F02R.CAKE_MOISTURE": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "F02R.CRYSTAL_KV": {
+   "group": "Crystal grid",
+   "how": "alias",
+   "kind": "number",
+   "note": "this is an alias: the script sets it from F01R.CRYSTAL_KV, which is what the flowsheet reads. Edit F01R.CRYSTAL_KV instead.",
+   "reaches": false
+  },
+  "F02R.CRYSTAL_SIZE_GRID": {
+   "group": "Crystal grid",
+   "how": "alias",
+   "kind": "grid",
+   "note": "this is an alias: the script sets it from F01R.CRYSTAL_SIZE_GRID, which is what the flowsheet reads. Edit F01R.CRYSTAL_SIZE_GRID instead.",
+   "reaches": false
+  },
+  "F02R.SOLIDS_LOSS": {
+   "group": "Filter",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R01H.ACTIVATION_ENERGIES": {
+   "group": "Kinetics",
+   "how": "absent",
+   "kind": "array",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.COOLANT_H_CONV": {
+   "group": "Jacket",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.COOLANT_MASS_FLOW": {
+   "group": "Feeds",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.COOLANT_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.FEED_A": {
+   "group": "Feeds",
+   "how": "absent",
+   "kind": "mapping",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.FEED_B": {
+   "group": "Feeds",
+   "how": "absent",
+   "kind": "mapping",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.FEED_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R01H.FLOW_A": {
+   "group": "Feeds",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.FLOW_B": {
+   "group": "Feeds",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.HEAT_OF_REACTION": {
+   "group": "Kinetics",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.INITIAL_REACTOR": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "R01H.INITIAL_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.KINETICS_TEMP_REF": {
+   "group": "Kinetics",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.NUM_RESIDENCE_TIMES": {
+   "group": "Run",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.PARAMS_F_DUMMY": {
+   "group": "Other",
+   "how": "absent",
+   "kind": "array",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.RATE_CONSTANTS": {
+   "group": "Kinetics",
+   "how": "absent",
+   "kind": "array",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.REACTOR_DIAMETER": {
+   "group": "Vessel",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.REACTOR_H_CONV": {
+   "group": "Jacket",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.REACTOR_VOLUME": {
+   "group": "Vessel",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R01H.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "absent",
+   "kind": "number",
+   "note": "R01H is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R02R.ACTIVATION_ENERGIES": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.CLOSE_MASS_WITH_H": {
+   "group": "Vessel",
+   "how": "absent",
+   "kind": "bool",
+   "note": "R02R is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R02R.COOLANT_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.COOLANT_MASS_FLOW": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.COOLANT_TEMPERATURE": {
+   "group": "Temperatures",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.FEEDS": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "tuple",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.FEED_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.HEAT_OF_REACTION": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.INITIAL_REACTOR": {
+   "group": "Feeds",
+   "how": "unprovable",
+   "kind": "mapping",
+   "note": "this is empty in the unit script, so there is nothing to perturb and no way to prove the edit either way; a value you set here may or may not be read",
+   "reaches": true
+  },
+  "R02R.INITIAL_TEMPERATURE": {
+   "group": "Feeds",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.KINETICS_TEMP_REF": {
+   "group": "Kinetics",
+   "how": "absent",
+   "kind": "number",
+   "note": "R02R is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R02R.RATE_CONSTANTS": {
+   "group": "Kinetics",
+   "how": "build",
+   "kind": "array",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.REACTOR_DIAMETER": {
+   "group": "Vessel",
+   "how": "absent",
+   "kind": "number",
+   "note": "R02R is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R02R.REACTOR_H_CONV": {
+   "group": "Jacket",
+   "how": "build",
+   "kind": "number",
+   "note": "",
+   "reaches": true
+  },
+  "R02R.REACTOR_MASS": {
+   "group": "Vessel",
+   "how": "absent",
+   "kind": "number",
+   "note": "R02R is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R02R.RUNTIME": {
+   "group": "Run",
+   "how": "absent",
+   "kind": "number",
+   "note": "R02R is not in this model, so nothing reads its constants",
+   "reaches": false
+  },
+  "R02R.STEADY_STATE_TOL": {
+   "group": "Run",
+   "how": "absent",
+   "kind": "number",
+   "note": "R02R is not in this model, so nothing reads its constants",
+   "reaches": false
+  }
+ },
+ "reaches": 142,
+ "tried": 219,
+ "wall_s": 25.97
+}

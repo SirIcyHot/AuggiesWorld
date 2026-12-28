@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from . import assumptions as assumptions_mod
+from . import layout
 from . import introspect, models, runstore
 
 
@@ -182,6 +183,37 @@ def units_payload(adapter, run, cv=None) -> dict:
             if not detail["solids"]:
                 detail["solids"] = [law["species"] for law in laws[unit]]
 
+    # The filters. A filter is a steady-state split inside a link, not a
+    # vessel, so it has no entry in cv.members and would otherwise have no
+    # row in the grid -- even though its solids loss and cake moisture
+    # reach the solver, which is exactly what the prover says about them.
+    # The plant diagram already draws them (dashed); this gives them their
+    # settings too.
+    for unit in layout.LINK_UNITS:
+        if unit in info:
+            continue
+        try:
+            module = importlib.import_module(unit)
+        except Exception:                                # noqa: BLE001
+            continue
+        info[unit] = {
+            "class": "ContinuousFilter",
+            "module": unit,
+            "mixins": [],
+            "phases": [],
+            "solids": [],
+            "reactions": None,
+            "utility": None,
+            "settings": [],
+            "settings_note": (
+                f"{unit} is a steady-state split evaluated inside a link, "
+                "not a vessel, so it has no state to report -- its "
+                "settings are the constants below."),
+            "link": True,
+            "constants": introspect.module_constants(unit, module,
+                                                     contested),
+        }
+
     return {
         "species": species,
         "units": info,
@@ -228,6 +260,11 @@ def write_run(folder: Path, config: dict, adapter, run,
     stored["provenance"] = provenance(getattr(run, "wall_s", None),
                                       config.get("started"))
     stored["fingerprint"] = units["fingerprint"]
+    # What the override layer actually did to each constant, including
+    # which builders it had to bind. An override recorded as "set" that
+    # the layer could not bind is the difference between a run that means
+    # what it says and one that quietly ignored an edit.
+    stored["override_notes"] = getattr(adapter, "override_notes", []) or []
 
     runstore.write_json(folder, "run.json", stored)
     runstore.write_json(folder, "streams.json", streams)

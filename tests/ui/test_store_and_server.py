@@ -145,3 +145,81 @@ def test_backfill_plant_streams_match_the_script():
     assert set(layout.PLANT_OUT) == set(
         _literal_from_source(script, "PLANT_OUT"))
     assert backfill._stream_order()
+
+
+# --------------------------------------------------------------- editing
+def _run_with_constants(tmp_path):
+    """A minimal stored run, enough for the editing endpoints."""
+    from ui import runstore
+
+    folder = runstore.create("20260101-000000-lite-abc", tmp_path)
+    runstore.write_json(folder, "run.json",
+                        {"model": "lite", "status": "ok", "hash": "abc",
+                         "runtime_s": 3600.0, "points": 11})
+    runstore.write_json(folder, "units.json", {
+        "contested": {},
+        "units": {"D01R": {"constants": [
+            {"name": "ANTISOLVENT_FLOW", "key": "D01R.ANTISOLVENT_FLOW",
+             "kind": "number", "group": "Feeds", "structural": False,
+             "value": 0.00382, "display": "0.00382", "comment": ""},
+            {"name": "SOLIDS_LOSS", "key": "D01R.SOLIDS_LOSS",
+             "kind": "number", "group": "Filter", "structural": False,
+             "value": 0.02, "display": "0.02", "comment": ""},
+            {"name": "CRYSTAL_SPECIES", "key": "D01R.CRYSTAL_SPECIES",
+             "kind": "tuple", "group": "Other", "structural": True,
+             "value": ["D", "E", "J"], "display": "...", "comment": ""},
+        ]}}})
+    return "20260101-000000-lite-abc"
+
+
+def test_the_registry_offers_numbers_and_refuses_structure(tmp_path):
+    from ui import registry, server
+
+    run_id = _run_with_constants(tmp_path)
+    server.Handler.runs_dir = tmp_path
+    rows = {}
+    for unit, detail in (__import__("json").loads(
+            (tmp_path / run_id / "units.json").read_text())["units"]).items():
+        for row in detail["constants"]:
+            rows[row["key"]] = row
+
+    built = registry.build({"D01R": list(rows.values())}, {})
+    offered = {item["key"]: item["editable"]
+               for item in built["units"]["D01R"]}
+    assert offered["D01R.ANTISOLVENT_FLOW"]
+    assert not offered["D01R.CRYSTAL_SPECIES"]
+    assert built["editable"] == 2
+
+
+def test_validation_refuses_before_a_process_is_started(tmp_path):
+    """The point of the endpoint: say no without a solve."""
+    from ui import server
+
+    run_id = _run_with_constants(tmp_path)
+    rows = {}
+    for detail in (__import__("json").loads(
+            (tmp_path / run_id / "units.json").read_text())["units"]).values():
+        for row in detail["constants"]:
+            rows[row["key"]] = row
+
+    clean, problems = server._check({"D01R.SOLIDS_LOSS": 1.4}, rows)
+    assert not clean and "above 1" in problems[0]["message"]
+
+    clean, problems = server._check({"D01R.CRYSTAL_SPECIES": ["X"]}, rows)
+    assert not clean and "structural" in problems[0]["message"]
+
+    clean, problems = server._check({"D01R.NOPE": 1}, rows)
+    assert not clean and "not a constant" in problems[0]["message"]
+
+    clean, problems = server._check({"D01R.ANTISOLVENT_FLOW": 0.0076}, rows)
+    assert clean == {"D01R.ANTISOLVENT_FLOW": 0.0076} and not problems
+
+
+def test_a_grid_summary_is_rebuilt_for_validation(tmp_path):
+    """units.json stores a long grid as a summary, not as its cells."""
+    from ui import server
+
+    shape = server._shape({"kind": "grid",
+                           "value": {"cells": 101, "start": 1.0,
+                                     "stop": 10001.0, "step": 100.0}})
+    assert len(shape) == 101 and shape[0] == 1.0 and shape[-1] == 10001.0

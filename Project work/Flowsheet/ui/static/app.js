@@ -37,6 +37,10 @@ const state = {
    * change, so a long solve can be left running while you read the streams
    * of the run before it. */
   form: null, job: null, plan: null, poll: null,
+  /* Pending edits: {"D01R.ANTISOLVENT_FLOW": 0.0076}. They live here, not
+   * in the run, until a solve is started with them. */
+  overrides: {}, registry: null, checked: null, checking: null,
+  showAll: false,
 };
 
 const $ = selector => document.querySelector(selector);
@@ -104,6 +108,7 @@ async function refreshRuns() {
 async function loadRun(id) {
   state.runId = id;
   state.data = await getJSON(`/api/runs/${encodeURIComponent(id)}`);
+  await loadRegistry();
   const run = state.data.run || {};
   const provenance = run.provenance || {};
   const note = run.solver_note || {};
@@ -296,6 +301,7 @@ function numeric(value, suffix = '') {
 function renderUnits() {
   const host = $('#panel-units');
   host.textContent = '';
+  host.appendChild(editsBar());
   const units = state.data.units?.units || {};
   const names = Object.keys(units);
   if (!names.length) {
@@ -427,14 +433,52 @@ function constantsPanel(unit) {
     'Every constant the unit script defines, with the comment it was written '
     + 'with. The value is what the module holds after the model script has '
     + 'had its way with it; where the model rewrote one, the script\'s own '
-    + 'value is shown beside it. These are the cells that become editable '
-    + 'next.'));
+    + 'value is shown beside it. Edit a value to queue it — your .py files '
+    + 'are never touched; the edits are applied after the model imports and '
+    + 'before the flowsheet is built.'));
+  if (state.registry && !state.registry.proved) {
+    panel.appendChild(make('p', 'note warn', state.registry.proof_note));
+  }
 
+  const entries = new Map();
+  for (const item of (state.registry?.units?.[state.unit]) || []) {
+    entries.set(item.key, item);
+  }
+
+  /* Groups in the order someone tunes them, not alphabetically: the
+   * feeds and the kinetics are what a study changes; the plot colours
+   * are never. Within a group the editable rows come first. */
+  const ORDER = ['Feeds', 'Temperatures', 'Kinetics', 'Solubility',
+    'Filter', 'Crystal grid', 'Jacket', 'Vessel', 'Run', 'Other'];
   const groups = new Map();
   for (const row of unit.constants) {
+    if (row.structural && !state.showAll) continue;
     if (!groups.has(row.group)) groups.set(row.group, []);
     groups.get(row.group).push(row);
   }
+  const ordered = [...groups.entries()].sort(
+    (a, b) => (ORDER.indexOf(a[0]) + 99 * (ORDER.indexOf(a[0]) < 0))
+            - (ORDER.indexOf(b[0]) + 99 * (ORDER.indexOf(b[0]) < 0)));
+  for (const [, rows] of ordered) {
+    rows.sort((a, b) => {
+      const ea = entries.get(a.key)?.editable ? 0 : 1;
+      const eb = entries.get(b.key)?.editable ? 0 : 1;
+      return ea - eb || a.name.localeCompare(b.name);
+    });
+  }
+  const hidden = unit.constants.filter(row => row.structural).length;
+  if (hidden) {
+    const toggle = make('button', 'ghost small',
+      state.showAll
+        ? `hide the ${hidden} structural constants`
+        : `show ${hidden} structural constants (species, paths, colours)`);
+    toggle.addEventListener('click', () => {
+      state.showAll = !state.showAll;
+      render();
+    });
+    panel.appendChild(toggle);
+  }
+
   const wrap = make('div', 'scroll');
   const table = make('table', 'settings');
   const group = document.createElement('colgroup');
@@ -447,33 +491,179 @@ function constantsPanel(unit) {
   table.appendChild(headerRow(['setting', 'unit script', 'this model uses',
     'comment']));
   const body = make('tbody');
-  for (const [group, rows] of groups) {
+  for (const [group, rows] of ordered) {
     const header = make('tr', 'group');
     const cell = make('th', null, group);
     cell.colSpan = 4;
     header.appendChild(cell);
     body.appendChild(header);
     for (const row of rows) {
-      const tr = make('tr');
-      const name = make('th', null, row.name);
-      if (row.structural) {
-        name.title = 'structural: shapes the model, not a number to tune';
-        name.classList.add('zero');
-      }
-      tr.appendChild(name);
-      tr.appendChild(make('td', null,
-        row.contested ? row.script_value : row.display));
-      const model = make('td', null, row.contested ? row.display : '');
-      if (row.contested) model.appendChild(flagFor('warn', 'model sets this'));
-      tr.appendChild(model);
-      tr.appendChild(make('td', 'comment', row.comment));
-      body.appendChild(tr);
+      body.appendChild(constantRow(row, entries.get(row.key)));
     }
   }
   table.appendChild(body);
   wrap.appendChild(table);
   panel.appendChild(wrap);
   return panel;
+}
+
+/* How each proof outcome reads in the table. The wording matters more than
+ * the colour: "unproven" has to be distinguishable from "does nothing", or
+ * the badge is worse than no badge. */
+const PROOF = {
+  build: ['good', 'reaches the solver',
+    'perturbing this changed the built flowsheet'],
+  'solve-time': ['good', 'read while solving',
+    'a law handed to the solver reads this on every call'],
+  'captured-by-law': ['good', 'read into a law',
+    'the value is fixed when the flowsheet is built, after your edit'],
+  unproven: ['warn', 'unproven',
+    'a builder reads this but the build did not change; the edit is '
+    + 'allowed and not proven'],
+  unprovable: ['warn', 'nothing to perturb',
+    'this is empty in the script, so there is no way to prove it either way'],
+  alias: ['bad', 'alias', 'edit the constant it is copied from'],
+  absent: ['plain', 'not in this model', ''],
+  unread: ['plain', 'not read', 'nothing reads this outside its reports'],
+  'no-population-balance': ['plain', 'no population balance', ''],
+  error: ['bad', 'the build fails', ''],
+};
+
+function constantRow(row, item) {
+  const tr = make('tr');
+  const name = make('th', null, row.name);
+  if (row.structural) {
+    name.title = 'structural: shapes the model, not a number to tune';
+    name.classList.add('zero');
+  }
+  tr.appendChild(name);
+  tr.appendChild(make('td', null, row.contested ? row.script_value
+    : row.display));
+
+  const model = make('td', 'value-cell');
+  const edited = Object.prototype.hasOwnProperty.call(state.overrides,
+    row.key);
+  if (item && item.editable) {
+    model.appendChild(valueInput(row, item));
+  } else {
+    model.appendChild(make('span', null, row.contested ? row.display : ''));
+  }
+  if (row.contested) model.appendChild(flagFor('warn', 'model sets this'));
+  const proof = item?.proof?.how || (item?.editable ? null : 'unread');
+  if (proof && PROOF[proof]) {
+    const [kind, label, why] = PROOF[proof];
+    const flag = flagFor(kind, label);
+    /* The full reason is the tooltip. It runs to a sentence or three, and
+     * in the cell it pushed every row to four lines deep and buried the
+     * numbers the table is for. */
+    flag.title = item?.proof?.note || item?.reason || why;
+    model.appendChild(flag);
+  }
+  if (edited) tr.classList.add('edited');
+  tr.appendChild(model);
+
+  const comment = make('td', 'comment', row.comment);
+  if (item?.units) {
+    comment.appendChild(make('span', 'sub', ` [${item.units}]`));
+  }
+  if (item?.sensitive) {
+    const warn = flagFor('warn', 'assumption');
+    warn.title = item.sensitive;
+    comment.appendChild(warn);
+  }
+  tr.appendChild(comment);
+  return tr;
+}
+
+/* One editable cell. Numbers are a number input; a tuple, a grid and a
+ * per-species mapping are text, because their shape is the thing being
+ * edited and a row of spinners hides it. The placeholder says the shape. */
+function valueInput(row, item) {
+  const wrap = make('span', 'edit');
+  const input = make('input');
+  input.type = item.kind === 'number' ? 'number' : 'text';
+  if (item.kind === 'number') input.step = 'any';
+  input.value = textFor(row, item);
+  input.size = Math.min(Math.max(String(input.value).length + 2, 8), 34);
+  /* What the run was solved with. The edit is cleared by typing this back
+   * in, or by emptying the cell -- compared against the original, never
+   * against the pending edit, or focusing an edited cell and leaving it
+   * would drop the edit without saying so. */
+  const original = textFor(row, item, true);
+  input.title = shapeHint(item);
+  input.dataset.key = row.key;
+  if (Object.prototype.hasOwnProperty.call(state.overrides, row.key)) {
+    input.classList.add('edited');
+  }
+  input.addEventListener('change', () => {
+    const text = input.value.trim();
+    if (text === '' || text === original) {
+      delete state.overrides[row.key];
+      input.classList.remove('edited');
+    } else {
+      try {
+        state.overrides[row.key] = parseValue(text, item);
+        input.classList.add('edited');
+        input.classList.remove('bad');
+      } catch (error) {
+        input.classList.add('bad');
+        input.title = error.message;
+        return;
+      }
+    }
+    validateEdits();
+    paintEdits();
+  });
+  wrap.appendChild(input);
+  return wrap;
+}
+
+function textFor(row, item, originalOnly) {
+  const value = (!originalOnly
+    && Object.prototype.hasOwnProperty.call(state.overrides, row.key))
+    ? state.overrides[row.key] : row.value;
+  if (item.kind === 'grid' && value && typeof value === 'object'
+      && !Array.isArray(value)) {
+    return `${value.start}, ${value.stop}, ${value.step}`;
+  }
+  if (Array.isArray(value)) return value.join(', ');
+  if (value && typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+function shapeHint(item) {
+  if (item.parts) return `${item.parts.join(', ')}`
+    + (item.units ? ` [${item.units}]` : '');
+  if (item.kind === 'mapping') return 'JSON, one entry per species';
+  if (item.kind === 'tuple' || item.kind === 'array') {
+    return 'numbers separated by commas';
+  }
+  const range = [item.low, item.high].some(v => v !== null && v !== undefined)
+    ? ` (${item.low ?? '-inf'} to ${item.high ?? 'inf'})` : '';
+  return (item.units || 'a number') + range;
+}
+
+function parseValue(text, item) {
+  if (item.kind === 'mapping') {
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      throw new Error('this one wants JSON, e.g. {"D": [10, 0, 1]}');
+    }
+  }
+  if (item.kind === 'bool') return text === 'true' || text === '1';
+  const numbers = text.split(',').map(part => {
+    const value = Number(part.trim());
+    if (part.trim() === '' || Number.isNaN(value)) {
+      throw new Error(`"${part.trim()}" is not a number`);
+    }
+    return value;
+  });
+  if (item.kind === 'number') {
+    if (numbers.length !== 1) throw new Error('this one wants one number');
+    return numbers[0];
+  }
+  return numbers;
 }
 
 function settingsPanel(unit) {
@@ -886,6 +1076,142 @@ function listOf(items) {
 }
 
 /* ------------------------------------------------------------ 6 solver */
+/* ------------------------------------------------------ pending edits */
+/* The edits live outside any one tab: you change a value in Unit ops and
+ * start the solve from the same bar, without hunting for the Solver tab.
+ * Nothing is applied until that button is pressed -- the bar is a queue,
+ * and the run it starts is a new run, never a mutation of this one. */
+
+function editsBar() {
+  const keys = Object.keys(state.overrides);
+  const bar = make('div', 'edits-bar');
+  bar.id = 'edits-bar';
+  if (!keys.length) {
+    bar.hidden = true;
+    return bar;
+  }
+  const head = make('div', 'edits-head');
+  head.appendChild(make('b', null,
+    `${keys.length} edit${keys.length === 1 ? '' : 's'} queued`));
+  const checked = state.checked;
+  if (checked && checked.problems.length) {
+    head.appendChild(flagFor('bad',
+      `${checked.problems.length} will not be accepted`));
+  } else if (checked) {
+    head.appendChild(flagFor('good', 'all accepted'));
+  }
+  bar.appendChild(head);
+
+  const list = make('ul', 'edits-list');
+  for (const key of keys.sort()) {
+    const item = make('li');
+    item.appendChild(make('code', null, key));
+    item.appendChild(make('span', null,
+      ` → ${JSON.stringify(state.overrides[key])}`));
+    const was = checked?.current?.[key];
+    if (was !== undefined) {
+      item.appendChild(make('span', 'sub', `  (was ${JSON.stringify(was)})`));
+    }
+    const drop = make('button', 'ghost small', 'drop');
+    drop.addEventListener('click', () => {
+      delete state.overrides[key];
+      validateEdits();
+      render();
+    });
+    item.appendChild(drop);
+    list.appendChild(item);
+  }
+  bar.appendChild(list);
+
+  for (const problem of checked?.problems || []) {
+    bar.appendChild(make('p', 'note bad-text', problem.message));
+  }
+  for (const item of checked?.unproven || []) {
+    const note = make('p', 'note');
+    note.appendChild(flagFor('warn', item.how));
+    note.appendChild(make('span', null, ` ${item.key}: ${item.note}`));
+    bar.appendChild(note);
+  }
+  for (const item of checked?.argued_with || []) {
+    const note = make('p', 'note');
+    note.appendChild(flagFor('warn', item.severity));
+    note.appendChild(make('span', null, ` ${item.key}: ${item.message}`));
+    bar.appendChild(note);
+  }
+
+  const actions = make('div', 'controls');
+  const go = make('button', 'primary',
+    `Solve with ${keys.length === 1 ? 'this edit' : 'these edits'}`);
+  go.disabled = Boolean(checked?.problems?.length) || Boolean(state.job?.live);
+  go.addEventListener('click', () => {
+    if (!state.form) state.form = defaultForm();
+    show('solver');
+    startRun(false);
+  });
+  actions.appendChild(go);
+
+  const python = make('button', 'ghost', 'Copy as Python');
+  python.addEventListener('click', () => copyPython(python));
+  actions.appendChild(python);
+
+  const reset = make('button', 'ghost', 'Drop all');
+  reset.addEventListener('click', () => {
+    state.overrides = {};
+    state.checked = null;
+    render();
+  });
+  actions.appendChild(reset);
+  bar.appendChild(actions);
+  return bar;
+}
+
+function paintEdits() {
+  const current = $('#edits-bar');
+  if (current) current.replaceWith(editsBar());
+}
+
+function validateEdits() {
+  clearTimeout(state.checking);
+  if (!Object.keys(state.overrides).length) {
+    state.checked = null;
+    paintEdits();
+    return;
+  }
+  state.checking = setTimeout(async () => {
+    try {
+      state.checked = await postJSON('/api/validate',
+        { run: state.runId, overrides: state.overrides });
+    } catch (error) {
+      state.checked = { problems: [{ key: '', message: error.message }],
+        unproven: [], argued_with: [], current: {} };
+    }
+    paintEdits();
+  }, 250);
+}
+
+async function copyPython(button) {
+  const original = button.textContent;
+  try {
+    const answer = await postJSON('/api/python',
+      { run: state.runId, overrides: state.overrides });
+    await navigator.clipboard.writeText(answer.python);
+    button.textContent = 'copied';
+  } catch (error) {
+    /* no clipboard permission, or the server said no: show it instead, so
+     * the snippet is never lost to a permission prompt */
+    try {
+      const answer = await postJSON('/api/python',
+        { run: state.runId, overrides: state.overrides });
+      const box = make('pre', 'log', answer.python);
+      $('#edits-bar').appendChild(box);
+      button.textContent = 'shown below';
+    } catch (inner) {
+      button.textContent = inner.message;
+    }
+  }
+  setTimeout(() => { button.textContent = original; }, 2500);
+}
+
 /* ---------------------------------------------------- the Run button */
 /* A solve is a subprocess the server starts and the page watches. Three
  * things make that honest rather than a spinner: the cost is shown before
@@ -929,7 +1255,7 @@ function formConfig() {
     points: Number(form.points) || null,
     label: form.label,
     solver,
-    overrides: {},
+    overrides: { ...state.overrides },
   };
 }
 
@@ -1095,6 +1421,15 @@ function jobPanel() {
   return wrap;
 }
 
+async function loadRegistry() {
+  if (!state.runId) return;
+  try {
+    state.registry = await getJSON(`/api/parameters/${state.runId}`);
+  } catch (error) {
+    state.registry = null;
+  }
+}
+
 async function refreshPlan() {
   const cost = $('#run-cost');
   if (!cost) return;
@@ -1211,6 +1546,7 @@ function renderSolver() {
   host.textContent = '';
   const run = state.data.run || {};
 
+  host.appendChild(editsBar());
   host.appendChild(runPanel());
   refreshPlan();
   if (state.job?.live) {

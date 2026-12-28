@@ -257,10 +257,31 @@ said 0.09 min for a run that took 0.55. And the cap is generous — four times
 the estimate, never under ten minutes — because a cap that can kill a healthy
 solve is worse than no cap at all.
 
-**Phase 3 — parameter editing.** The registry, the override layer, the
-contested/invalidated flags, "copy as Python", and the effect tests of §4.
-*Verified by:* the registry tests, plus an end-to-end case — raise
-`D01R.ANTISOLVENT_FLOW`, rerun, see more D/E/J crystallized.
+**Phase 3 — parameter editing.** *(done)* `registry.py` (what is editable,
+in what units, within what bounds), `prove.py` (which edits reach the
+solver), editable cells, the queue, the assumption warnings and "copy as
+Python". *Verified by:* 29 registry tests, 18 prover tests, and the
+end-to-end case — doubling `D01R.ANTISOLVENT_FLOW` doubles the B in its
+outlet and drops the dissolved D+E+J by 5.7 %.
+
+Three things the build changed from this plan.
+
+The effect test of §4 became a sweep over every parameter rather than a
+test over a hand-written registry, and running it found the registry
+itself: 94 constants proven at the build, 51 that this model never reads,
+20 that are aliases of another unit's. None of that is visible from reading
+a unit script.
+
+It also found that a silent fingerprint is not proof of an inert
+parameter — `D01R.SOLUBILITY_S0` is read into a closure the integrator
+calls, and calling it inert would have been hazard C in reverse. The
+verdicts are now six, not two, and the three that mean "takes effect but
+cannot be shown this way" say so.
+
+And it found that the fingerprint written in Phase 1 was blind to vessel
+geometry, phase composition and the lite transfer laws. 43 live parameters
+looked dead until it was widened, which is the same class of bug the
+fingerprint exists to catch, in my own code.
 
 **Phase 4 — the rest.** Compare two runs with deltas in the stream table,
 self-contained HTML export, CSV everywhere, and the other models behind the

@@ -105,3 +105,12 @@ def plant() -> dict:
         "rows": 2,
         "columns": 5,
     }
+
+
+#: The filters. Each is a steady-state split evaluated inside a link
+#: rather than a vessel with state, which is why they are drawn dashed and
+#: why they have no entry in ``cv.members``. They still have settings that
+#: reach the solver -- solids loss, cake moisture -- so the Unit ops grid
+#: carries them. F02H and F02R take F01H's and F01R's settings, which the
+#: prover reports as an alias rather than leaving you to find out.
+LINK_UNITS = ("F01H", "F02H", "F01R", "F02R")
