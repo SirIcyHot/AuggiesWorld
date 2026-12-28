@@ -514,6 +514,8 @@ def model_list() -> list[dict]:
             "runnable": key in models.RUNNABLE,
             "blocked": model.blocked,
             "requires": model.requires,
+            "recommended": model.recommended,
+            "is_default": key == models.DEFAULT_MODEL,
             "requires_met": _installed(model.requires),
             # What 16 plant hours would cost, so the Solver tab can rank
             # the models by price without starting any of them.

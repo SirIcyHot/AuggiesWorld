@@ -54,6 +54,9 @@ class Model:
     #: base install does not bring. Not the same as `blocked`: the model
     #: runs perfectly well where the package is there.
     requires: str = ""
+    #: Shown in the dropdown and on the Solver tab, for the two models
+    #: worth going out of your way for.
+    recommended: str = ""
 
     @property
     def script(self) -> Path:
@@ -90,8 +93,15 @@ MODELS: dict[str, Model] = {
     "lite_recycle": Model("lite_recycle", "lite", "Coupled",
                           module="Flowsheet_recycle", adapter="lite",
                           wall_min=2.8, states=195,
+                          recommended="the default",
                           notes="Lite plus the recycle streams, tear "
-                                "iterated."),
+                                "iterated. The default: it closes the "
+                                "plant the way the plant is actually "
+                                "piped, and at under three minutes it is "
+                                "cheap enough to re-solve after every "
+                                "edit. Its solids are one lumped mass per "
+                                "vessel, so it answers how much "
+                                "crystallizes and not what size."),
     "med": Model("med", "med", "Sequential", adapter="full",
                  wall_min=15.1, states=1006, blocked=SEQUENTIAL_NOTE,
                  notes="Crystals form only in the crystallizers; "
@@ -111,8 +121,19 @@ MODELS: dict[str, Model] = {
     "full_recycle": Model("full_recycle", "full", "Coupled",
                           module="Flowsheet_recycle", adapter="full",
                           wall_min=203.0, states=1024,
-                          notes="The full model with the recycle streams. "
-                                "The most expensive run in the repository."),
+                          recommended="for crystal size",
+                          notes="The full model with the recycle streams: "
+                                "finite-volume population balances AND the "
+                                "recycle. The only model that gives a "
+                                "crystal size distribution on the plant as "
+                                "piped, which is what a filtration or a "
+                                "washing calculation needs -- cake "
+                                "resistance goes as the square of the "
+                                "specific surface, so a CSD is not a "
+                                "refinement of the mass balance, it is a "
+                                "different question. The most expensive "
+                                "run in the repository: budget the "
+                                "quoted wall time."),
     "full_dae": Model("full_dae", "full", "Coupled", module="Flowsheet_dae",
                       adapter="full", wall_min=194.0, states=1024,
                       integrator="IDA", requires="assimulo",
@@ -136,6 +157,13 @@ MODELS: dict[str, Model] = {
 #: ``ConcurrentVessel`` built inside ``run_flowsheet`` and its integrator
 #: fixed there -- so they stay view-only and say why.
 RUNNABLE = tuple(key for key, model in MODELS.items() if not model.blocked)
+
+#: What the Run button offers before you choose. lite_recycle rather
+#: than lite: the recycle streams are how the plant is piped, so leaving
+#: them out is a simplification you should opt into rather than one you
+#: get by default, and the extra 1.4 minutes does not change whether the
+#: edit-solve loop is usable.
+DEFAULT_MODEL = "lite_recycle"
 
 
 def on_path() -> None:

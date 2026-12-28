@@ -155,6 +155,55 @@ loader and aliased under the bare name (a second import would be a second
 copy, rewriting the unit constants twice), and every model function and
 constant is resolved through the variant and then its base.
 
+## What a unit panel says
+
+Six panels per unit, in the order you would ask the questions.
+
+**The header** — class, solid species, phases, jacket. One line each.
+
+**Kinetics, as the vessel was built** — crystallization: nucleation,
+growth, dissolution, with the parameters the solver was handed, not the
+ones in the script. On a lite model this is the two-way DirectTransfer
+table instead.
+
+**Reactions** — each reaction written out: stoichiometry, rate law,
+rate constant, activation energy, heat of reaction, and the two
+reference temperatures. Three readings here are deliberately awkward and
+worth knowing about:
+
+- The exponents are `params_f`, not the stoichiometry. `Kinetics.py` line
+  537 passes `params_f` straight into `elem_f_model` as the exponent
+  matrix, and PharmaPy fills it from `|stoich|` only when the script
+  gives no orders. CR01H does give them: its stoichiometry is
+  `2 A + C -> B + F` and its rate is **first order in A**. Reading the
+  order off the arrow would state the wrong exponent, so where the two
+  disagree the row says *not elementary*.
+- The rate constant and activation energy are `phi_1` and `phi_2`, the
+  two `temp_term` actually uses — not the keys of `params`, which are
+  `k_1` and `E_{a, 1}` for one reaction and `k_1` and `k_2` for three,
+  where the second is the activation energies.
+- `temp_ref` and `tref_hrxn` are different numbers. The rate constants
+  are quoted at one (CR02R: 333.15 K) and the heat of reaction at the
+  other (298.15 K). Both are shown, labelled.
+
+**How this unit was built** — geometry, what each phase was charged with
+at t = 0, and every stream in with where it comes from (`from CR02R`, or
+`feed 2 (external)`). Read off the vessel, so every unit of every model
+has one. Outlets are left out: at build time an outlet stream is a copy
+of the vessel's own phase, so its "flow" is the holdup in kg wearing a
+kg/s label.
+
+**`<unit>.settings_rows()`** — the unit script's own summary, where it
+can be called. Only CR01H and CR02H can: the rest want the `profiles`
+and `balance` of a standalone run of that script, and both of those read
+`result.distrib_solid0`, the finite-volume crystal distribution, which
+the moments model does not have and lite never built. Where it cannot be
+called the panel says which arguments are missing rather than showing
+nothing.
+
+**Settings in `<unit>.py`** — every constant the script defines, with its
+comment, its proof badge, and an editable box.
+
 ## Comparing two runs
 
 Pick a baseline in the header, next to the run picker. The Streams tab then
@@ -176,6 +225,33 @@ It also lists every constant that differs between the two builds, which is
 not the same list as the overrides: a constant one model rewrites on import
 and the other does not is the real difference when the two runs are of
 different models.
+
+## Swapping the NutscheFilter in
+
+The plant's four filters are `ContinuousFilter`s today: a steady-state
+split evaluated inside a link, with no state of its own, which is why
+they are drawn dashed and why they are not in `cv.members`. A
+`NutscheFilter` is a different kind of thing — a cake, a cycle of steps,
+a state — so it is an ordinary member of the `ConcurrentVessel`.
+
+That turns out to need nothing from the Unit ops panel.
+`tests/ui/test_unit_detail.py::test_the_unit_panel_reads_a_nutsche_flowsheet`
+runs the introspection over `Project work/NutscheDemo/nutsche_switching.py`,
+the one flowsheet here that already wires two nutsches around a shared
+crystallizer, and every unit comes back with its class read correctly and
+its settings table filled. The exporter asks each filter module what it
+builds rather than assuming `ContinuousFilter`.
+
+What a real nutsche plant model *would* need:
+
+| | |
+|---|---|
+| `ui/models.py` | one `Model(...)` entry: tier, mode, script stem, adapter, measured wall time |
+| `ui/layout.py` | `BLOCKS` and `EDGES` for the diagram, and the filter out of `LINK_UNITS` if it is a member now |
+| the model script | `build_flowsheet()` and a `stream_table()`, as the coupled scripts have — that is what makes it runnable rather than view-only |
+| `python -m ui.prove --model <key>` | a proof cache, about 40 s |
+
+Nothing in `introspect.py`, `export.py`, `compare.py` or the page.
 
 ## Taking it away
 
@@ -246,7 +322,7 @@ python -m pytest tests/ui -q
 python -m pytest tests/ui -q --runslow
 ```
 
-129 tests, in about seventeen seconds; `--runslow` adds three real solves
+148 tests, in about eighteen seconds; `--runslow` adds three real solves
 and takes four minutes more. They skip themselves if PharmaPy is not
 importable.
 

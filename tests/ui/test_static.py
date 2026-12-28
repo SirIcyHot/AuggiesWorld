@@ -99,3 +99,68 @@ def test_the_baseline_picker_cannot_offer_the_run_being_viewed():
     assert "if (run.id === state.runId) continue;" in picker
     # and it is filled after loadRun has set state.runId, not before
     assert app.index("fillBaselinePicker();") > app.index("setSummary();")
+
+
+# --------------------------------------------------- the review's fixes
+def test_no_table_sets_its_alignment_on_the_cells_alone():
+    """The bug: an inline text-align:left on each <td> left every <th>
+    right-aligned by the global rule, so each header sat over the wrong
+    edge of its column. Alignment belongs to the table or to a class
+    both the header and the cell carry."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "text-align:left" not in app, \
+        "an inline alignment is back; use table.prose or the wrap class"
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert "table.prose th, table.prose td" in css
+    assert "td.wrap, th.wrap" in css
+
+
+def test_headerRow_can_give_a_header_its_column_class():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "Array.isArray(label)" in app
+
+
+def test_the_explanations_are_behind_an_info_button():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function heading(" in app
+    assert app.count("appendChild(heading(") >= 8, \
+        "the subtitles should be folded into (i) popovers"
+    # reachable without a mouse
+    body = app[app.index("function heading("):]
+    body = body[:body.index("\nfunction headerRow")]
+    assert "aria-expanded" in body and "addEventListener('click'" in body
+    assert "button.type = 'button'" in body
+
+
+def test_the_fonts_are_not_the_system_defaults():
+    """Every family the page had before is gone, so the page reads the
+    same on the machine that solved it and the one it was mailed to."""
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    for old in ("ui-monospace", "SF Mono", "Cascadia", "Menlo", "Consolas",
+                "ui-sans-serif", "system-ui", "Segoe UI", "Roboto",
+                "Helvetica", "Arial"):
+        assert old not in css, f"{old} is still in the stack"
+    assert "JetBrains Mono" in css and "Inter" in css
+
+
+def test_nothing_is_fetched_for_a_font():
+    """An @font-face or an import would break the offline export."""
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert "@font-face" not in css
+    assert "@import" not in css
+    assert "fonts.googleapis" not in css and "http" not in css
+
+
+def test_the_reactions_have_a_panel_of_their_own():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function reactionsPanel(" in app
+    # and the header line no longer tries to print the parameters
+    summary = app[app.index("['Reactions', unit.reactions"):][:300]
+    assert "regions[0].params" not in summary
+
+
+def test_the_transfer_law_is_expanded_not_just_named():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function transferLaw(" in app
+    assert "first order in the moving mass" in app
+    assert "zero order in the moving mass" in app

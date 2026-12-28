@@ -55,7 +55,7 @@ class Tee(io.TextIOBase):
         return self.buffer_text.getvalue()
 
 
-def default_config(model: str = "lite") -> dict[str, Any]:
+def default_config(model: str = models.DEFAULT_MODEL) -> dict[str, Any]:
     return {"model": model, "runtime_s": None, "points": None,
             "solver": {}, "overrides": {}, "label": ""}
 

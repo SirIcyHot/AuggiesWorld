@@ -46,9 +46,22 @@
   --warn: #9a6400;
   --bad: #b3261e;
 
-  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial,
-          sans-serif;
+  /* Two families, both named rather than inherited from the OS, and
+     neither one the system default -- a page that looks the same on the
+     machine that solved it and the machine it was mailed to is worth
+     more here than one that blends into its host. Every name is a font
+     that is either installed or falls through to the next; nothing is
+     fetched, so the exported file still opens offline.
+
+     Data is JetBrains Mono: a 0 with a dot in it, a 1 with a base, and
+     an l that cannot be read as a 1 -- which matters in a table of
+     rate constants where the difference between 1e10 and 1e1O is the
+     difference between a result and a bug report. */
+  --mono: "JetBrains Mono", "IBM Plex Mono", Iosevka, "Fira Mono", Monaco,
+          "DejaVu Sans Mono", "Liberation Mono", "Lucida Console",
+          monospace;
+  --sans: Inter, "Avenir Next", Avenir, "Trebuchet MS", "DejaVu Sans",
+          "Liberation Sans", sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -271,6 +284,25 @@ dl.kv dd { margin: 0; font-family: var(--mono); }
 
 /* The settings grid: fixed columns, or a long array or comment drags one
    column to full width and leaves rows hundreds of pixels tall. */
+/* A table of words, not numbers. The default is right-aligned because
+   most tables here are flows and temperatures, and a column of numbers
+   reads down its last digit. Prose does not: it reads down its first
+   letter. Setting it on the table rather than on each cell is the point
+   -- the inline version that came before set it on the <td> and left
+   every <th> right-aligned, so each header sat over the wrong edge of
+   its column. */
+table.prose th, table.prose td {
+  text-align: left; white-space: normal; vertical-align: top;
+}
+table.prose td.num, table.prose th.num { text-align: right; }
+
+/* One prose column in an otherwise numeric table. The header carries the
+   same class, so the two edges agree. */
+td.wrap, th.wrap {
+  text-align: left; white-space: normal; max-width: 50ch;
+  vertical-align: top;
+}
+
 table.settings { table-layout: fixed; }
 table.settings th, table.settings td {
   white-space: normal; overflow-wrap: anywhere; vertical-align: top;
@@ -388,3 +420,49 @@ td.up { color: var(--good); }
 td.down { color: var(--bad); }
 tr.zero td, tr.zero th { opacity: 0.55; }
 #baseline-picker { max-width: 26ch; }
+
+/* ------------------------------------------- the (i) beside a heading */
+/* The explanation is one hover away rather than three lines under the
+   heading: worth keeping, not worth reading twice. Hover is not the only
+   way in -- the (i) is a button, so it answers to click, Enter and Space
+   too, which is what makes it reachable from a keyboard and on a touch
+   screen where there is no hover at all. */
+h2.with-info, h3.with-info { display: flex; align-items: center; gap: 7px; }
+
+.info-wrap { position: relative; display: inline-flex; }
+
+button.info {
+  width: 15px; height: 15px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--border-strong); background: var(--surface-1);
+  color: var(--text-muted); cursor: help;
+  font: italic 600 10px/13px var(--sans); text-align: center;
+  flex: none;
+}
+button.info:hover, button.info:focus-visible,
+button.info[aria-expanded="true"] {
+  color: var(--surface-1); background: var(--text-muted);
+  border-color: var(--text-muted);
+}
+
+.info-pop {
+  display: none; position: absolute; top: calc(100% + 6px); left: -4px;
+  z-index: 40; width: max-content; max-width: 46ch;
+  padding: 7px 9px; border-radius: 4px;
+  border: 1px solid var(--border-strong); background: var(--surface-1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  font: 12px/1.5 var(--sans); font-weight: 400;
+  color: var(--text-muted); text-align: left; white-space: normal;
+}
+.info-wrap:hover .info-pop,
+button.info:focus-visible + .info-pop,
+button.info[aria-expanded="true"] + .info-pop { display: block; }
+
+/* Near the right edge the popover would run off the panel. */
+.panel > h2.with-info:last-of-type .info-pop { left: auto; right: -4px; }
+
+/* A grouped prose table: the group is a spanning header, not a column
+   that repeats its own word down the page. */
+table.prose tr.group th {
+  background: var(--surface-3); font-weight: 600;
+  border-top: 1px solid var(--border-strong);
+}

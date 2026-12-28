@@ -1,0 +1,30 @@
+# Byte-code. Python rewrites these on every run, so tracked copies show
+# up as modifications in every diff and conflict on every merge while
+# saying nothing about the code. 28 of them were tracked, including a
+# few left by Python 3.12 and 3.14 that no longer match any source here.
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Test and coverage runs.
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environments. Assimulo needs SUNDIALS and a Fortran toolchain, so a
+# working environment is usually a local conda or venv, never a commit.
+.venv/
+venv/
+env/
+*.egg-info/
+
+# The UI's solved runs: each is tens of megabytes of JSON, reproducible
+# from its config.json, and ui/ has its own .gitignore saying the same.
+Project work/Flowsheet/ui/runs/
+
+# Editor and OS droppings.
+.DS_Store
+*.swp
+.idea/
+.vscode/

@@ -311,6 +311,7 @@ MECHANISM_TITLES = {"nucl_prim": "Primary nucleation",
 def unit_info(cv, species: list[str]) -> dict[str, dict]:
     """What each unit op is and what kinetics it was built with."""
     out: dict[str, dict] = {}
+    sources = feed_names(cv)
     for name, vessel in cv.members.items():
         phases = []
         for index, phase in enumerate(vessel.Phases):
@@ -339,6 +340,11 @@ def unit_info(cv, species: list[str]) -> dict[str, dict]:
             })
         reactions = _reactions(vessel)
         out[name] = {
+            # Always present, for every unit of every model. The
+            # script's own settings_rows is added by the exporter where
+            # its signature can be satisfied; this one needs nothing but
+            # the vessel.
+            "built_rows": built_rows(name, vessel, species, sources),
             "class": type(vessel).__name__,
             "module": type(vessel).__module__,
             "mixins": [base.__name__ for base in type(vessel).__bases__
@@ -368,13 +374,32 @@ def _solubility_basis(phase) -> str | None:
 
 
 def _reactions(vessel) -> dict | None:
-    """The liquid reactions, from the vessel's intraphase processes.
+    """The liquid reactions, written out: equation, rate law, parameters.
+
+    Everything here is read off the kinetics object the solver will call,
+    never off the script, and three of the readings are deliberately
+    awkward:
 
     ``vessel.RxnKinetics`` is a write-only convenience setter in PharmaPy
     0.3.3 -- reading it raises -- so the kinetics are taken where they
-    actually live, on each intraphase process's mechanism. The parameters
-    arrive as a dict keyed by PharmaPy's own symbols (``k_1``,
-    ``E_{a, 1}``), which is what the UI shows.
+    actually live, on each intraphase process's mechanism.
+
+    The reaction orders come from ``params_f`` and not from the
+    stoichiometry. ``Kinetics.py`` line 537 passes ``self.params_f``
+    straight into ``elem_f_model`` as the exponent matrix, so params_f is
+    what gets integrated. PharmaPy fills it from |stoich| only when the
+    script does not supply orders, and CR01H does supply them: its
+    stoichiometry is ``2 A + C -> B + F`` and its rate is first order in
+    A. A panel that derived the rate law from the arrow would state the
+    wrong exponent, which is the sort of error nobody catches because it
+    looks like chemistry.
+
+    The rate constant and the activation energy come from ``phi_1`` and
+    ``phi_2`` rather than from the keys of ``params``. Those keys are not
+    stable: one reaction gives ``k_1`` and ``E_{a, 1}``, three reactions
+    give ``k_1`` and ``k_2`` -- the second of which is the activation
+    energies, not a second rate constant. phi_1 and phi_2 are what
+    ``temp_term`` uses, so they are what is true.
     """
     processes = vessel.__dict__.get("_intraphase_processes") or []
     found = []
@@ -384,30 +409,114 @@ def _reactions(vessel) -> dict | None:
         params = getattr(kinetics, "params", None)
         if not isinstance(params, dict):
             continue
-        found.append({
-            "params": {str(key): np.asarray(value, dtype=float)
-                       .round(10).ravel().tolist()
-                       for key, value in params.items()},
-            "delta_hrxn": (np.asarray(kinetics.delta_hrxn, dtype=float)
-                           .round(6).ravel().tolist()
-                           if getattr(kinetics, "delta_hrxn", None) is not None
-                           else None),
-            "temp_ref": (round(float(kinetics.tref_hrxn), 6)
-                         if getattr(kinetics, "tref_hrxn", None) is not None
-                         else None),
-        })
+        found.append(_one_kinetics(kinetics, params))
     if not found:
         return None
-    first = found[0]["params"]
-    count = max((len(v) for v in first.values()), default=0)
-    return {"regions": found, "count": count,
-            "k_params": next((v for k, v in first.items()
-                              if k.startswith("k")), None),
-            "ea_params": next((v for k, v in first.items()
-                               if k.startswith("E")), None),
-            "delta_hrxn": found[0]["delta_hrxn"],
-            "temp_ref": found[0]["temp_ref"]}
 
+    first = found[0]
+    return {"regions": found, "count": first["count"],
+            "species": first["species"],
+            "reactions": first["reactions"],
+            "temp_ref": first["temp_ref"],
+            "heat_ref": first["heat_ref"],
+            "arrhenius": first["arrhenius"],
+            "params": first["params"],
+            "k_params": first["k_ref"], "ea_params": first["ea"],
+            "delta_hrxn": first["delta_hrxn"]}
+
+
+def _one_kinetics(kinetics, params: dict) -> dict:
+    """One RxnKinetics, written out reaction by reaction."""
+    names = [str(name) for name in
+             (getattr(kinetics, "partic_species", None) or [])]
+    stoich = np.atleast_2d(np.asarray(
+        getattr(kinetics, "stoich_matrix", [[]]), dtype=float))
+    orders = np.atleast_2d(np.asarray(
+        getattr(kinetics, "params_f", np.zeros_like(stoich)), dtype=float))
+    k_ref = np.ravel(np.asarray(getattr(kinetics, "phi_1", []), dtype=float))
+    activation = np.ravel(np.asarray(getattr(kinetics, "phi_2", []),
+                                     dtype=float))
+    heat = (np.ravel(np.asarray(kinetics.delta_hrxn, dtype=float))
+            if getattr(kinetics, "delta_hrxn", None) is not None
+            else np.array([]))
+    # Two different reference temperatures, and they are not the same
+    # number: `temp_ref` is where the rate constants are quoted (CR02R
+    # 333.15 K) and `tref_hrxn` is where the heat of reaction is
+    # (298.15 K). Reading one for the other misstates the Arrhenius
+    # expression by 35 K.
+    temp_ref = (round(float(kinetics.temp_ref), 6)
+                if getattr(kinetics, "temp_ref", None) is not None else None)
+    heat_ref = (round(float(kinetics.tref_hrxn), 6)
+                if getattr(kinetics, "tref_hrxn", None) is not None else None)
+
+    def at(values, i):
+        if i < len(values):
+            return round(float(values[i]), 10)
+        return None
+
+    reactions = []
+    for i, row in enumerate(stoich):
+        consumes = {names[j]: -float(row[j]) for j in range(len(row))
+                    if j < len(names) and row[j] < 0}
+        produces = {names[j]: float(row[j]) for j in range(len(row))
+                    if j < len(names) and row[j] > 0}
+        exponents = {names[j]: round(float(orders[i][j]), 6)
+                     for j in range(min(len(names), orders.shape[1]))
+                     if i < orders.shape[0] and orders[i][j] != 0}
+        reactions.append({
+            "n": i + 1,
+            "equation": f"{_side(consumes)} \u2192 {_side(produces)}",
+            "orders": exponents,
+            "rate_law": _rate_law(i + 1, exponents),
+            "consumes": {k: round(v, 6) for k, v in consumes.items()},
+            "produces": {k: round(v, 6) for k, v in produces.items()},
+            "k_ref": at(k_ref, i),
+            "ea": at(activation, i),
+            "delta_h": at(heat, i),
+            # Stoichiometry and rate order disagree more often than not,
+            # and when they do it is a modelling choice worth seeing.
+            "non_elementary": any(
+                abs(exponents.get(name, 0.0) - coefficient) > 1e-9
+                for name, coefficient in consumes.items()),
+        })
+
+    return {
+        "count": len(reactions),
+        "species": names,
+        "reactions": reactions,
+        "temp_ref": temp_ref,
+        "heat_ref": heat_ref,
+        "reformulated": bool(getattr(kinetics, "reformulate_kin", False)),
+        "arrhenius": ("k(T) = k_ref \u00b7 exp(Ea/R \u00b7 (1/T_ref - 1/T))"
+                      if not getattr(kinetics, "reformulate_kin", False)
+                      else "k(T) = exp(phi_1 + exp(phi_2) \u00b7 "
+                           "(1/T_ref - 1/T))"),
+        "params": {str(key): np.asarray(value, dtype=float)
+                   .round(10).ravel().tolist()
+                   for key, value in params.items()},
+        "k_ref": k_ref.round(10).tolist(),
+        "ea": activation.round(10).tolist(),
+        "delta_hrxn": heat.round(6).tolist(),
+    }
+
+
+def _side(terms: dict) -> str:
+    """One side of a reaction equation, coefficients and all."""
+    if not terms:
+        return "\u2205"
+    return " + ".join(
+        (f"{coefficient:g} {name}" if abs(coefficient - 1.0) > 1e-9
+         else name)
+        for name, coefficient in terms.items())
+
+
+def _rate_law(n: int, orders: dict) -> str:
+    if not orders:
+        return f"r{n} = k{n}"
+    terms = "".join(
+        f" [{name}]" + ("" if abs(order - 1.0) < 1e-9 else f"^{order:g}")
+        for name, order in orders.items())
+    return f"r{n} = k{n}{terms}"
 
 def _utility(vessel) -> dict | None:
     utility = getattr(vessel, "Utility", None)
@@ -608,3 +717,204 @@ def settings_rows(unit: str, vessel) -> tuple[list[dict], str]:
                     f"{type(error).__name__}: {error}")
     return ([{"group": str(group), "setting": str(setting),
               "value": str(value)} for group, setting, value in rows], "")
+
+
+# ---------------------------------------------------------------------------
+# The settings table, for units whose script cannot produce its own
+# ---------------------------------------------------------------------------
+GEOMETRY = (
+    ("vol", "Volume", "m3"),
+    ("vol_tank", "Tank volume", "m3"),
+    ("vol_offset", "Volume offset", "m3"),
+    ("diam", "Diameter", "m"),
+    ("diam_tank", "Tank diameter", "m"),
+    ("height_tank", "Tank height", "m"),
+    ("area_base", "Base area", "m2"),
+    ("area_ht", "Heat transfer area", "m2"),
+    ("u_ht", "Overall heat transfer coefficient", "W/m2/K"),
+    ("h_conv", "Convective film coefficient", "W/m2/K"),
+)
+
+
+def feed_names(cv) -> dict[tuple[str, int], str]:
+    """Which unit each inlet of each unit comes from.
+
+    A StreamConnection carries only ``stream``, ``phase_mappings`` and
+    ``split_fraction`` -- no name, no source. The links know: each one
+    has a ``source``, a ``sink`` and the ``inlet`` index it feeds, so
+    one pass over them turns "stream 1" into "from CR01H".
+    """
+    out: dict[tuple[str, int], str] = {}
+    for link in getattr(cv, "links", []) or []:
+        sink = getattr(link, "sink", None)
+        index = getattr(link, "inlet", None)
+        source = getattr(link, "source", None)
+        if sink is None or index is None:
+            continue
+        label = f"from {source}" if source else str(
+            getattr(link, "name", "linked"))
+        if getattr(link, "is_tear", False):
+            label += " (tear)"
+        out[(str(sink), int(index))] = label
+    return out
+
+
+def built_rows(name: str, vessel, species: list[str],
+               sources: dict | None = None) -> list[dict]:
+    """A settings table for any unit, read off the vessel as built.
+
+    Each unit script carries its own ``settings_rows``, and where one can
+    be called it is the better table: it is the engineer's own summary,
+    in the engineer's own words. But most of them cannot be called from
+    here. They want ``profiles`` and ``balance``, the results of a
+    standalone run of that script, and the two of those read
+    ``result.distrib_solid0`` -- the finite-volume crystal distribution,
+    which exists in the full model and nowhere else. On the moments
+    model there is no distribution to read, and on lite there are no
+    population balances at all.
+
+    So rather than two units having a table and ten having an apology,
+    every unit gets this one, assembled from what the flowsheet itself
+    knows: geometry, what each phase was charged with, every inlet and
+    outlet, and the jacket. It is labelled as the UI's, not the
+    script's, because the two are not the same table and pretending
+    otherwise would be the worse error.
+    """
+    rows: list[dict] = []
+
+    def put(group: str, setting: str, value: str) -> None:
+        rows.append({"group": group, "setting": setting,
+                     "value": str(value)})
+
+    put("Vessel", "PharmaPy class", type(vessel).__name__)
+    mode = getattr(vessel, "oper_mode", None)
+    if mode is not None:
+        put("Vessel", "Operating mode", mode)
+    if getattr(vessel, "isothermal", None) is not None:
+        put("Vessel", "Energy balance",
+            "isothermal (temperature held)" if vessel.isothermal
+            else "dynamic (temperature solved)")
+
+    for attr, label, unit in GEOMETRY:
+        value = getattr(vessel, attr, None)
+        if value is None or isinstance(value, (str, bool)):
+            continue
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if number == 0.0:
+            continue           # PharmaPy's unset default, not a design value
+        put("Geometry", label, f"{number:.6g} {unit}")
+
+    for index, phase in enumerate(getattr(vessel, "Phases", []) or []):
+        rows.extend(_phase_rows(index, phase, species))
+
+    # Inlets only. At build time an outlet stream is a copy of the
+    # vessel's own phase, so its "flow" is the holdup in kg wearing a
+    # kg/s label -- a number that looks like a result and is not one.
+    # What the vessel actually discharges is on the Streams tab, after
+    # the solve.
+    rows.extend(_connection_rows(name, vessel, species, sources or {}))
+
+    utility = _utility(vessel)
+    if utility:
+        put("Jacket", "Utility",
+            f"{utility['class']}, {utility['mass_flow']:.4g} kg/s in at "
+            f"{utility['temp_in']:.5g} K")
+    return rows
+
+
+def _phase_rows(index: int, phase, species: list[str]) -> list[dict]:
+    """What one phase was charged with."""
+    family = getattr(phase, "phase_family", "phase")
+    group = f"Initial {family}"
+    rows = []
+
+    def put(setting, value):
+        rows.append({"group": group, "setting": setting,
+                     "value": str(value)})
+
+    temp = _finite(getattr(phase, "temp", None))
+    if temp:
+        put("Temperature", f"{temp:.6g} K")
+    mass = _finite(getattr(phase, "mass", None))
+    if mass is not None:
+        put("Mass", f"{mass:.6g} kg")
+    volume = _finite(getattr(phase, "vol", None))
+    if volume:
+        put("Volume", f"{volume:.6g} m3")
+
+    # An empty solid phase carries a uniform mass_frac of 1/n -- not a
+    # charge, just PharmaPy's unset array. Printing it as a composition
+    # invents a solid nobody put there.
+    composition = _composition(phase, species) if mass else ""
+    if composition:
+        put("Composition", composition)
+    elif not mass:
+        put("Charge", "empty at t = 0")
+
+    density = 0.0
+    getter = getattr(phase, "getDensity", None)
+    if family == "solid" and callable(getter):
+        try:
+            density = _finite(getter())
+        except Exception:                                  # noqa: BLE001
+            density = 0.0
+    if density:
+        put("Crystal density", f"{density:.6g} kg/m3")
+    kv = _finite(getattr(phase, "kv", None))
+    if kv and family == "solid":
+        put("Shape factor kv", f"{kv:.6g}")
+
+    grid = _grid(phase)
+    if grid is not None and len(grid):
+        step = (f", step {grid[1] - grid[0]:.6g}" if len(grid) > 1 else "")
+        put("Size grid",
+            f"{len(grid)} cells, {grid[0]:.6g} to {grid[-1]:.6g} um{step}")
+    return rows
+
+
+def _composition(phase, species: list[str]) -> str:
+    """Mass fractions above a tenth of a percent, biggest first."""
+    fractions = getattr(phase, "mass_frac", None)
+    if fractions is None:
+        return ""
+    values = np.ravel(np.asarray(fractions, dtype=float))
+    named = [(species[i] if i < len(species) else f"#{i}", float(v))
+             for i, v in enumerate(values) if float(v) > 1e-3]
+    named.sort(key=lambda pair: -pair[1])
+    if not named:
+        return ""
+    return ", ".join(f"{name} {value:.4g}" for name, value in named[:8])
+
+
+def _connection_rows(name: str, vessel, species: list[str],
+                     sources: dict) -> list[dict]:
+    """Every stream into the vessel, as it was wired and charged."""
+    rows = []
+    connections = getattr(vessel, "inlet_connections", None) or []
+    for index, connection in enumerate(connections):
+        stream = getattr(connection, "stream", None)
+        if stream is None:
+            continue
+        label = sources.get((name, index)) or f"feed {index + 1} (external)"
+        parts = []
+        flow = _finite(getattr(stream, "mass_flow", None))
+        if flow is not None:
+            parts.append(f"{flow:.6g} kg/s")
+        temp = _finite(getattr(stream, "temp", None))
+        if temp:
+            parts.append(f"{temp:.5g} K")
+        for phase in getattr(stream, "Phases", []) or []:
+            composition = _composition(phase, species)
+            if composition:
+                parts.append(
+                    f"{getattr(phase, 'phase_family', 'phase')}: "
+                    f"{composition}")
+        split = getattr(connection, "split_fraction", None)
+        if split is not None and abs(float(np.sum(split)) - 1.0) > 1e-9:
+            parts.append(f"split {float(np.sum(split)):.4g}")
+        rows.append({"group": "Feeds", "setting": str(label),
+                     "value": " · ".join(parts) or "(empty)"})
+    return rows

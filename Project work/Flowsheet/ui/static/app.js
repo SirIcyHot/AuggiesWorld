@@ -117,6 +117,12 @@ function startOffline(data) {
   }
   $('#theme').addEventListener('click', toggleTheme);
   addEventListener('scroll', hideTooltip, { passive: true });
+  addEventListener('click', () => {
+    for (const open of document.querySelectorAll(
+      '.info[aria-expanded="true"]')) {
+      open.setAttribute('aria-expanded', 'false');
+    }
+  });
   show(location.hash.replace('#', '') || 'flowsheet');
 }
 
@@ -189,6 +195,12 @@ function wireChrome() {
   });
   $('#theme').addEventListener('click', toggleTheme);
   addEventListener('scroll', hideTooltip, { passive: true });
+  addEventListener('click', () => {
+    for (const open of document.querySelectorAll(
+      '.info[aria-expanded="true"]')) {
+      open.setAttribute('aria-expanded', 'false');
+    }
+  });
 }
 
 function show(tab) {
@@ -301,11 +313,10 @@ function blockCard(block, streams, unitKinds) {
 
 function balancePanel() {
   const panel = make('div', 'panel');
-  panel.appendChild(make('h2', null, 'Mass closure at the final time'));
-  panel.appendChild(make('p', 'note',
-    'in minus out per unit, from the stream table. A gap is not necessarily '
-    + 'an error: a vessel still filling holds mass back, so read it with the '
-    + 'settling column on the Plots tab.'));
+  panel.appendChild(heading('Mass closure at the final time',
+    'in minus out per unit, from the stream table. A gap is not '
+    + 'necessarily an error: a vessel still filling holds mass back, so '
+    + 'read it with the settling column on the Plots tab.'));
   const balances = state.data.streams?.balances || {};
   const table = make('table');
   table.appendChild(headerRow(['unit', `in [${flowUnit()}]`,
@@ -334,10 +345,88 @@ function flagFor(kind, text) {
   return make('span', `flag ${kind}`, text);
 }
 
+function transferLaw(note) {
+  /* "exponential" on its own says nothing. It is the order of the
+   * DirectTransfer rate in the mass that can move, and the two choices
+   * behave differently enough that the word is worth expanding. */
+  const law = note.transfer_law;
+  if (!law) return '--';
+  const k = note.transfer_rate;
+  const forms = {
+    exponential: ['first order in the moving mass',
+      `rate = ${k ?? 'k'} /s · m · f  [kg/s]`,
+      'With the driving force f held, the mass decays exponentially: '
+      + 'each vessel holds roughly 1/k seconds of its solid feed. Not '
+      + 'faster than ~1 /s, because PharmaPy\u2019s positivity limiter '
+      + 'looks one second ahead and starts engaging on every evaluation.'],
+    linear: ['zero order in the moving mass',
+      'rate = k · f · m / (m + m_half)  [kg/s]',
+      'A constant rate at full driving force, so the mass falls '
+      + 'linearly, eased to zero over the last m_half so the rate stays '
+      + 'smooth as the solid empties. It has to exceed the solid fed to '
+      + 'a vessel or that solid builds up.'],
+  };
+  const [order, formula, why] = forms[law] || [law, '', ''];
+  const span = make('span', null, `${law} — ${order}`);
+  span.title = `${formula}\n\n${why}\n\n`
+    + 'm is the mass that can move (the solid held when dissolving, the '
+    + 'dissolved mass when crystallizing) and f is the driving force in '
+    + '[0, 1]: 1 - S/S_sat when dissolving, 1 - S_sat/S when '
+    + 'crystallizing, so it is zero at saturation and the transfer '
+    + 'stops at the unit\u2019s own solubility law. Both forms are '
+    + 'linear in f, so the liquid approaches saturation the same way; '
+    + 'they differ only in how the solid empties. '
+    + 'med/Sequential/Flowsheet.TRANSFER_LAW, or --law.';
+  return span;
+}
+
+function heading(title, explanation, level = 'h2') {
+  /* A heading with its explanation folded into an (i).
+
+   * The explanations are worth keeping -- several of them are the only
+   * place a number's caveat is written down -- but printed under every
+   * heading they push the data below the fold and get skimmed past by
+   * the third visit. Behind an (i) they are one hover away and nowhere
+   * near the numbers.
+   *
+   * Hover alone would hide them from a keyboard and from a touch
+   * screen, so the (i) is a real button: hover opens it, and so do
+   * click, Enter and Space. */
+  const host = make(level, 'with-info');
+  host.appendChild(document.createTextNode(title));
+  if (!explanation) return host;
+
+  const wrap = make('span', 'info-wrap');
+  const button = make('button', 'info', 'i');
+  button.type = 'button';
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-label', `about: ${title}`);
+  const pop = make('span', 'info-pop', explanation);
+  pop.setAttribute('role', 'tooltip');
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    const open = button.getAttribute('aria-expanded') === 'true';
+    for (const other of document.querySelectorAll('.info[aria-expanded]')) {
+      other.setAttribute('aria-expanded', 'false');
+    }
+    button.setAttribute('aria-expanded', String(!open));
+  });
+  wrap.append(button, pop);
+  host.appendChild(wrap);
+  return host;
+}
+
 function headerRow(labels) {
+  /* A label may be a string, or [text, class] when its column needs an
+   * alignment of its own -- the class goes on the <th> as well as the
+   * <td>, because a header that does not share its column's alignment
+   * sits over the wrong edge of it. */
   const head = make('thead');
   const row = make('tr');
-  for (const label of labels) row.appendChild(make('th', null, label));
+  for (const label of labels) {
+    row.appendChild(Array.isArray(label)
+      ? make('th', label[1], label[0]) : make('th', null, label));
+  }
   head.appendChild(row);
   return head;
 }
@@ -394,14 +483,7 @@ function renderUnits() {
     ['Solid species', unit.solids.length ? unit.solids.join(', ') : 'none'],
     ['Phases', unit.phases.map(p => p.family).join(' + ')],
     ['Reactions', unit.reactions
-      ? `${unit.reactions.count} in the liquid · `
-        + Object.entries(unit.reactions.regions[0].params)
-          .map(([key, values]) =>
-            `${key} = ${values.map(v => formatValue(v, 4)).join(', ')}`)
-          .join(' · ')
-        + (unit.reactions.delta_hrxn
-          ? ` · dH ${unit.reactions.delta_hrxn.map(v => formatValue(v, 4))
-            .join(', ')} J/mol at ${unit.reactions.temp_ref} K` : '')
+      ? `${unit.reactions.count} in the liquid — written out below`
       : 'none'],
     ['Jacket', unit.utility
       ? `${unit.utility.class}, ${formatValue(unit.utility.mass_flow)} kg/s `
@@ -416,24 +498,96 @@ function renderUnits() {
   host.appendChild(summary);
 
   host.appendChild(kineticsPanel(unit));
+  // Directly above the constants it is quoting, not up in the header
+  // where it was a single unreadable line.
+  if (unit.reactions) host.appendChild(reactionsPanel(unit));
+  // What the vessel is, before the flat list of everything its script
+  // defines: the summary reads first and the reference reads second.
+  host.appendChild(settingsPanel(unit));
   host.appendChild(constantsPanel(unit));
-  if (unit.settings.length || unit.settings_note) {
-    host.appendChild(settingsPanel(unit));
+}
+
+function reactionsPanel(unit) {
+  /* The reactions, written out. This used to be one line in the header
+   * -- "3 in the liquid, k_1 = ..., k_2 = ..." -- which gave you the
+   * numbers and not the chemistry, and labelled the activation energies
+   * k_2 because that is what PharmaPy calls them when there are three
+   * reactions. */
+  const rxn = unit.reactions;
+  const panel = make('div', 'panel');
+  panel.appendChild(heading(
+    `Reactions in ${state.unit} (${rxn.count} in the liquid)`,
+    'Read off the kinetics object the solver calls. The exponents are '
+    + 'params_f, which is what PharmaPy integrates — not the '
+    + 'stoichiometry, which it uses only when the script gives no '
+    + 'orders. The rate constant and the activation energy are phi_1 '
+    + 'and phi_2, the two the temperature term actually uses, rather '
+    + 'than the keys of the params dict: those are named k_1 and '
+    + 'E_{a, 1} for one reaction and k_1 and k_2 for three, where the '
+    + 'second is the activation energies.'));
+
+  const table = make('table', 'prose');
+  table.appendChild(headerRow(['#', 'stoichiometry', 'rate law',
+    ['k at T_ref', 'num'], ['Ea [J/mol]', 'num'],
+    ['ΔH [J/mol]', 'num']]));
+  const body = make('tbody');
+  for (const one of rxn.reactions) {
+    const row = make('tr');
+    row.appendChild(make('th', null, String(one.n)));
+
+    const eq = make('td');
+    eq.appendChild(make('span', null, one.equation));
+    if (one.non_elementary) {
+      const flag = flagFor('warn', 'not elementary');
+      flag.title =
+        'The rate exponents are not the stoichiometric coefficients. '
+        + `Stoichiometry: ${one.equation}. Rate: ${one.rate_law}. That `
+        + 'is a modelling choice in the unit script, not an error — but '
+        + 'it means you cannot read the order off the arrow.';
+      eq.append(' ', flag);
+    }
+    row.appendChild(eq);
+
+    row.appendChild(make('td', null, one.rate_law));
+    row.appendChild(numeric(one.k_ref));
+    row.appendChild(numeric(one.ea));
+    row.appendChild(numeric(one.delta_h));
+    body.appendChild(row);
   }
+  table.appendChild(body);
+  panel.appendChild(table);
+
+  const kv = make('dl', 'kv');
+  for (const [key, value] of [
+    ['Rate expression', rxn.arrhenius],
+    ['k quoted at', `${rxn.temp_ref} K`],
+    ['ΔH quoted at', `${rxn.heat_ref} K`],
+    ['Species in the matrix', (rxn.species || []).join(', ') || '--'],
+  ]) {
+    kv.appendChild(make('dt', null, key));
+    kv.appendChild(make('dd', null, String(value)));
+  }
+  panel.appendChild(kv);
+  return panel;
 }
 
 function kineticsPanel(unit) {
   const panel = make('div', 'panel');
-  panel.appendChild(make('h2', null, 'Kinetics, as the vessel was built'));
-  panel.appendChild(make('p', 'note',
-    'Read off the built vessel rather than off the script, so this is what '
-    + 'the solver was given -- including anything the model rewrote on '
-    + 'import.'));
+  panel.appendChild(heading('Kinetics, as the vessel was built',
+    'Read off the built vessel rather than off the script, so this is '
+    + 'what the solver was given -- including anything the model rewrote '
+    + 'on import.'));
 
   const laws = unit.transfer_laws;
   if (laws && laws.length) {
-    panel.appendChild(make('h3', null,
-      'Two-way DirectTransfer (this model has no population balances)'));
+    panel.appendChild(heading(
+      'Two-way DirectTransfer (this model has no population balances)',
+      'Each species moves between the liquid and one lumped solid at a '
+      + 'rate set by the transfer law on the Solver tab, stopping at '
+      + 'this unit\u2019s own solubility expression rather than at a '
+      + 'fixed equilibrium. S / S_sat below 1 means the liquid is '
+      + 'undersaturated and solid is dissolving; above 1 it is '
+      + 'supersaturated and solid is forming.', 'h3'));
     const table = make('table');
     table.appendChild(headerRow(['species', 'crystallizes', 'dissolves',
       'S / S_sat at the last evaluation']));
@@ -491,15 +645,14 @@ function kineticsPanel(unit) {
 
 function constantsPanel(unit) {
   const panel = make('div', 'panel');
-  panel.appendChild(make('h2', null,
-    `Settings in ${state.unit}.py (${unit.constants.length})`));
-  panel.appendChild(make('p', 'note',
-    'Every constant the unit script defines, with the comment it was written '
-    + 'with. The value is what the module holds after the model script has '
-    + 'had its way with it; where the model rewrote one, the script\'s own '
-    + 'value is shown beside it. Edit a value to queue it — your .py files '
-    + 'are never touched; the edits are applied after the model imports and '
-    + 'before the flowsheet is built.'));
+  panel.appendChild(heading(
+    `Settings in ${state.unit}.py (${unit.constants.length})`,
+    'Every constant the unit script defines, with the comment it was '
+    + 'written with. The value is what the module holds after the model '
+    + 'script has had its way with it; where the model rewrote one, the '
+    + 'script\'s own value is shown beside it. Edit a value to queue it '
+    + '— your .py files are never touched; the edits are applied after '
+    + 'the model imports and before the flowsheet is built.'));
   if (state.registry && !state.registry.proved) {
     panel.appendChild(make('p', 'note warn', state.registry.proof_note));
   }
@@ -731,28 +884,67 @@ function parseValue(text, item) {
 }
 
 function settingsPanel(unit) {
+  /* Two tables, and they are not the same table.
+   *
+   * The first is read off the vessel the solver was handed, so every
+   * unit of every model has one. The second is the unit script's own
+   * settings_rows() -- the engineer's summary in the engineer's words,
+   * and the better table where it can be called. Most of them cannot be
+   * called from here: they want the profiles and balance of a
+   * standalone run, and those read the finite-volume crystal
+   * distribution, which the moments model does not have and the lite
+   * model never built. */
   const panel = make('div', 'panel');
-  panel.appendChild(make('h2', null,
-    `${state.unit}.settings_rows() — the script's own table`));
-  if (unit.settings_note) {
-    panel.appendChild(make('p', 'note', unit.settings_note));
-    return panel;
+  panel.appendChild(heading(`How ${state.unit} was built`,
+    'Read off the vessel the flowsheet handed the solver: its geometry, '
+    + 'what each phase was charged with at t = 0, and every stream into '
+    + 'it with where that stream comes from. Outlets are not here '
+    + 'because at build time an outlet is a copy of the vessel\'s own '
+    + 'phase — what it discharges is on the Streams tab, after the '
+    + 'solve.'));
+  panel.appendChild(groupedTable(unit.built_rows || []));
+
+  const script = unit.settings || [];
+  if (script.length) {
+    panel.appendChild(heading(`${state.unit}.settings_rows()`,
+      'The unit script\'s own summary table, called on this run\'s '
+      + 'vessel. Where a script has one that can be called from here, '
+      + 'it is the better table: it says what its author thought was '
+      + 'worth saying.', 'h3'));
+    panel.appendChild(groupedTable(script));
+  } else if (unit.settings_note) {
+    const note = make('p', 'note');
+    note.appendChild(flagFor('plain', 'script table unavailable'));
+    note.appendChild(document.createTextNode(` ${unit.settings_note}`));
+    panel.appendChild(note);
   }
-  const table = make('table');
-  table.appendChild(headerRow(['group', 'setting', 'value']));
+  return panel;
+}
+
+function groupedTable(rows) {
+  /* One table, grouped by the rows' own group column -- the group
+   * becomes a spanning header rather than repeating down the left, so
+   * the eye reads settings and not the word "Geometry" four times. */
+  const table = make('table', 'prose');
+  table.appendChild(headerRow(['setting', 'value']));
   const body = make('tbody');
-  for (const row of unit.settings) {
+  let current = null;
+  for (const row of rows) {
+    if (row.group !== current) {
+      current = row.group;
+      const head = make('tr', 'group');
+      const cell = make('th', null, current);
+      cell.colSpan = 2;
+      head.appendChild(cell);
+      body.appendChild(head);
+    }
     const tr = make('tr');
-    tr.appendChild(make('th', null, row.group));
-    tr.appendChild(Object.assign(make('td'),
-      { textContent: row.setting, style: 'text-align:left' }));
-    tr.appendChild(Object.assign(make('td'),
-      { textContent: row.value, style: 'text-align:left' }));
+    tr.appendChild(make('th', null, row.setting));
+    tr.appendChild(make('td', null, row.value));
     body.appendChild(tr);
   }
   table.appendChild(body);
-  panel.appendChild(table);
-  return panel;
+  return table;
 }
 
 /* ----------------------------------------------------------- 3 streams */
@@ -852,9 +1044,13 @@ function unitsCsv(units) {
   }
 
   for (const [name, unit] of Object.entries(units)) {
-    for (const row of unit.settings || []) {
-      lines.push([name, 'built with', row.setting, row.value,
+    for (const row of unit.built_rows || []) {
+      lines.push([name, 'how it was built', row.setting, row.value,
         row.group || '', '', '', ''].map(csvCell).join(','));
+    }
+    for (const row of unit.settings || []) {
+      lines.push([name, 'the script\u2019s own table', row.setting,
+        row.value, row.group || '', '', '', ''].map(csvCell).join(','));
     }
     for (const row of unit.constants || []) {
       const item = proof[row.key] || {};
@@ -967,12 +1163,10 @@ function renderPlots() {
 
 function settlingPanel(series) {
   const panel = make('div', 'panel');
-  panel.appendChild(make('h2', null,
-    'Change over the last 10 % of the run'));
-  panel.appendChild(make('p', 'note',
+  panel.appendChild(heading('Change over the last 10 % of the run',
     'The scripts\' own settling measure: the largest relative move in a '
-    + 'discharge over the final tenth. Below about 1 % the run has settled, '
-    + 'and the stream table can be read as a steady state.'));
+    + 'discharge over the final tenth. Below about 1 % the run has '
+    + 'settled, and the stream table can be read as a steady state.'));
   const table = make('table');
   table.appendChild(headerRow(['unit', 'change', '']));
   const body = make('tbody');
@@ -1145,11 +1339,10 @@ function renderAssumptions() {
   }
 
   const derivedPanel = make('div', 'panel');
-  derivedPanel.appendChild(make('h2', null, 'Derived from this run'));
-  derivedPanel.appendChild(make('p', 'note',
-    'Found by comparing the unit scripts\' constants before and after the '
-    + 'model script imported -- not a list kept by hand, so it cannot go '
-    + 'stale.'));
+  derivedPanel.appendChild(heading('Derived from this run',
+    'Found by comparing the unit scripts\' constants before and after '
+    + 'the model script imported -- not a list kept by hand, so it '
+    + 'cannot go stale.'));
   if (!(payload.derived || []).length) {
     derivedPanel.appendChild(make('p', 'note',
       'This model rewrote nothing in the unit scripts.'));
@@ -1158,17 +1351,15 @@ function renderAssumptions() {
     derivedPanel.appendChild(make('h3', null, item.title));
     derivedPanel.appendChild(make('p', 'note', item.detail));
     if (item.items.length) {
-      const table = make('table');
+      const table = make('table', 'prose');
       table.appendChild(headerRow(['constant', 'unit script says',
         'this model uses']));
       const body = make('tbody');
       for (const row of item.items) {
         const tr = make('tr');
         tr.appendChild(make('th', null, row.key));
-        tr.appendChild(Object.assign(make('td'),
-          { textContent: row.script, style: 'text-align:left' }));
-        tr.appendChild(Object.assign(make('td'),
-          { textContent: row.model, style: 'text-align:left' }));
+        tr.appendChild(make('td', null, row.script));
+        tr.appendChild(make('td', null, row.model));
         body.appendChild(tr);
       }
       table.appendChild(body);
@@ -1193,7 +1384,7 @@ function renderAssumptions() {
 
   const unitsPanel = make('div', 'panel');
   unitsPanel.appendChild(make('h2', null, 'What each unit\'s solids do'));
-  const table = make('table');
+  const table = make('table', 'prose');
   table.appendChild(headerRow(['unit', 'solids model', 'notes']));
   const body = make('tbody');
   for (const [unit, entry] of Object.entries(written.units || {})) {
@@ -1204,10 +1395,7 @@ function renderAssumptions() {
     badge.style.color = entry.colour;
     kind.appendChild(badge);
     row.appendChild(kind);
-    row.appendChild(Object.assign(make('td'), {
-      textContent: entry.lines.join('; '),
-      style: 'text-align:left; white-space:normal',
-    }));
+    row.appendChild(make('td', null, entry.lines.join('; ')));
     body.appendChild(row);
   }
   table.appendChild(body);
@@ -1309,15 +1497,14 @@ function diffTable() {
   const diff = state.diff;
   const panel = make('div', 'panel');
   const moved = diff.streams.rows.filter(row => row.moved).length;
-  panel.appendChild(make('h2', null,
+  panel.appendChild(heading(
     `What changed in the streams (${moved} of `
-    + `${diff.streams.rows.length} moved)`));
-  panel.appendChild(make('p', 'note',
-    'Both differences, because neither alone is honest: a 300 % change in '
-    + 'a flow of 1e-9 kg/s is noise, and a 0.04 % change in the main '
-    + 'product is not. Sorted by the size of the absolute move; rows that '
-    + 'did not move at all are at the bottom. Hover a species cell for its '
-    + 'pair.'));
+    + `${diff.streams.rows.length} moved)`,
+    'Both differences, because neither alone is honest: a 300 % change '
+    + 'in a flow of 1e-9 kg/s is noise, and a 0.04 % change in the main '
+    + 'product is not. Sorted by the size of the absolute move; rows '
+    + 'that did not move at all are at the bottom. Hover a species cell '
+    + 'for its pair.'));
 
   const wrap = make('div', 'scroll');
   const table = make('table');
@@ -1421,14 +1608,13 @@ function unitsDiffPanel() {
   const rows = state.diff.units;
   if (!rows.length) return null;
   const panel = make('div', 'panel');
-  panel.appendChild(make('h2', null,
-    `${rows.length} constant${rows.length === 1 ? '' : 's'} differ between `
-    + 'the two builds'));
-  panel.appendChild(make('p', 'note',
-    'Not the same list as the overrides: this also catches a constant one '
-    + 'model rewrote on import and the other did not, which is the real '
-    + 'difference when the two runs are of different models.'));
-  const table = make('table');
+  panel.appendChild(heading(
+    `${rows.length} constant${rows.length === 1 ? '' : 's'} differ `
+    + 'between the two builds',
+    'Not the same list as the overrides: this also catches a constant '
+    + 'one model rewrote on import and the other did not, which is the '
+    + 'real difference when the two runs are of different models.'));
+  const table = make('table', 'prose');
   table.appendChild(headerRow(['constant', 'baseline', 'this run']));
   const body = make('tbody');
   for (const row of rows.slice(0, 200)) {
@@ -1581,14 +1767,13 @@ async function copyPython(button) {
 
 function offlineNote() {
   const panel = make('div', 'panel');
-  panel.appendChild(make('h2', null, 'An exported copy'));
-  panel.appendChild(make('p', 'note',
-    'This file carries one run and nothing behind it, so there is nothing '
-    + 'here to solve with and nothing to edit. Everything already computed '
-    + 'is here: the stream table, the profiles, the settings each unit was '
-    + 'built with, and the assumptions. To change a parameter and see what '
-    + 'happens, open the run in the server (python -m ui.server) where this '
-    + 'was exported from.'));
+  panel.appendChild(heading('An exported copy',
+    'This file carries one run and nothing behind it, so there is '
+    + 'nothing here to solve with and nothing to edit. Everything '
+    + 'already computed is here: the stream table, the profiles, the '
+    + 'settings each unit was built with, and the assumptions. To change '
+    + 'a parameter and see what happens, open the run in the server '
+    + '(python -m ui.server) where this was exported from.'));
   return panel;
 }
 
@@ -1601,7 +1786,8 @@ function modelOptionLabel(entry) {
   const cost = entry.cost_min
     ? `  ${entry.cost_min < 1 ? entry.cost_min.toFixed(1)
       : Math.round(entry.cost_min)} min at 16 h` : '';
-  if (offerable(entry)) return `${entry.key}${cost}`;
+  const star = entry.recommended ? `  \u2605 ${entry.recommended}` : '';
+  if (offerable(entry)) return `${entry.key}${cost}${star}`;
   if (!entry.runnable) return `${entry.key}  \u2014 view only`;
   return `${entry.key}  \u2014 needs ${entry.requires}`;
 }
@@ -1628,10 +1814,14 @@ const PRESETS = {
 };
 
 function defaultForm() {
+  /* The run you are looking at, if it can be re-solved; otherwise the
+   * registry's default (lite_recycle), not merely the first runnable
+   * one -- which is lite, and quietly drops the recycle streams. */
   const run = state.data?.run || {};
-  const runnable = state.models.filter(m => m.runnable);
-  const model = runnable.some(m => m.key === run.model)
-    ? run.model : (runnable[0]?.key || 'lite');
+  const offered = state.models.filter(offerable);
+  const fallback = offered.find(m => m.is_default) || offered[0];
+  const model = offered.some(m => m.key === run.model)
+    ? run.model : (fallback?.key || 'lite_recycle');
   return {
     model,
     hours: run.runtime_s ? run.runtime_s / 3600 : 16,
@@ -1679,11 +1869,9 @@ function runPanel() {
   if (!state.form) state.form = defaultForm();
   const form = state.form;
   const panel = make('div', 'panel run-panel');
-  panel.appendChild(make('h2', null, 'Solve'));
-
-  panel.appendChild(make('p', 'note',
-    'One solve, one process. The model scripts rewrite the unit modules as '
-    + 'they import, so a process that has loaded one model cannot be '
+  panel.appendChild(heading('Solve',
+    'One solve, one process. The model scripts rewrite the unit modules '
+    + 'as they import, so a process that has loaded one model cannot be '
     + 'trusted with another -- which is why every model is solved out of '
     + 'process and the page only watches.'));
 
@@ -1744,6 +1932,20 @@ function runPanel() {
   });
   row.appendChild(field('label', onForm('label', label)));
   panel.appendChild(row);
+
+  // Under the controls, not above them: what the chosen model is for,
+  // in its own words, so picking one is an informed click rather than a
+  // guess from a key and a number of minutes.
+  const chosen = state.models.find(m => m.key === form.model);
+  if (chosen) {
+    const why = make('p', 'note');
+    if (chosen.recommended) {
+      why.appendChild(flagFor('good', chosen.recommended));
+      why.appendChild(document.createTextNode(' '));
+    }
+    why.appendChild(document.createTextNode(chosen.notes || ''));
+    panel.appendChild(why);
+  }
 
   const presets = make('div', 'controls');
   for (const [key, preset] of Object.entries(PRESETS)) {
@@ -1988,7 +2190,7 @@ function renderSolver() {
     ['Saved points', run.points],
     ['States', note.states ?? '--'],
     ['Live links', note.links ?? '--'],
-    ['Transfer law', note.transfer_law ?? '--'],
+    ['Transfer law', transferLaw(note)],
     ['Wall time', run.provenance?.wall_s
       ? `${(run.provenance.wall_s / 60).toFixed(2)} min` : '--'],
     ['Build fingerprint', run.fingerprint || '--'],
@@ -2002,14 +2204,13 @@ function renderSolver() {
   host.appendChild(current);
 
   const models = make('div', 'panel');
-  models.appendChild(make('h2', null, 'Models, and what a solve costs'));
-  models.appendChild(make('p', 'note',
-    'Wall times are the measured ones from the script docstrings, for the '
-    + '16 h run. Only the models marked runnable are wired to the Run button '
-    + 'so far; the rest are view-only until their adapter is finished.'));
+  models.appendChild(heading('Models, and what a solve costs',
+    'Wall times are the measured ones from the script docstrings, for '
+    + 'the 16 h run. A model the Run button does not drive says why in '
+    + 'its own row.'));
   const table = make('table');
   table.appendChild(headerRow(['model', 'tier', 'coupling', 'integrator',
-    'wall [min]', 'states', 'runnable', 'what it assumes']));
+    'wall [min]', 'states', 'runnable', ['what it assumes', 'wrap']]));
   const body = make('tbody');
   for (const model of state.models) {
     const row = make('tr');
@@ -2023,10 +2224,7 @@ function renderSolver() {
     cell.appendChild(flagFor(model.runnable ? 'good' : 'plain',
       model.runnable ? 'yes' : 'view only'));
     row.appendChild(cell);
-    row.appendChild(Object.assign(make('td'), {
-      textContent: model.notes,
-      style: 'text-align:left; white-space:normal; max-width:50ch',
-    }));
+    row.appendChild(make('td', 'wrap', model.notes));
     if (model.key === run.model) row.style.fontWeight = '600';
     body.appendChild(row);
   }

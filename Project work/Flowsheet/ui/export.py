@@ -144,6 +144,28 @@ def series_payload(adapter, run) -> dict:
 
 
 # ------------------------------------------------------------- units
+def _filter_class(module) -> str:
+    """What a filter module actually builds.
+
+    Read rather than assumed. Today every one of them builds a
+    ContinuousFilter, but a flowsheet that swaps in the NutscheFilter
+    would still route through here, and a panel headed
+    "F01H — ContinuousFilter" over a nutsche's settings is a lie that
+    costs nothing to avoid.
+    """
+    builder = getattr(module, "build_filter", None)
+    if callable(builder):
+        try:
+            return type(builder()).__name__
+        except Exception:                                # noqa: BLE001
+            pass
+    for name in dir(module):
+        if name.endswith("Filter") and isinstance(
+                getattr(module, name, None), type):
+            return name
+    return "filter"
+
+
 def units_payload(adapter, run, cv=None) -> dict:
     """What each unit op is, what it was built with, and every setting it has.
 
@@ -197,13 +219,14 @@ def units_payload(adapter, run, cv=None) -> dict:
         except Exception:                                # noqa: BLE001
             continue
         info[unit] = {
-            "class": "ContinuousFilter",
+            "class": _filter_class(module),
             "module": unit,
             "mixins": [],
             "phases": [],
             "solids": [],
             "reactions": None,
             "utility": None,
+            "built_rows": [],
             "settings": [],
             "settings_note": (
                 f"{unit} is a steady-state split evaluated inside a link, "

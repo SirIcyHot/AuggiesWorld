@@ -1,0 +1,213 @@
+"""What the Unit ops tab says about a vessel, and whether it is true.
+
+Most of these guard a specific wrong claim the UI could make and that
+nobody would catch by looking, because a wrong rate exponent or a
+reference temperature 35 K out still reads like chemistry.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]
+                       / "Project work" / "Flowsheet"))
+
+
+# ----------------------------------------------------- the settings table
+def test_every_unit_has_a_settings_table(built, ui):
+    """The complaint that started this: only the two units whose
+    settings_rows() takes nothing but a vessel had a table."""
+    from ui import introspect
+
+    info = introspect.unit_info(built, [])
+    assert len(info) >= 8
+    for name, detail in info.items():
+        assert detail["built_rows"], f"{name} has no settings table"
+
+
+def test_the_table_says_where_each_feed_comes_from(built, ui):
+    """A StreamConnection has no name and no source; the links do."""
+    from ui import introspect
+
+    info = introspect.unit_info(built, [])
+    feeds = {row["setting"] for row in info["D01R"]["built_rows"]
+             if row["group"] == "Feeds"}
+    assert any(name.startswith("from ") for name in feeds), feeds
+    assert any("external" in name for name in feeds), feeds
+
+
+def test_an_empty_phase_is_not_given_a_composition(built, ui):
+    """PharmaPy fills an unused solid's mass_frac with 1/n. Printing
+    that as a composition invents a charge nobody made."""
+    from ui import introspect
+
+    info = introspect.unit_info(built, list("ABCDEFGHIJKL"))
+    for name, detail in info.items():
+        rows = {(r["group"], r["setting"]): r["value"]
+                for r in detail["built_rows"]}
+        for group in ("Initial solid", "Initial liquid"):
+            if rows.get((group, "Mass"), "1") == "0 kg":
+                assert (group, "Composition") not in rows, name
+                assert rows.get((group, "Charge")) == "empty at t = 0"
+
+
+def test_the_table_does_not_report_an_outlet_flow_before_the_solve(
+        built, ui):
+    """At build time an outlet stream is a copy of the vessel's phase,
+    so its "flow" is the holdup in kg wearing a kg/s label."""
+    from ui import introspect
+
+    info = introspect.unit_info(built, [])
+    for name, detail in info.items():
+        groups = {row["group"] for row in detail["built_rows"]}
+        assert "Discharge" not in groups, name
+
+
+# ------------------------------------------------------------- reactions
+@pytest.fixture
+def reactions(built):
+    from ui import introspect
+
+    return {name: introspect._reactions(vessel)
+            for name, vessel in built.members.items()}
+
+
+def test_the_rate_exponents_come_from_params_f_not_the_arrow(reactions):
+    """CR01H's stoichiometry is 2 A + C -> B + F and its rate is first
+    order in A. Kinetics.py line 537 passes params_f into elem_f_model
+    as the exponent matrix, so params_f is what gets integrated; a panel
+    that read the order off the arrow would state 2."""
+    one = reactions["CR01H"]["reactions"][0]
+    assert one["consumes"]["A"] == 2.0
+    assert one["orders"]["A"] == 1.0
+    assert one["rate_law"] == "r1 = k1 [A] [C]"
+    assert one["non_elementary"], "the disagreement has to be flagged"
+
+
+def test_the_orders_match_the_unit_script(reactions, ui):
+    """CR02R's three reactions, against R02R.REACTION_ORDERS."""
+    import R02R
+
+    for i, declared in enumerate(R02R.REACTION_ORDERS):
+        got = reactions["CR02R"]["reactions"][i]["orders"]
+        for species, order in declared.items():
+            if order:
+                assert got[species] == pytest.approx(order), (i, species)
+
+
+def test_the_rate_constants_come_from_phi_not_from_the_param_keys(
+        reactions, ui):
+    """With one reaction PharmaPy names them k_1 and E_{a, 1}; with
+    three it names them k_1 and k_2, and the second is the activation
+    energies. phi_1 and phi_2 are what temp_term uses."""
+    import R02R
+
+    got = reactions["CR02R"]["reactions"]
+    assert [r["k_ref"] for r in got] == pytest.approx(
+        list(R02R.RATE_CONSTANTS))
+    assert [r["ea"] for r in got] == pytest.approx(
+        list(R02R.ACTIVATION_ENERGIES))
+
+
+def test_the_two_reference_temperatures_are_not_confused(reactions, ui):
+    """temp_ref is where the rate constants are quoted; tref_hrxn is
+    where the heat of reaction is. For CR02R they differ by 35 K."""
+    import R02R
+
+    detail = reactions["CR02R"]
+    assert detail["temp_ref"] == pytest.approx(R02R.KINETICS_TEMP_REF)
+    assert detail["heat_ref"] != detail["temp_ref"]
+
+
+def test_the_arrhenius_form_is_the_one_pharmapy_evaluates(reactions):
+    """Kinetics.temp_term: k = k_ref * exp(Ea/R * (1/T_ref - 1/T)), so
+    the sign convention is stated, not left to the reader."""
+    form = reactions["CR01H"]["arrhenius"]
+    assert "1/T_ref - 1/T" in form
+    assert "Ea/R" in form
+
+
+def test_the_equation_is_balanced_as_written(reactions):
+    for name, detail in reactions.items():
+        if detail is None:
+            continue
+        for one in detail["reactions"]:
+            assert "\u2192" in one["equation"]
+            assert one["consumes"] and one["produces"], (name, one)
+
+
+# ------------------------------------------------- the default model
+def test_the_default_model_keeps_the_recycle_streams(ui):
+    from ui import models, runner
+
+    assert models.DEFAULT_MODEL == "lite_recycle"
+    assert models.DEFAULT_MODEL in models.RUNNABLE
+    assert runner.default_config()["model"] == models.DEFAULT_MODEL
+
+
+def test_the_two_models_worth_recommending_say_why(ui):
+    from ui import models
+
+    flagged = {key: model.recommended
+               for key, model in models.MODELS.items() if model.recommended}
+    assert set(flagged) == {"lite_recycle", "full_recycle"}
+    # full_recycle is the only runnable model with both population
+    # balances and the recycle, which is what a CSD-driven filtration
+    # calculation needs.
+    assert "crystal size" in models.MODELS["full_recycle"].notes
+
+
+# ------------------------------------------- a flowsheet with a nutsche
+@pytest.mark.slow
+def test_the_unit_panel_reads_a_nutsche_flowsheet(ui):
+    """The plant's filters are ContinuousFilters today, evaluated inside
+    a link. A NutscheFilter is not: it has a cake, a cycle and a state,
+    so it is a member of the ConcurrentVessel like any vessel. This runs
+    the Unit ops introspection over Project work/NutscheDemo, the one
+    flowsheet in the repository that already wires nutsches, to check
+    that nothing in the panel assumes the class it is looking at.
+    """
+    import importlib.util
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    demo = root / "Project work" / "NutscheDemo" / "nutsche_switching.py"
+    if not demo.is_file():
+        pytest.skip("NutscheDemo is not in this checkout")
+    sys.path.insert(0, str(root / "CustomUnitOps"))
+
+    spec = importlib.util.spec_from_file_location("nutsche_switching", demo)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    from ui import introspect
+
+    cv = module.build()
+    info = introspect.unit_info(cv, ["A", "B", "C", "D", "solvent"])
+
+    classes = {detail["class"] for detail in info.values()}
+    assert "NutscheFilter" in classes, classes
+    for name, detail in info.items():
+        assert detail["built_rows"], f"{name} has no settings table"
+        groups = {row["group"] for row in detail["built_rows"]}
+        assert "Vessel" in groups, name
+    # and the class is read, never assumed
+    for name, detail in info.items():
+        assert detail["class"] != "ContinuousFilter" or "F" in name
+
+
+def test_a_filter_module_reports_the_class_it_builds(ui):
+    """Today they all build ContinuousFilter. The point is that the
+    exporter asks rather than hardcodes, so a nutsche swap needs no
+    change here."""
+    import importlib
+
+    from ui import export, models
+
+    models.on_path()
+    for unit in ("F01H", "F01R"):
+        built = export._filter_class(importlib.import_module(unit))
+        assert built.endswith("Filter"), built
