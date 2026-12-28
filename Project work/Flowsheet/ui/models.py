@@ -50,6 +50,10 @@ class Model:
     #: Why the Run button cannot drive this model, if it cannot. A model
     #: with a reason here is still read from saved results.
     blocked: str = ""
+    #: A package the script needs to import at all, if it needs one the
+    #: base install does not bring. Not the same as `blocked`: the model
+    #: runs perfectly well where the package is there.
+    requires: str = ""
 
     @property
     def script(self) -> Path:
@@ -111,8 +115,12 @@ MODELS: dict[str, Model] = {
                                 "The most expensive run in the repository."),
     "full_dae": Model("full_dae", "full", "Coupled", module="Flowsheet_dae",
                       adapter="full", wall_min=194.0, states=1024,
-                      integrator="IDA",
-                      notes="The full model as a DAE on IDA."),
+                      integrator="IDA", requires="assimulo",
+                      notes="The full model as a DAE on IDA. The script "
+                            "imports assimulo.exception at module level, "
+                            "so without Assimulo it cannot even be loaded "
+                            "-- not only not solved. There is no SciPy "
+                            "fallback for it: a DAE needs IDA."),
     "full_sequential": Model("full_sequential", "full", "Sequential",
                              adapter="full", wall_min=36.8, states=1024,
                              notes="The full model one vessel at a time.",

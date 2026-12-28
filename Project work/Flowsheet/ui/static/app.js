@@ -1593,6 +1593,26 @@ function offlineNote() {
 }
 
 /* ---------------------------------------------------- the Run button */
+function offerable(entry) {
+  return entry.runnable && entry.requires_met !== false;
+}
+
+function modelOptionLabel(entry) {
+  const cost = entry.cost_min
+    ? `  ${entry.cost_min < 1 ? entry.cost_min.toFixed(1)
+      : Math.round(entry.cost_min)} min at 16 h` : '';
+  if (offerable(entry)) return `${entry.key}${cost}`;
+  if (!entry.runnable) return `${entry.key}  \u2014 view only`;
+  return `${entry.key}  \u2014 needs ${entry.requires}`;
+}
+
+function whyNot(entry) {
+  if (offerable(entry)) return '';
+  if (!entry.runnable) return entry.blocked;
+  return `${entry.key} needs ${entry.requires}, which is not installed `
+    + `here. ${entry.notes}`;
+}
+
 /* A solve is a subprocess the server starts and the page watches. Three
  * things make that honest rather than a spinner: the cost is shown before
  * the click, from the measured wall times, scaled to the plant time asked;
@@ -1661,24 +1681,23 @@ function runPanel() {
   const panel = make('div', 'panel run-panel');
   panel.appendChild(make('h2', null, 'Solve'));
 
-  const runnable = state.models.filter(m => m.runnable);
-  const which = runnable.length === 1
-    ? 'the one runnable model is' : 'the runnable models are';
   panel.appendChild(make('p', 'note',
     'One solve, one process. The model scripts rewrite the unit modules as '
-    + 'they import, so a process that has loaded one model cannot be trusted '
-    + `with another -- which is why ${which} solved out of process and the `
-    + 'page only watches. Everything else here is view-only until its '
-    + 'adapter is finished.'));
+    + 'they import, so a process that has loaded one model cannot be '
+    + 'trusted with another -- which is why every model is solved out of '
+    + 'process and the page only watches.'));
 
   const row = make('div', 'controls');
 
   const model = make('select');
   for (const entry of state.models) {
-    const option = make('option', null,
-      `${entry.key}${entry.runnable ? '' : ' -- view only'}`);
+    const option = make('option', null, modelOptionLabel(entry));
     option.value = entry.key;
-    option.disabled = !entry.runnable;
+    option.disabled = !offerable(entry);
+    /* The reason lives on the option's title as well as in the line
+     * under the dropdown, because a disabled option cannot be selected
+     * and so can never put its reason there. */
+    option.title = whyNot(entry) || entry.notes || '';
     if (entry.key === form.model) option.selected = true;
     model.appendChild(option);
   }

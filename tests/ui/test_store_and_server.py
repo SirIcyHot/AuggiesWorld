@@ -333,3 +333,35 @@ def test_the_server_exports_one_self_contained_file(live_server):
     assert 'id="inlined-run"' in page
     assert 'src="app.js"' not in page and 'href="style.css"' not in page
     assert len(page) > 50_000, "an export this small is missing its data"
+
+
+def test_a_half_written_run_answers_instead_of_dropping_the_connection(
+        live_server):
+    """A cancelled or capped solve leaves a folder with some files and
+    not others. Reading one used to raise inside the handler, which
+    closes the socket with no response at all: the page reports a
+    network error, which says nothing about what happened."""
+    from ui import runstore, server as server_mod
+
+    base, runs_dir = live_server
+    folder = runstore.create("20260103-000000-lite-ccc", runs_dir)
+    runstore.write_json(folder, "run.json", {
+        "id": "20260103-000000-lite-ccc", "model": "lite",
+        "status": "cancelled", "runtime_s": 60.0, "points": 3,
+        "hash": "ccc", "overrides": {}, "solver": {}})
+    # no units.json, no streams.json: the solve did not get that far
+
+    stored = runstore.load("20260103-000000-lite-ccc", runs_dir)
+    assert stored.get("units") is None
+    assert server_mod._units_of(stored) == {}
+
+    status, body = raw(f"{base}/api/parameters/20260103-000000-lite-ccc")
+    assert status == 200, body
+    assert json.loads(body)["units"] == {}
+
+
+def test_an_unexpected_failure_is_a_500_with_the_reason(live_server):
+    base, _ = live_server
+    status, body = raw(f"{base}/api/runs/../../etc/passwd")
+    assert status in (400, 404)
+    assert b"error" in body

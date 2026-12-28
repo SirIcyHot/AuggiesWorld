@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import traceback
 import threading
 import webbrowser
 from http import HTTPStatus
@@ -95,9 +96,18 @@ class Handler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------ routing
     def do_GET(self) -> None:                              # noqa: N802
         path = unquote(urlparse(self.path).path)
-        if path.startswith("/api/"):
+        if not path.startswith("/api/"):
+            return self._static(path)
+        try:
             return self._api(path)
-        return self._static(path)
+        except Exception as error:                         # noqa: BLE001
+            # Whatever went wrong, the page gets an answer. Letting it
+            # raise closes the connection with nothing in it, and the
+            # browser reports ERR_EMPTY_RESPONSE -- which says only that
+            # something broke, not what, and not where to look.
+            traceback.print_exc()
+            return self._error(HTTPStatus.INTERNAL_SERVER_ERROR,
+                               f"{type(error).__name__}: {error}")
 
     do_HEAD = do_GET
 
@@ -234,7 +244,7 @@ class Handler(BaseHTTPRequestHandler):
         if not stored:
             raise KeyError(run_id)
         rows: dict[str, dict] = {}
-        for unit, detail in (stored.get("units", {}).get("units") or {}).items():
+        for unit, detail in _units_of(stored).items():
             for row in detail.get("constants") or []:
                 rows[row["key"]] = row
         model_key = (stored.get("run") or {}).get("model") or ""
@@ -246,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError:
             return self._error(HTTPStatus.NOT_FOUND, f"no run {run_id}")
         by_unit: dict[str, list[dict]] = {}
-        for unit, detail in (stored.get("units", {}).get("units") or {}).items():
+        for unit, detail in _units_of(stored).items():
             by_unit[unit] = detail.get("constants") or []
         built = registry.build(by_unit, proof)
         model_key = (stored.get("run") or {}).get("model") or ""
@@ -464,6 +474,32 @@ def _safe_id(run_id: str) -> bool:
         and ".." not in run_id
 
 
+def _units_of(stored: dict) -> dict:
+    """The run's units, for a run that may not have finished writing.
+
+    A solve that was cancelled, capped or killed leaves a folder with
+    some files and not others, and ``units.json`` is one of the later
+    ones. ``stored["units"]`` is then None rather than absent, so
+    ``.get("units", {})`` hands back None and the next ``.get`` raises.
+    """
+    units = stored.get("units") or {}
+    return units.get("units") or {}
+
+
+def _installed(package: str) -> bool:
+    """Is an optional dependency here? Asked once per model list, so the
+    Solver tab can grey out what this machine cannot load rather than
+    offering it and failing at the import."""
+    if not package:
+        return True
+    import importlib.util
+
+    try:
+        return importlib.util.find_spec(package) is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def model_list() -> list[dict]:
     """The registry as the Solver tab shows it, cost included."""
     out = []
@@ -477,6 +513,8 @@ def model_list() -> list[dict]:
             "available": model.exists,
             "runnable": key in models.RUNNABLE,
             "blocked": model.blocked,
+            "requires": model.requires,
+            "requires_met": _installed(model.requires),
             # What 16 plant hours would cost, so the Solver tab can rank
             # the models by price without starting any of them.
             "cost_min": round(jobs_mod.estimate_minutes(key, 16 * 3600.0), 1),

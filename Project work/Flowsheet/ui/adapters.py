@@ -15,6 +15,7 @@ per process and ``ui.runner`` is that process.
 from __future__ import annotations
 
 import contextlib
+import inspect
 import io
 import time as clock
 from types import ModuleType, SimpleNamespace
@@ -83,6 +84,24 @@ class Adapter:
             self.override_notes = override_layer.apply(clean, units)
         return self.module
 
+    def base_module(self) -> ModuleType:
+        """The plain ``Flowsheet`` of this model's tier and mode.
+
+        Not ``self.attr("base")``: a variant that patches its base holds
+        one, but ``Flowsheet_recycle`` wraps rather than patches and
+        holds none, so that lookup would fall through to the variant
+        itself and it would call itself. The tier loader is the right
+        source either way, and it returns the module already registered
+        rather than importing a second copy -- which matters, because a
+        second import would rewrite the unit constants again.
+        """
+        model = models.MODELS[self.key]
+        if model.module == "Flowsheet":
+            return self.module
+        models.on_path()
+        from flowsheet_tiers import load as load_tier
+        return load_tier(model.tier, model.mode, "Flowsheet")
+
     def attr(self, name: str, default=_MISSING):
         """Anything the model defines, wherever the variant keeps it."""
         found = getattr(self.module, name, _MISSING)
@@ -123,7 +142,29 @@ class Adapter:
             f"has no {name}; models.SEQUENTIAL_NOTE says what to do.")
 
     def build(self):
-        return self.entry("build_flowsheet")()
+        """The flowsheet, built the way this particular script wants.
+
+        Four signatures exist across the nine scripts, which is why this
+        reads the signature instead of assuming one. The base and most
+        variants take nothing. ``full/Coupled/Flowsheet_recycle`` takes
+        the base module it is wrapping, plus a tear mode: it does not
+        patch the base, it builds the base's flowsheet and then adds the
+        recycle around it. ``lite/Coupled/Flowsheet_recycle`` takes
+        keyword flags with usable defaults.
+        """
+        build = self.entry("build_flowsheet")
+        wanted = []
+        for name, parameter in inspect.signature(build).parameters.items():
+            if parameter.default is not inspect.Parameter.empty:
+                continue                      # it has a default; leave it
+            if name == "base":
+                wanted.append(self.base_module())
+            else:
+                raise TypeError(
+                    f"{self.key}: build_flowsheet() wants {name!r} and "
+                    f"nothing here knows what to pass for it. Add it to "
+                    f"ui/adapters.py:Adapter.build.")
+        return build(*wanted)
 
     # ---------------------------------------------------------- solving
     def solve(self, runtime: float, points: int) -> SimpleNamespace:

@@ -147,3 +147,25 @@ def test_the_whole_report_hangs_together():
     row = report["streams"]["rows"][0]
     assert row["species"]["D"]["delta"] == pytest.approx(-0.1)
     assert row["species"]["E"]["delta"] == pytest.approx(0.1)
+
+
+def test_comparing_with_a_run_that_never_finished_says_so():
+    """Not "no effect": a cancelled run has no stream table, and
+    reporting zero movement from a missing file is a statement about the
+    chemistry made from nothing."""
+    unfinished = stored(run={"id": "cancelled-one"}, streams={})
+    finished = stored(run={"id": "good-one",
+                           "overrides": {"D01R.X": 2}},
+                      streams={"out": stream({"D": 1.0})})
+    report = compare.report(unfinished, finished)
+    assert report["verdict"]["state"] == "no-table"
+    assert "cancelled-one" in report["verdict"]["message"]
+    # and the other way round
+    assert compare.report(finished, unfinished)["verdict"]["state"] \
+        == "no-table"
+
+
+def test_two_finished_runs_still_get_a_real_verdict():
+    both = compare.report(stored(streams={"out": stream({"D": 1.0})}),
+                          stored(streams={"out": stream({"D": 1.0})}))
+    assert both["verdict"]["state"] != "no-table"

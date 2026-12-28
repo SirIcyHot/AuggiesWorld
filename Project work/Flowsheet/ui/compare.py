@@ -229,12 +229,30 @@ def report(before: dict, after: dict) -> dict:
         or (before.get("streams") or {}).get("species") or []
     stream_diff = streams(before, after, species)
     config = config_diff(before.get("run") or {}, after.get("run") or {})
+
+    # A run that was cancelled, capped or killed has a folder and a
+    # run.json and no stream table. Compared with a finished run it looks
+    # exactly like a run where nothing moved, and the verdict would read
+    # "the inputs differ and the answer does not" -- a statement about
+    # the chemistry, made from a missing file. Say what is actually true.
+    empty = [_label(stored)["id"] or "?" for stored in (before, after)
+             if not ((stored.get("streams") or {}).get("streams") or {})]
+    if empty:
+        verdict = {
+            "state": "no-table",
+            "message": (
+                f"{' and '.join(empty)} has no stream table: the solve did "
+                f"not get that far, so there is nothing here to compare. "
+                f"Its status is on the Solver tab.")}
+    else:
+        verdict = explained(config, stream_diff["moved"])
+
     return {
         "before": _label(before),
         "after": _label(after),
         "species": species,
         "config": config,
-        "verdict": explained(config, stream_diff["moved"]),
+        "verdict": verdict,
         "settling": settling_note(before, after),
         "streams": stream_diff,
         "units": units(before, after),

@@ -125,6 +125,19 @@ so the override layer has a build to act on and the integrator can be chosen
 from outside. Cost at 16 plant hours is quoted in the dropdown, from 1.4 min
 for lite to 203 min for full+recycle.
 
+`full_dae` is the exception that is not a refusal: it runs where Assimulo
+runs, and its script imports `assimulo.exception` at module level, so
+without Assimulo it cannot even be loaded. The dropdown greys it out and
+says `needs assimulo` rather than offering it and failing at the import.
+There is no SciPy fallback for it; a DAE needs IDA.
+
+Four builder signatures exist across the nine scripts, so `Adapter.build`
+reads the signature rather than assuming one. Most take nothing.
+`full/Coupled/Flowsheet_recycle` takes the base module it wraps, plus a tear
+mode — it does not patch the base, it builds the base's flowsheet and adds
+the recycle around it — and `lite/Coupled/Flowsheet_recycle` takes keyword
+flags with usable defaults.
+
 The three **Sequential** scripts — `lite_sequential`, `med`,
 `full_sequential` — are read from saved results only. They solve one vessel
 at a time, with each unit's `ConcurrentVessel` and its integrator created
@@ -157,6 +170,7 @@ The point is the judgement above the table, not the arithmetic in it:
 | *solver-only* | the only thing that differs is a tolerance or an integrator, so what you are looking at is integration error |
 | *unexplained* | the inputs are identical and the answers are not — a bug, not a finding |
 | *no-effect* | an edit was applied and nothing moved |
+| *no table* | one of the runs was cancelled or capped before it wrote a stream table, so there is nothing to compare — not "nothing changed" |
 
 It also lists every constant that differs between the two builds, which is
 not the same list as the overrides: a constant one model rewrites on import
@@ -232,7 +246,7 @@ python -m pytest tests/ui -q
 python -m pytest tests/ui -q --runslow
 ```
 
-125 tests, in about twenty-five seconds; `--runslow` adds three real solves
+129 tests, in about seventeen seconds; `--runslow` adds three real solves
 and takes four minutes more. They skip themselves if PharmaPy is not
 importable.
 
