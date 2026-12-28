@@ -1,0 +1,947 @@
+/* The page: six tabs over one run's exported JSON.
+ *
+ * Read-only in this phase -- it renders whatever `ui/runs/` holds. The Run
+ * button and the editable cells come next; the shapes the server already
+ * returns (`/api/models` with each model's cost, the parameter grid with its
+ * contested flags) are the ones those will use, so wiring them is additive.
+ */
+
+import { lineChart, seriesTable, seriesCsv, formatValue, hideTooltip }
+  from './chart.js';
+
+const TABS = ['flowsheet', 'units', 'streams', 'plots', 'assumptions', 'solver'];
+
+/* Colour follows the entity. Species: the four the flowsheet scripts fix
+ * (Flowsheet.SPECIES_COLORS). Everything else is a solvent or an
+ * intermediate -- context, drawn as a single-series small multiple in one
+ * ink, which needs no categorical slot at all. Eleven species carry flow in
+ * this plant and eleven distinguishable hues do not exist, so the ones that
+ * matter keep theirs and the rest are faceted instead of cycled. */
+const SPECIES_COLOUR = {
+  F: 'var(--species-F)', D: 'var(--species-D)',
+  E: 'var(--species-E)', J: 'var(--species-J)',
+};
+const UNIT_ORDER = ['CR01H', 'CR02H', 'D02H', 'D01H', 'CR02R', 'D01R',
+  'D02R', 'D03R'];
+const unitColour = name => {
+  const index = UNIT_ORDER.indexOf(name);
+  return index < 0 ? 'var(--ink-series)' : `var(--unit-${index + 1})`;
+};
+
+const state = {
+  tab: 'flowsheet', runs: [], runId: null, data: null,
+  models: [], plant: null, unit: null, grams: true, logY: false,
+  tableView: false,
+};
+
+const $ = selector => document.querySelector(selector);
+const make = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+async function getJSON(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response.json();
+}
+
+/* ------------------------------------------------------------- startup */
+async function start() {
+  [state.models, state.plant] = await Promise.all([
+    getJSON('/api/models').then(d => d.models),
+    getJSON('/api/flowsheet'),
+  ]);
+  await refreshRuns();
+  wireChrome();
+  show(location.hash.replace('#', '') || 'flowsheet');
+}
+
+async function refreshRuns() {
+  state.runs = (await getJSON('/api/runs')).runs;
+  const picker = $('#run-picker');
+  picker.textContent = '';
+  for (const run of state.runs) {
+    const option = make('option', null,
+      `${run.id.slice(9, 15)}  ${run.model}`
+      + `  ${(run.runtime_s / 3600).toFixed(1)} h`
+      + `  ${run.status === 'ok' ? '' : '[' + run.status + ']'}`
+      + (Object.keys(run.overrides || {}).length
+        ? `  (${Object.keys(run.overrides).length} edits)` : ''));
+    option.value = run.id;
+    picker.appendChild(option);
+  }
+  if (!state.runs.length) {
+    $('#run-summary').textContent = 'no runs yet';
+    return;
+  }
+  const wanted = state.runs.some(r => r.id === state.runId)
+    ? state.runId : state.runs[0].id;
+  picker.value = wanted;
+  await loadRun(wanted);
+}
+
+async function loadRun(id) {
+  state.runId = id;
+  state.data = await getJSON(`/api/runs/${encodeURIComponent(id)}`);
+  const run = state.data.run || {};
+  const provenance = run.provenance || {};
+  const note = run.solver_note || {};
+  $('#run-summary').textContent =
+    `${run.model} · ${(run.runtime_s / 3600).toFixed(1)} h`
+    + ` · ${run.points} points`
+    + (note.states ? ` · ${note.states} states` : '')
+    + (provenance.wall_s ? ` · ${(provenance.wall_s / 60).toFixed(2)} min wall` : '')
+    + (run.status === 'ok' ? '' : ` · ${run.status.toUpperCase()}`);
+  if (!state.unit || !(state.data.units?.units || {})[state.unit]) {
+    state.unit = Object.keys(state.data.units?.units || {})[0] || null;
+  }
+  render();
+}
+
+function wireChrome() {
+  for (const tab of TABS) {
+    $(`#tab-${tab}`).addEventListener('click', () => show(tab));
+  }
+  $('#run-picker').addEventListener('change', event => loadRun(event.target.value));
+  $('#refresh').addEventListener('click', refreshRuns);
+  $('#theme').addEventListener('click', () => {
+    const now = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = now;
+    $('#theme').textContent = now === 'dark' ? 'Light' : 'Dark';
+  });
+  addEventListener('scroll', hideTooltip, { passive: true });
+}
+
+function show(tab) {
+  if (!TABS.includes(tab)) tab = 'flowsheet';
+  state.tab = tab;
+  location.hash = tab;
+  for (const name of TABS) {
+    $(`#panel-${name}`).hidden = name !== tab;
+    $(`#tab-${name}`).setAttribute('aria-selected', String(name === tab));
+  }
+  render();
+}
+
+function render() {
+  if (!state.data) return;
+  ({
+    flowsheet: renderFlowsheet, units: renderUnits, streams: renderStreams,
+    plots: renderPlots, assumptions: renderAssumptions, solver: renderSolver,
+  })[state.tab]();
+}
+
+/* ------------------------------------------------------- scale helpers */
+const scale = () => (state.grams ? 1e3 : 1);
+const flowUnit = () => (state.grams ? 'g/s' : 'kg/s');
+const flow = value => formatValue((value || 0) * scale(), 4);
+
+/* --------------------------------------------------------- 1 flowsheet */
+function renderFlowsheet() {
+  const host = $('#panel-flowsheet');
+  host.textContent = '';
+  const streams = state.data.streams?.streams || {};
+  const assumptions = state.data.assumptions?.written || {};
+  const unitKinds = assumptions.units || {};
+
+  const intro = make('p', 'note',
+    'The plant as the repository\'s own maps draw it. The filters are '
+    + 'steady-state splits evaluated inside a link, not vessels, so they are '
+    + 'drawn dashed; each wash block is a dissolver plus a filter, reported '
+    + 'as one block. Click a block for its unit ops.');
+  host.appendChild(intro);
+
+  const grid = make('div', 'plant');
+  const byPosition = new Map();
+  for (const block of state.plant.blocks) {
+    byPosition.set(`${block.row},${block.column}`, block);
+  }
+  for (let row = 0; row < state.plant.rows; row += 1) {
+    for (let column = 0; column < state.plant.columns; column += 1) {
+      const block = byPosition.get(`${row},${column}`);
+      const card = block ? blockCard(block, streams, unitKinds) : make('div');
+      if (block && column === state.plant.columns - 1) {
+        card.classList.add('last-in-row');
+      }
+      grid.appendChild(card);
+    }
+  }
+  host.appendChild(grid);
+
+  const wrap = state.plant.edges.find(e => e.wrap);
+  if (wrap) {
+    host.appendChild(make('p', 'note',
+      `${wrap.from} discharges to ${wrap.to} (the stream "${wrap.stream}"), `
+      + 'which is the wrap from the top row to the bottom one.'));
+  }
+  host.appendChild(balancePanel());
+}
+
+function blockCard(block, streams, unitKinds) {
+  const card = make('button', `block ${block.kind}`
+    + (block.product ? ' product' : ''));
+  card.appendChild(make('b', null, block.title));
+  card.appendChild(make('span', 'sub', block.subtitle));
+
+  const outlet = streams[block.outlet];
+  const flows = make('div', 'flows');
+  if (outlet) {
+    flows.appendChild(make('div', null,
+      `out ${flow(outlet.total)} ${flowUnit()}`));
+    if (outlet.crystals > 0) {
+      flows.appendChild(make('div', null,
+        `solid ${flow(outlet.crystals)}`));
+    }
+    flows.appendChild(make('div', null, `${outlet.temp.toFixed(1)} K`));
+  }
+  card.appendChild(flows);
+
+  for (const unit of block.units) {
+    const kind = unitKinds[unit];
+    if (!kind) continue;
+    const badge = make('span', 'badge', `${unit}: ${kind.kind_label}`);
+    badge.style.color = kind.colour;
+    card.appendChild(badge);
+  }
+  if (block.feeds.length) {
+    card.appendChild(make('div', 'side', `in: ${block.feeds.join(', ')}`));
+  }
+  if (block.waste) {
+    const waste = streams[block.waste];
+    card.appendChild(make('div', 'side',
+      `off: ${block.waste}${waste ? ` ${flow(waste.total)}` : ''}`));
+  }
+  card.addEventListener('click', () => {
+    if (block.units.length) {
+      state.unit = block.units[0];
+      show('units');
+    }
+  });
+  return card;
+}
+
+function balancePanel() {
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null, 'Mass closure at the final time'));
+  panel.appendChild(make('p', 'note',
+    'in minus out per unit, from the stream table. A gap is not necessarily '
+    + 'an error: a vessel still filling holds mass back, so read it with the '
+    + 'settling column on the Plots tab.'));
+  const balances = state.data.streams?.balances || {};
+  const table = make('table');
+  table.appendChild(headerRow(['unit', `in [${flowUnit()}]`,
+    `out [${flowUnit()}]`, 'gap', 'relative', '']));
+  const body = make('tbody');
+  for (const [unit, entry] of Object.entries(balances)) {
+    const row = make('tr');
+    row.appendChild(make('th', null, unit));
+    row.appendChild(numeric(entry.in * scale()));
+    row.appendChild(numeric(entry.out * scale()));
+    row.appendChild(numeric(entry.gap * scale()));
+    row.appendChild(numeric(entry.relative * 100, '%'));
+    const size = Math.abs(entry.relative);
+    const cell = make('td');
+    cell.appendChild(flagFor(size < 0.005 ? 'good' : size < 0.02 ? 'warn' : 'bad',
+      size < 0.005 ? 'closed' : size < 0.02 ? 'loose' : 'open'));
+    row.appendChild(cell);
+    body.appendChild(row);
+  }
+  table.appendChild(body);
+  panel.appendChild(table);
+  return panel;
+}
+
+function flagFor(kind, text) {
+  return make('span', `flag ${kind}`, text);
+}
+
+function headerRow(labels) {
+  const head = make('thead');
+  const row = make('tr');
+  for (const label of labels) row.appendChild(make('th', null, label));
+  head.appendChild(row);
+  return head;
+}
+
+function numeric(value, suffix = '') {
+  const cell = make('td', 'num',
+    value === null || value === undefined ? '--'
+      : formatValue(value, 4) + suffix);
+  if (!value) cell.classList.add('zero');
+  return cell;
+}
+
+/* ------------------------------------------------------------- 2 units */
+function renderUnits() {
+  const host = $('#panel-units');
+  host.textContent = '';
+  const units = state.data.units?.units || {};
+  const names = Object.keys(units);
+  if (!names.length) {
+    host.appendChild(make('p', 'empty', 'this run exported no unit detail'));
+    return;
+  }
+
+  const tabs = make('div', 'unit-tabs');
+  for (const name of names) {
+    const button = make('button', null, name);
+    button.setAttribute('aria-pressed', String(name === state.unit));
+    button.addEventListener('click', () => { state.unit = name; renderUnits(); });
+    tabs.appendChild(button);
+  }
+  host.appendChild(tabs);
+
+  const unit = units[state.unit];
+  if (!unit) return;
+
+  const summary = make('div', 'panel');
+  summary.appendChild(make('h2', null,
+    `${state.unit} — ${unit.class}`));
+  const kv = make('dl', 'kv');
+  const pairs = [
+    ['PharmaPy class', `${unit.class} (${unit.module})`],
+    ['Solid species', unit.solids.length ? unit.solids.join(', ') : 'none'],
+    ['Phases', unit.phases.map(p => p.family).join(' + ')],
+    ['Reactions', unit.reactions
+      ? `${unit.reactions.count} in the liquid · `
+        + Object.entries(unit.reactions.regions[0].params)
+          .map(([key, values]) =>
+            `${key} = ${values.map(v => formatValue(v, 4)).join(', ')}`)
+          .join(' · ')
+        + (unit.reactions.delta_hrxn
+          ? ` · dH ${unit.reactions.delta_hrxn.map(v => formatValue(v, 4))
+            .join(', ')} J/mol at ${unit.reactions.temp_ref} K` : '')
+      : 'none'],
+    ['Jacket', unit.utility
+      ? `${unit.utility.class}, ${formatValue(unit.utility.mass_flow)} kg/s `
+        + `at ${formatValue(unit.utility.temp_in, 5)} K`
+      : 'none'],
+  ];
+  for (const [key, value] of pairs) {
+    kv.appendChild(make('dt', null, key));
+    kv.appendChild(make('dd', null, value));
+  }
+  summary.appendChild(kv);
+  host.appendChild(summary);
+
+  host.appendChild(kineticsPanel(unit));
+  host.appendChild(constantsPanel(unit));
+  if (unit.settings.length || unit.settings_note) {
+    host.appendChild(settingsPanel(unit));
+  }
+}
+
+function kineticsPanel(unit) {
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null, 'Kinetics, as the vessel was built'));
+  panel.appendChild(make('p', 'note',
+    'Read off the built vessel rather than off the script, so this is what '
+    + 'the solver was given -- including anything the model rewrote on '
+    + 'import.'));
+
+  const laws = unit.transfer_laws;
+  if (laws && laws.length) {
+    panel.appendChild(make('h3', null,
+      'Two-way DirectTransfer (this model has no population balances)'));
+    const table = make('table');
+    table.appendChild(headerRow(['species', 'crystallizes', 'dissolves',
+      'S / S_sat at the last evaluation']));
+    const body = make('tbody');
+    for (const law of laws) {
+      const row = make('tr');
+      row.appendChild(make('th', null, law.species));
+      row.appendChild(make('td', null, law.crystallizes ? 'yes' : '--'));
+      row.appendChild(make('td', null, law.dissolves ? 'yes' : '--'));
+      row.appendChild(numeric(law.s_over_s_sat));
+      body.appendChild(row);
+    }
+    table.appendChild(body);
+    panel.appendChild(table);
+  }
+
+  const solidPhases = unit.phases.filter(p => p.kinetics.length);
+  if (!solidPhases.length && !(laws || []).length) {
+    panel.appendChild(make('p', 'note',
+      'This vessel carries no kinetic mechanism of its own.'));
+    return panel;
+  }
+  for (const phase of solidPhases) {
+    panel.appendChild(make('h3', null,
+      `solid ${phase.index}: ${phase.species.join(', ') || 'mass solid'}`
+      + (phase.grid
+        ? ` — grid ${phase.grid.cells} cells, ${phase.grid.start_um}`
+          + `–${phase.grid.stop_um} um, step ${phase.grid.step_um}`
+        : '')));
+    const table = make('table');
+    table.appendChild(headerRow(['mechanism', 'parameters', 'active']));
+    const body = make('tbody');
+    for (const mechanism of phase.kinetics) {
+      const row = make('tr');
+      row.appendChild(make('th', null, mechanism.title));
+      const text = mechanism.params.map((value, i) =>
+        `${mechanism.labels[i] || `p${i}`} = ${formatValue(value, 5)}`
+      ).join('   ');
+      row.appendChild(make('td', null, text));
+      const cell = make('td');
+      cell.appendChild(flagFor(mechanism.active ? 'good' : 'plain',
+        mechanism.active ? 'on' : 'zero'));
+      row.appendChild(cell);
+      body.appendChild(row);
+    }
+    table.appendChild(body);
+    if (phase.solubility_basis) {
+      table.appendChild(Object.assign(make('caption'),
+        { textContent: `solubility basis: ${phase.solubility_basis}` }));
+    }
+    panel.appendChild(table);
+  }
+  return panel;
+}
+
+function constantsPanel(unit) {
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null,
+    `Settings in ${state.unit}.py (${unit.constants.length})`));
+  panel.appendChild(make('p', 'note',
+    'Every constant the unit script defines, with the comment it was written '
+    + 'with. The value is what the module holds after the model script has '
+    + 'had its way with it; where the model rewrote one, the script\'s own '
+    + 'value is shown beside it. These are the cells that become editable '
+    + 'next.'));
+
+  const groups = new Map();
+  for (const row of unit.constants) {
+    if (!groups.has(row.group)) groups.set(row.group, []);
+    groups.get(row.group).push(row);
+  }
+  const wrap = make('div', 'scroll');
+  const table = make('table', 'settings');
+  const group = document.createElement('colgroup');
+  for (const cls of ['c-name', 'c-value', 'c-model', 'c-comment']) {
+    const col = document.createElement('col');
+    col.className = cls;
+    group.appendChild(col);
+  }
+  table.appendChild(group);
+  table.appendChild(headerRow(['setting', 'unit script', 'this model uses',
+    'comment']));
+  const body = make('tbody');
+  for (const [group, rows] of groups) {
+    const header = make('tr', 'group');
+    const cell = make('th', null, group);
+    cell.colSpan = 4;
+    header.appendChild(cell);
+    body.appendChild(header);
+    for (const row of rows) {
+      const tr = make('tr');
+      const name = make('th', null, row.name);
+      if (row.structural) {
+        name.title = 'structural: shapes the model, not a number to tune';
+        name.classList.add('zero');
+      }
+      tr.appendChild(name);
+      tr.appendChild(make('td', null,
+        row.contested ? row.script_value : row.display));
+      const model = make('td', null, row.contested ? row.display : '');
+      if (row.contested) model.appendChild(flagFor('warn', 'model sets this'));
+      tr.appendChild(model);
+      tr.appendChild(make('td', 'comment', row.comment));
+      body.appendChild(tr);
+    }
+  }
+  table.appendChild(body);
+  wrap.appendChild(table);
+  panel.appendChild(wrap);
+  return panel;
+}
+
+function settingsPanel(unit) {
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null,
+    `${state.unit}.settings_rows() — the script's own table`));
+  if (unit.settings_note) {
+    panel.appendChild(make('p', 'note', unit.settings_note));
+    return panel;
+  }
+  const table = make('table');
+  table.appendChild(headerRow(['group', 'setting', 'value']));
+  const body = make('tbody');
+  for (const row of unit.settings) {
+    const tr = make('tr');
+    tr.appendChild(make('th', null, row.group));
+    tr.appendChild(Object.assign(make('td'),
+      { textContent: row.setting, style: 'text-align:left' }));
+    tr.appendChild(Object.assign(make('td'),
+      { textContent: row.value, style: 'text-align:left' }));
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+  panel.appendChild(table);
+  return panel;
+}
+
+/* ----------------------------------------------------------- 3 streams */
+function renderStreams() {
+  const host = $('#panel-streams');
+  host.textContent = '';
+  const payload = state.data.streams;
+  if (!payload) {
+    host.appendChild(make('p', 'empty', 'this run exported no stream table'));
+    return;
+  }
+
+  const controls = make('div', 'row');
+  const toggle = make('button', null,
+    state.grams ? 'Showing g/s — switch to kg/s' : 'Showing kg/s — switch to g/s');
+  toggle.addEventListener('click', () => { state.grams = !state.grams; render(); });
+  controls.appendChild(toggle);
+  const csv = make('button', null, 'Download CSV');
+  csv.addEventListener('click', () => download(
+    `${state.runId}-streams.csv`, streamsCsv(payload)));
+  controls.appendChild(csv);
+  controls.appendChild(make('span', 'note',
+    `${Object.keys(payload.streams).length} streams, `
+    + `${payload.species.length} species, in process order`));
+  host.appendChild(controls);
+
+  const wrap = make('div', 'scroll');
+  const table = make('table');
+  table.appendChild(headerRow(['stream', 'T [K]', `total [${flowUnit()}]`,
+    'crystals', 'L/s', 'holdup L', ...payload.species]));
+  const body = make('tbody');
+  for (const label of payload.order) {
+    const row = payload.streams[label];
+    const tr = make('tr');
+    tr.appendChild(make('th', null, label));
+    tr.appendChild(numeric(row.temp));
+    tr.appendChild(numeric(row.total * scale()));
+    tr.appendChild(numeric(row.crystals * scale()));
+    tr.appendChild(numeric(row.volume_Ls === null ? null : row.volume_Ls * 1e3));
+    tr.appendChild(numeric(row.holdup_L));
+    for (const species of payload.species) {
+      const dissolved = row.liquid[species] || 0;
+      const solid = row.solid[species] || 0;
+      const cell = numeric((dissolved + solid) * scale());
+      if (solid > 0) {
+        cell.title = `dissolved ${flow(dissolved)} + crystals `
+          + `${flow(solid)} ${flowUnit()}`;
+        cell.style.fontWeight = '600';
+      }
+      tr.appendChild(cell);
+    }
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+  table.appendChild(Object.assign(make('caption'), {
+    textContent: 'A bold cell carries crystals as well as dissolved mass; '
+      + 'hover it for the split. L/s is at the steady-state density '
+      + '(stream_volume.py).',
+  }));
+  wrap.appendChild(table);
+  host.appendChild(wrap);
+  host.appendChild(balancePanel());
+}
+
+function streamsCsv(payload) {
+  const header = ['stream', 'T_K', 'total_kg_s', 'crystals_kg_s', 'volume_L_s',
+    'holdup_L', ...payload.species.map(s => `${s}_dissolved_kg_s`),
+    ...payload.species.map(s => `${s}_solid_kg_s`)].join(',');
+  const rows = payload.order.map(label => {
+    const row = payload.streams[label];
+    return [label, row.temp, row.total, row.crystals,
+      row.volume_Ls === null ? '' : row.volume_Ls * 1e3, row.holdup_L ?? '',
+      ...payload.species.map(s => row.liquid[s] ?? 0),
+      ...payload.species.map(s => row.solid[s] ?? 0)].join(',');
+  });
+  return [header, ...rows].join('\n');
+}
+
+function download(name, text) {
+  const blob = new Blob([text], { type: 'text/csv' });
+  const link = Object.assign(document.createElement('a'),
+    { href: URL.createObjectURL(blob), download: name });
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+/* ------------------------------------------------------------- 4 plots */
+function renderPlots() {
+  const host = $('#panel-plots');
+  host.textContent = '';
+  const series = state.data.series;
+  if (!series || !Object.keys(series.units || {}).length) {
+    host.appendChild(make('p', 'empty',
+      'this run has no time series (it was imported from saved results, '
+      + 'which hold the final time only)'));
+    return;
+  }
+
+  const controls = make('div', 'row');
+  const logToggle = make('button', null,
+    state.logY ? 'Log y: on' : 'Log y: off');
+  logToggle.setAttribute('aria-pressed', String(state.logY));
+  logToggle.addEventListener('click', () => { state.logY = !state.logY; render(); });
+  controls.appendChild(logToggle);
+  const tableToggle = make('button', null,
+    state.tableView ? 'Table view: on' : 'Table view: off');
+  tableToggle.setAttribute('aria-pressed', String(state.tableView));
+  tableToggle.addEventListener('click', () => {
+    state.tableView = !state.tableView; render();
+  });
+  controls.appendChild(tableToggle);
+  controls.appendChild(make('span', 'note',
+    `time in hours on x, ${flowUnit()} on y`));
+  host.appendChild(controls);
+
+  host.appendChild(settlingPanel(series));
+  host.appendChild(make('h3', null, 'Crystals discharged, per unit'));
+  host.appendChild(make('p', 'note',
+    'One panel per unit. The four product species keep the colours the '
+    + 'flowsheet scripts fix for them, so a species is the same colour in '
+    + 'every panel; each line is also named at its right-hand end.'));
+  host.appendChild(crystalCharts(series));
+
+  host.appendChild(make('h3', null, 'Temperature'));
+  host.appendChild(make('p', 'note',
+    'All eight vessels on one axis, each line named at its end.'));
+  host.appendChild(temperatureChart(series));
+
+  host.appendChild(make('h3', null, 'Dissolved species, per unit'));
+  host.appendChild(make('p', 'note',
+    'Small multiples, one panel per species: the solvents and intermediates '
+    + 'differ by four orders of magnitude, so one shared y axis would hide '
+    + 'all but the largest. A single series needs no colour of its own.'));
+  host.appendChild(dissolvedCharts(series));
+}
+
+function settlingPanel(series) {
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null,
+    'Change over the last 10 % of the run'));
+  panel.appendChild(make('p', 'note',
+    'The scripts\' own settling measure: the largest relative move in a '
+    + 'discharge over the final tenth. Below about 1 % the run has settled, '
+    + 'and the stream table can be read as a steady state.'));
+  const table = make('table');
+  table.appendChild(headerRow(['unit', 'change', '']));
+  const body = make('tbody');
+  for (const [unit, value] of Object.entries(series.settling || {})) {
+    const row = make('tr');
+    row.appendChild(make('th', null, unit));
+    row.appendChild(numeric(value * 100, '%'));
+    const cell = make('td');
+    cell.appendChild(flagFor(value < 0.01 ? 'good' : value < 0.05 ? 'warn' : 'bad',
+      value < 0.01 ? 'settled' : value < 0.05 ? 'nearly' : 'still moving'));
+    row.appendChild(cell);
+    body.appendChild(row);
+  }
+  table.appendChild(body);
+  panel.appendChild(table);
+  return panel;
+}
+
+function figureFor(title, subtitle) {
+  const figure = make('figure');
+  const caption = make('figcaption', null, title);
+  if (subtitle) caption.appendChild(make('span', ' sub', ` — ${subtitle}`));
+  figure.appendChild(caption);
+  figure.appendChild(make('div', 'chart-body'));
+  return figure;
+}
+
+function toSeries(record, kind, names) {
+  const hours = record.time_s.map(t => t / 3600);
+  return names.map(name => ({
+    name,
+    colour: SPECIES_COLOUR[name],
+    points: hours.map((h, i) => [h, (record[kind][name] || [])[i] * scale()]),
+  }));
+}
+
+function crystalCharts(series) {
+  const grid = make('div', 'charts');
+  for (const unit of UNIT_ORDER) {
+    const record = series.units[unit];
+    if (!record) continue;
+    const names = Object.keys(record.crystals);
+    if (!names.length) continue;
+    const data = toSeries(record, 'crystals', names);
+    const figure = figureFor(unit, `crystals out [${flowUnit()}]`);
+    grid.appendChild(figure);
+    drawInto(figure, data, `crystal flow [${flowUnit()}]`);
+  }
+  if (!grid.children.length) {
+    grid.appendChild(make('p', 'empty', 'no crystal flows in this run'));
+  }
+  return grid;
+}
+
+function temperatureChart(series) {
+  const grid = make('div', 'charts');
+  const data = UNIT_ORDER
+    .filter(unit => (series.units[unit]?.temp || []).length)
+    .map(unit => ({
+      name: unit,
+      colour: unitColour(unit),
+      points: series.units[unit].time_s.map((t, i) =>
+        [t / 3600, series.units[unit].temp[i]]),
+    }));
+  if (!data.length) {
+    grid.appendChild(make('p', 'empty',
+      'this model did not record vessel temperatures'));
+    return grid;
+  }
+  const figure = figureFor('Vessel temperature', 'K');
+  grid.appendChild(figure);
+  drawInto(figure, data, 'temperature [K]', { height: 240, logY: false });
+  return grid;
+}
+
+function dissolvedCharts(series) {
+  const record = series.units[state.unit] || series.units[UNIT_ORDER[0]];
+  const picker = make('div', 'unit-tabs');
+  for (const unit of UNIT_ORDER) {
+    if (!series.units[unit]) continue;
+    const button = make('button', null, unit);
+    button.setAttribute('aria-pressed', String(unit === state.unit));
+    button.addEventListener('click', () => { state.unit = unit; render(); });
+    picker.appendChild(button);
+  }
+  const holder = make('div');
+  holder.appendChild(picker);
+  const grid = make('div', 'charts small');
+  for (const [name, values] of Object.entries(record.dissolved)) {
+    const figure = figureFor(`${state.unit} · ${name}`, flowUnit());
+    grid.appendChild(figure);
+    drawInto(figure, [{
+      name,
+      colour: SPECIES_COLOUR[name] || 'var(--ink-series)',
+      points: record.time_s.map((t, i) => [t / 3600, values[i] * scale()]),
+    }], `${name} [${flowUnit()}]`, { height: 150 });
+  }
+  holder.appendChild(grid);
+  return holder;
+}
+
+function drawInto(figure, data, yLabel, extra = {}) {
+  const options = {
+    series: data, xLabel: 'time [h]', yLabel,
+    logY: state.logY, title: yLabel, ...extra,
+  };
+  queueMicrotask(() => {
+    lineChart(figure, options);
+    if (state.tableView) {
+      const wrap = make('div', 'scroll');
+      wrap.style.maxHeight = '220px';
+      wrap.appendChild(seriesTable(data, 'time [h]'));
+      figure.querySelector('.chart-body').appendChild(wrap);
+    }
+    const csv = make('button', null, 'CSV');
+    csv.style.marginTop = '6px';
+    csv.addEventListener('click', () => download(
+      `${state.runId}-${yLabel.replace(/\W+/g, '_')}.csv`,
+      seriesCsv(data, 'time_h')));
+    figure.appendChild(csv);
+  });
+}
+
+/* ------------------------------------------------------- 5 assumptions */
+function renderAssumptions() {
+  const host = $('#panel-assumptions');
+  host.textContent = '';
+  const payload = state.data.assumptions;
+  if (!payload) {
+    host.appendChild(make('p', 'empty', 'this run exported no assumptions'));
+    return;
+  }
+  const written = payload.written || {};
+
+  const head = make('div', 'panel');
+  head.appendChild(make('h2', null, written.title || state.data.run.model));
+  head.appendChild(make('p', 'note', written.summary || ''));
+  const kv = make('dl', 'kv');
+  const provenance = state.data.run.provenance || {};
+  for (const [key, value] of [
+    ['Script', written.source || ''],
+    ['Recycle streams', written.recycle ? 'yes' : 'no'],
+    ['Repository commit', (provenance.git_commit || '').slice(0, 12) || 'unknown'],
+    ['PharmaPy', provenance.pharmapy || 'unknown'],
+    ['Solved', provenance.started || ''],
+  ]) {
+    kv.appendChild(make('dt', null, key));
+    kv.appendChild(make('dd', null, value));
+  }
+  head.appendChild(kv);
+  head.appendChild(make('p', 'note',
+    'The written assumptions below are typed into flowsheet_profiles.py from '
+    + 'the script docstrings, so they are quoted with the script and commit '
+    + 'they belong to rather than presented as derived facts.'));
+  host.appendChild(head);
+
+  if ((payload.argued_with || []).length) {
+    const panel = make('div', 'panel');
+    panel.appendChild(make('h2', null, 'Your edits argue with these'));
+    const list = make('ul', 'assumptions');
+    for (const item of payload.argued_with) {
+      const entry = make('li');
+      entry.appendChild(flagFor(
+        item.severity === 'overridden' ? 'warn' : 'bad', item.severity));
+      entry.appendChild(document.createTextNode(` ${item.key}: ${item.message}`));
+      list.appendChild(entry);
+    }
+    panel.appendChild(list);
+    host.appendChild(panel);
+  }
+
+  const derivedPanel = make('div', 'panel');
+  derivedPanel.appendChild(make('h2', null, 'Derived from this run'));
+  derivedPanel.appendChild(make('p', 'note',
+    'Found by comparing the unit scripts\' constants before and after the '
+    + 'model script imported -- not a list kept by hand, so it cannot go '
+    + 'stale.'));
+  if (!(payload.derived || []).length) {
+    derivedPanel.appendChild(make('p', 'note',
+      'This model rewrote nothing in the unit scripts.'));
+  }
+  for (const item of payload.derived || []) {
+    derivedPanel.appendChild(make('h3', null, item.title));
+    derivedPanel.appendChild(make('p', 'note', item.detail));
+    if (item.items.length) {
+      const table = make('table');
+      table.appendChild(headerRow(['constant', 'unit script says',
+        'this model uses']));
+      const body = make('tbody');
+      for (const row of item.items) {
+        const tr = make('tr');
+        tr.appendChild(make('th', null, row.key));
+        tr.appendChild(Object.assign(make('td'),
+          { textContent: row.script, style: 'text-align:left' }));
+        tr.appendChild(Object.assign(make('td'),
+          { textContent: row.model, style: 'text-align:left' }));
+        body.appendChild(tr);
+      }
+      table.appendChild(body);
+      derivedPanel.appendChild(table);
+    }
+  }
+  host.appendChild(derivedPanel);
+
+  const writtenPanel = make('div', 'panel');
+  writtenPanel.appendChild(make('h2', null,
+    'Written down, shared by every model'));
+  writtenPanel.appendChild(listOf(written.shared || []));
+  writtenPanel.appendChild(make('h2', null, 'Written down, this model'));
+  writtenPanel.appendChild(listOf(written.changes || []));
+  host.appendChild(writtenPanel);
+
+  const unitsPanel = make('div', 'panel');
+  unitsPanel.appendChild(make('h2', null, 'What each unit\'s solids do'));
+  const table = make('table');
+  table.appendChild(headerRow(['unit', 'solids model', 'notes']));
+  const body = make('tbody');
+  for (const [unit, entry] of Object.entries(written.units || {})) {
+    const row = make('tr');
+    row.appendChild(make('th', null, unit));
+    const kind = make('td');
+    const badge = make('span', 'badge flag', entry.kind_label);
+    badge.style.color = entry.colour;
+    kind.appendChild(badge);
+    row.appendChild(kind);
+    row.appendChild(Object.assign(make('td'), {
+      textContent: entry.lines.join('; '),
+      style: 'text-align:left; white-space:normal',
+    }));
+    body.appendChild(row);
+  }
+  table.appendChild(body);
+  unitsPanel.appendChild(table);
+  host.appendChild(unitsPanel);
+}
+
+function listOf(items) {
+  const list = make('ul', 'assumptions');
+  for (const text of items) list.appendChild(make('li', null, text));
+  return list;
+}
+
+/* ------------------------------------------------------------ 6 solver */
+function renderSolver() {
+  const host = $('#panel-solver');
+  host.textContent = '';
+  const run = state.data.run || {};
+
+  const current = make('div', 'panel');
+  current.appendChild(make('h2', null, 'This run'));
+  const kv = make('dl', 'kv');
+  const note = run.solver_note || {};
+  const solver = run.solver || {};
+  for (const [key, value] of [
+    ['Model', run.model],
+    ['Integrator', solver.integrator || 'the script\'s default'],
+    ['Linear solver', note.linear_solver || '--'],
+    ['Tolerances', `rtol ${solver.rtol ?? 'script'} · `
+      + `atol ${solver.atol ?? 'script'} · maxh ${solver.maxh ?? 'script'}`],
+    ['Simulated time', `${(run.runtime_s / 3600).toFixed(2)} h`],
+    ['Saved points', run.points],
+    ['States', note.states ?? '--'],
+    ['Live links', note.links ?? '--'],
+    ['Transfer law', note.transfer_law ?? '--'],
+    ['Wall time', run.provenance?.wall_s
+      ? `${(run.provenance.wall_s / 60).toFixed(2)} min` : '--'],
+    ['Build fingerprint', run.fingerprint || '--'],
+    ['Overrides', Object.keys(run.overrides || {}).length
+      ? JSON.stringify(run.overrides) : 'none'],
+  ]) {
+    kv.appendChild(make('dt', null, key));
+    kv.appendChild(make('dd', null, String(value)));
+  }
+  current.appendChild(kv);
+  host.appendChild(current);
+
+  const models = make('div', 'panel');
+  models.appendChild(make('h2', null, 'Models, and what a solve costs'));
+  models.appendChild(make('p', 'note',
+    'Wall times are the measured ones from the script docstrings, for the '
+    + '16 h run. Only the models marked runnable are wired to the Run button '
+    + 'so far; the rest are view-only until their adapter is finished.'));
+  const table = make('table');
+  table.appendChild(headerRow(['model', 'tier', 'coupling', 'integrator',
+    'wall [min]', 'states', 'runnable', 'what it assumes']));
+  const body = make('tbody');
+  for (const model of state.models) {
+    const row = make('tr');
+    row.appendChild(make('th', null, model.key));
+    row.appendChild(make('td', null, model.tier));
+    row.appendChild(make('td', null, model.mode));
+    row.appendChild(make('td', null, model.integrator));
+    row.appendChild(numeric(model.wall_min));
+    row.appendChild(numeric(model.states));
+    const cell = make('td');
+    cell.appendChild(flagFor(model.runnable ? 'good' : 'plain',
+      model.runnable ? 'yes' : 'view only'));
+    row.appendChild(cell);
+    row.appendChild(Object.assign(make('td'), {
+      textContent: model.notes,
+      style: 'text-align:left; white-space:normal; max-width:50ch',
+    }));
+    if (model.key === run.model) row.style.fontWeight = '600';
+    body.appendChild(row);
+  }
+  table.appendChild(body);
+  models.appendChild(table);
+  host.appendChild(models);
+
+  const log = make('div', 'panel');
+  log.appendChild(make('h2', null, 'The script\'s own report'));
+  log.appendChild(Object.assign(make('pre', 'report'),
+    { textContent: state.data.report || '(none)' }));
+  host.appendChild(log);
+}
+
+start().catch(error => {
+  document.body.appendChild(Object.assign(document.createElement('pre'),
+    { className: 'report', textContent: `failed to start: ${error}` }));
+});

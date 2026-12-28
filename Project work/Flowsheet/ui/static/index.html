@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowsheet UI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Flowsheet</h1>
+  <label for="run-picker">run</label>
+  <select id="run-picker"></select>
+  <button id="refresh" title="re-read ui/runs/">Reload</button>
+  <span id="run-summary" class="note"></span>
+  <span class="spacer"></span>
+  <button id="theme">Dark</button>
+</header>
+
+<nav role="tablist">
+  <button id="tab-flowsheet" role="tab" aria-selected="true">Flowsheet</button>
+  <button id="tab-units" role="tab" aria-selected="false">Unit ops</button>
+  <button id="tab-streams" role="tab" aria-selected="false">Streams</button>
+  <button id="tab-plots" role="tab" aria-selected="false">Plots</button>
+  <button id="tab-assumptions" role="tab" aria-selected="false">Assumptions</button>
+  <button id="tab-solver" role="tab" aria-selected="false">Solver</button>
+</nav>
+
+<main>
+  <section id="panel-flowsheet" role="tabpanel"></section>
+  <section id="panel-units" role="tabpanel" hidden></section>
+  <section id="panel-streams" role="tabpanel" hidden></section>
+  <section id="panel-plots" role="tabpanel" hidden></section>
+  <section id="panel-assumptions" role="tabpanel" hidden></section>
+  <section id="panel-solver" role="tabpanel" hidden></section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

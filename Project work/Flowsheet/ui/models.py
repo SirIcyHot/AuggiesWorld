@@ -1,0 +1,155 @@
+"""Which flowsheet models the UI knows, and how to load one.
+
+One entry per model, keyed as ``flowsheet_profiles.MODELS`` keys them, so the
+two registries line up and the assumptions text can be looked up by the same
+name. Each entry says where the script is (tier, mode, module), what its
+builder and runner are called, which adapter reads its results, and what a
+solve costs -- the measured wall time and state count from the script
+docstrings, by way of ``flowsheet_profiles``.
+
+Nothing here imports a flowsheet. ``load`` does, and only when called: the
+model scripts rewrite the unit modules at import (see PLAN.md section 4,
+hazard B), so a process that has imported one model must not import another.
+``runner.py`` therefore loads exactly one model per process, and the server
+never loads one at all.
+"""
+
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import ModuleType
+
+FLOWSHEET_DIR = Path(__file__).resolve().parents[1]   # Project work/Flowsheet
+PROJECT_DIR = FLOWSHEET_DIR.parent                    # Project work
+
+# The unit-op folders the flowsheet scripts expect on sys.path, in the order
+# full/Coupled/Flowsheet.py inserts them.
+UNIT_DIRS = ("D03R", "F02R", "D02R", "F01R", "D01R", "R02R", "CR02R",
+             "F02H", "D02H", "D01H", "F01H", "R01H", "CR02H", "CR01H")
+
+# Every unit module the UI reports on, and the unit ops each one covers.
+UNIT_MODULES = ("CR01H", "CR02H", "D01H", "D02H", "CR02R", "D01R", "D02R",
+                "D03R", "F01H", "F01R", "F02H", "F02R", "R01H", "R02R")
+
+
+@dataclass(frozen=True)
+class Model:
+    """How to load and drive one flowsheet model."""
+
+    key: str
+    tier: str                      # full | med | lite
+    mode: str                      # Coupled | Sequential
+    module: str = "Flowsheet"      # the script's stem
+    adapter: str = "full"          # full | lite -- how its results are read
+    wall_min: float | None = None  # measured wall time for the 16 h run
+    states: int | None = None
+    integrator: str = "CVode"      # as the script ships it
+    notes: str = ""
+
+    @property
+    def script(self) -> Path:
+        return FLOWSHEET_DIR / self.tier / self.mode / f"{self.module}.py"
+
+    @property
+    def exists(self) -> bool:
+        return self.script.is_file()
+
+
+# Measured wall times and state counts come from flowsheet_profiles.MODELS
+# (which takes them from the script docstrings); they are repeated here so
+# the UI can quote a cost before a solve without importing a flowsheet.
+MODELS: dict[str, Model] = {
+    "lite": Model("lite", "lite", "Coupled", adapter="lite",
+                  wall_min=1.4, states=195,
+                  notes="One mass-based solid per vessel, two-way "
+                        "DirectTransfer. The fast edit-rerun loop."),
+    "lite_sequential": Model("lite_sequential", "lite", "Sequential",
+                             adapter="lite", wall_min=1.1, states=195,
+                             notes="The lite model one vessel at a time."),
+    "lite_recycle": Model("lite_recycle", "lite", "Coupled",
+                          module="Flowsheet_recycle", adapter="lite",
+                          wall_min=2.8, states=195,
+                          notes="Lite plus the recycle streams, tear "
+                                "iterated."),
+    "med": Model("med", "med", "Sequential", adapter="full",
+                 wall_min=15.1, states=1006,
+                 notes="Crystals form only in the crystallizers; "
+                       "DirectTransfer dissolves J in D01R and D, E in D03R."),
+    "full": Model("full", "full", "Coupled", adapter="full",
+                  wall_min=60.0, states=1024,
+                  notes="Every vessel with its own finite-volume population "
+                        "balances. CVode with unpreconditioned GMRES."),
+    "full_mom": Model("full_mom", "full", "Coupled", module="Flowsheet_mom",
+                      adapter="full", wall_min=8.5, states=159,
+                      notes="Population balances as moments mu0..mu3."),
+    "full_direct": Model("full_direct", "full", "Coupled",
+                         module="Flowsheet_direct", adapter="full",
+                         wall_min=27.0, states=965,
+                         notes="Fed crystals turn into liquid by "
+                               "DirectTransfer; no dissolution kinetics."),
+    "full_recycle": Model("full_recycle", "full", "Coupled",
+                          module="Flowsheet_recycle", adapter="full",
+                          wall_min=203.0, states=1024,
+                          notes="The full model with the recycle streams. "
+                                "The most expensive run in the repository."),
+    "full_dae": Model("full_dae", "full", "Coupled", module="Flowsheet_dae",
+                      adapter="full", wall_min=194.0, states=1024,
+                      integrator="IDA",
+                      notes="The full model as a DAE on IDA."),
+    "full_sequential": Model("full_sequential", "full", "Sequential",
+                             adapter="full", wall_min=36.8, states=1024,
+                             notes="The full model one vessel at a time."),
+}
+
+#: Models the Run button drives today. The rest are view-only until their
+#: adapter is finished; see PLAN.md section 5.
+RUNNABLE = ("lite",)
+
+
+def on_path() -> None:
+    """Put the flowsheet and unit-op folders on sys.path, once, in order."""
+    for folder in UNIT_DIRS:
+        path = str(PROJECT_DIR / folder)
+        if path not in sys.path:
+            sys.path.insert(0, path)
+    flowsheet = str(FLOWSHEET_DIR)
+    if flowsheet not in sys.path:
+        sys.path.insert(0, flowsheet)
+
+
+def load(key: str) -> ModuleType:
+    """Import one model's script and return it.
+
+    Importing a model script rewrites constants in the unit modules, so call
+    this at most once per process (PLAN.md section 4, hazard B). The import
+    is done through ``flowsheet_tiers.load``, which registers the module
+    under ``<name>_<tier>_<mode>`` so scripts that build on another tier
+    share one copy.
+    """
+    model = MODELS[key]
+    if not model.exists:
+        raise FileNotFoundError(f"{key}: no script at {model.script}")
+    on_path()
+    from flowsheet_tiers import load as load_tier
+    return load_tier(model.tier, model.mode, model.module)
+
+
+def unit_modules() -> dict[str, ModuleType]:
+    """Import the unit-op scripts (not a model) and return them by name.
+
+    Safe before a model is loaded: these hold the shipped defaults. After a
+    model is loaded they hold that model's values, which is what makes the
+    contested-constant diff in ``introspect.contested`` possible.
+    """
+    import importlib
+
+    on_path()
+    found = {}
+    for name in UNIT_MODULES:
+        try:
+            found[name] = importlib.import_module(name)
+        except Exception:                       # a unit script that cannot
+            continue                            # import is reported as absent
+    return found

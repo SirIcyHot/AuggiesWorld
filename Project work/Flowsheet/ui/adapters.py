@@ -1,0 +1,316 @@
+"""One adapter per family of flowsheet script, so the exporter has one shape.
+
+The scripts do not share an interface. ``lite`` returns a namespace of
+records and reads its outlets through ``LiteOutlet``; the ``full`` family
+returns the ``ConcurrentVessel`` itself and reads outlets through
+``outlet_at``. Each adapter hides that difference behind the same calls --
+``species``, ``stream_table``, ``holdups``, ``series``, ``report`` -- and
+the exporter writes the same JSON whichever model ran.
+
+An adapter owns its model's import. Because a model script rewrites the unit
+modules when it loads (PLAN.md section 4, hazard B), ``load`` is called once
+per process and ``ui.runner`` is that process.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import time as clock
+from types import ModuleType, SimpleNamespace
+
+import numpy as np
+
+from . import models
+
+
+class Adapter:
+    """What the exporter needs from a solved flowsheet."""
+
+    def __init__(self, key: str):
+        self.key = key
+        self.model = models.MODELS[key]
+        self.module: ModuleType | None = None
+        self.before: dict[str, str] = {}
+        self.after: dict[str, str] = {}
+
+    # ---------------------------------------------------------- loading
+    def load(self, overrides: dict | None = None) -> ModuleType:
+        """Import the unit scripts, then the model, then apply overrides.
+
+        The order is the whole point: the model script rewrites unit
+        constants as it imports, so an override applied earlier would be
+        overwritten. ``before``/``after`` bracket that import so the UI can
+        show which constants the model took over.
+        """
+        from . import introspect
+
+        units = models.unit_modules()
+        self.before = introspect.snapshot(units)
+        self.module = models.load(self.key)
+        units = models.unit_modules()          # same objects, rewritten
+        self.after = introspect.snapshot(units)
+        if overrides:
+            from . import overrides as override_layer
+            override_layer.apply(overrides, units)
+        return self.module
+
+    def build(self):
+        return self.module.build_flowsheet()
+
+    # ---------------------------------------------------------- solving
+    def solve(self, runtime: float, points: int) -> SimpleNamespace:
+        raise NotImplementedError
+
+    # ---------------------------------------------------------- reading
+    def species(self) -> list[str]:
+        raise NotImplementedError
+
+    def vessels(self, run) -> dict:
+        raise NotImplementedError
+
+    def stream_table(self, run) -> dict[str, dict]:
+        raise NotImplementedError
+
+    def holdups(self, run) -> dict[str, float]:
+        raise NotImplementedError
+
+    def series(self, run) -> dict[str, dict]:
+        raise NotImplementedError
+
+    def report(self, run, wall: float) -> str:
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            try:
+                self.module.print_report(run, wall)
+            except Exception as error:                  # a report is a bonus,
+                print(f"[report failed: {type(error).__name__}: {error}]")
+        return buffer.getvalue()
+
+    def balances(self, table: dict[str, dict]) -> dict:
+        """Mass in/out per unit and for the plant, from the stream table."""
+        base = self._base()
+        def total(label: str) -> float:
+            entry = table.get(label)
+            if entry is None:
+                return 0.0
+            return (sum(entry["liquid"].values())
+                    + sum(entry["solid"].values()))
+
+        units = {}
+        for unit, (ins, outs) in base.UNIT_BALANCES.items():
+            mass_in = sum(total(s) for s in ins)
+            mass_out = sum(total(s) for s in outs)
+            units[unit] = {"in": mass_in, "out": mass_out,
+                           "gap": mass_in - mass_out,
+                           "relative": ((mass_in - mass_out) / mass_in
+                                        if mass_in else 0.0),
+                           "inlets": list(ins), "outlets": list(outs)}
+        plant_in = sum(total(s) for s in base.PLANT_IN)
+        plant_out = sum(total(s) for s in base.PLANT_OUT)
+        units["Plant"] = {"in": plant_in, "out": plant_out,
+                          "gap": plant_in - plant_out,
+                          "relative": ((plant_in - plant_out) / plant_in
+                                       if plant_in else 0.0),
+                          "inlets": list(base.PLANT_IN),
+                          "outlets": list(base.PLANT_OUT)}
+        return units
+
+    def _base(self) -> ModuleType:
+        """The full/Coupled module, which holds the balance definitions.
+
+        Every tier reaches it, but by a different route: full/* *is* it,
+        med/Sequential imports it as ``base``, and lite/Coupled gets there
+        through ``lite`` (lite/Sequential), which imported it from med. The
+        walk keeps the adapters from needing to know the chain.
+        """
+        seen = set()
+        queue = [self.module]
+        while queue:
+            module = queue.pop(0)
+            if module is None or id(module) in seen:
+                continue
+            seen.add(id(module))
+            if hasattr(module, "UNIT_BALANCES"):
+                return module
+            for attr in ("base", "lite", "med", "seq"):
+                queue.append(getattr(module, attr, None))
+        raise AttributeError(
+            f"{self.key}: no module in the chain defines UNIT_BALANCES; "
+            "the mass balances come from full/Coupled/Flowsheet.py")
+
+    # ---------------------------------------------------------- helpers
+    def _entry(self, temp, liquid, solids, names) -> dict:
+        """A stream-table row, dropping solver roundoff below 1e-12 kg/s."""
+        return {
+            "temp": float(temp),
+            "liquid": {n: float(v) for n, v in zip(names, np.ravel(liquid))
+                       if abs(float(v)) > 1e-12},
+            "solid": {n: float(v) for n, v in dict(solids).items()
+                      if abs(float(v)) > 1e-12},
+        }
+
+
+class LiteAdapter(Adapter):
+    """lite/Coupled and lite/Sequential: one mass-based solid per vessel."""
+
+    def solve(self, runtime: float, points: int) -> SimpleNamespace:
+        start = clock.time()
+        run = self.module.run_flowsheet(runtime, points)
+        wall = clock.time() - start
+        # lite/Coupled times its own solve; keep the outer wall for the log.
+        run.wall_s = float(sum(run.walls.values()) or wall)
+        return run
+
+    @property
+    def _lite(self) -> ModuleType:
+        """lite/Sequential, which holds the shared lite helpers."""
+        return getattr(self.module, "lite", self.module)
+
+    def species(self) -> list[str]:
+        return list(self._lite.species_names())
+
+    def vessels(self, run) -> dict:
+        return dict(run.vessels)
+
+    def stream_table(self, run) -> dict[str, dict]:
+        names = self.species()
+        return {label: self._entry(item.temp, item.liquid, item.solids, names)
+                for label, item in self._lite.stream_table(run).items()}
+
+    def holdups(self, run) -> dict[str, float]:
+        return {label: float(litres)
+                for label, litres in self._lite.holdups(run).items()}
+
+    def series(self, run) -> dict[str, dict]:
+        """Each unit's discharge vs time, straight off its ``LiteOutlet``.
+
+        The record already holds the whole history as mass flows per species
+        (mass_j times the vessel's drain rate), so no replay is needed --
+        unlike the full model, where every saved point costs an
+        ``outlet_at``.
+        """
+        names = self.species()
+        out: dict[str, dict] = {}
+        for unit, record in run.records.items():
+            liquid = np.atleast_2d(record.liquid)
+            solid = np.atleast_2d(record.solid)
+            out[unit] = {
+                "time_s": np.ravel(record.time).astype(float).tolist(),
+                "temp": np.ravel(record.temp).astype(float).tolist(),
+                "dissolved": {n: liquid[:, j].astype(float).tolist()
+                              for j, n in enumerate(names)
+                              if np.abs(liquid[:, j]).max() > 1e-12},
+                "crystals": {n: solid[:, j].astype(float).tolist()
+                             for j, n in enumerate(names)
+                             if np.abs(solid[:, j]).max() > 1e-12},
+            }
+        return out
+
+    def transfer_laws(self, run) -> dict[str, list[dict]]:
+        """Per unit, which species move which way and under what law.
+
+        This is the lite model's answer to "what kinetics does this unit op
+        use": there are no population balances left, only a two-way
+        DirectTransfer per species that has a solubility law in that unit.
+        ``vessel.lite_laws`` is what the lite script itself built.
+        """
+        out: dict[str, list[dict]] = {}
+        for unit, vessel in run.vessels.items():
+            laws = []
+            for law in getattr(vessel, "lite_laws", []) or []:
+                last = getattr(law, "last", (float("nan"), float("nan")))
+                laws.append({
+                    "species": law.species,
+                    "crystallizes": bool(law.grows),
+                    "dissolves": bool(law.dissolves),
+                    "s_over_s_sat": (float(last[0])
+                                     if np.isfinite(last[0]) else None),
+                })
+            out[unit] = laws
+        return out
+
+    def settling(self, run) -> dict[str, float]:
+        return {unit: float(self._lite.settling(record))
+                for unit, record in run.records.items()}
+
+    def solver_note(self, run) -> dict:
+        cv = getattr(run, "cv", None)
+        med = getattr(self._lite, "med", None)
+        return {
+            "states": (int(cv.solver_state_collection.dim) if cv is not None
+                       else None),
+            "links": len(getattr(cv, "links", [])) if cv is not None else None,
+            "transfer_law": getattr(med, "TRANSFER_LAW", None),
+            "transfer_rate": getattr(med, "DIRECT_TRANSFER_RATE", None),
+            "kink_width": getattr(self.module, "KINK_WIDTH", None),
+        }
+
+
+class FullAdapter(Adapter):
+    """full/* and med/*: finite-volume population balances.
+
+    Reading a solved run costs much more here: every saved time point needs
+    an ``outlet_at``, which rebuilds the slurry shape. Solving one of these
+    is a background job (PLAN.md section 5), so the adapter is written but
+    its series are produced on demand rather than eagerly.
+    """
+
+    def solve(self, runtime: float, points: int) -> SimpleNamespace:
+        start = clock.time()
+        cv = self.module.run_flowsheet(runtime, points)
+        wall = clock.time() - start
+        return SimpleNamespace(cv=cv, vessels=dict(cv.members), wall_s=wall,
+                               walls={"whole flowsheet": wall})
+
+    def species(self) -> list[str]:
+        return list(self.module.species_names())
+
+    def vessels(self, run) -> dict:
+        return dict(run.vessels)
+
+    def stream_table(self, run) -> dict[str, dict]:
+        names = self.species()
+        return {label: self._entry(item.temp, item.liquid, item.solids, names)
+                for label, item in self.module.stream_table(run.cv).items()}
+
+    def holdups(self, run) -> dict[str, float]:
+        return {label: float(litres)
+                for label, litres in self.module.holdups(run.cv).items()}
+
+    def series(self, run) -> dict[str, dict]:
+        names = self.module.UNIT_CRYSTALS
+        out: dict[str, dict] = {}
+        for unit, vessel in run.vessels.items():
+            history = self.module.outlet_history(vessel, names[unit])
+            out[unit] = {
+                "time_s": np.ravel(history.time).astype(float).tolist(),
+                "temp": [],
+                "dissolved": {s: np.ravel(v).astype(float).tolist()
+                              for s, v in history.dissolved.items()
+                              if np.abs(v).max() > 1e-12},
+                "crystals": {s: np.ravel(v).astype(float).tolist()
+                             for s, v in history.crystals.items()
+                             if np.abs(v).max() > 1e-12},
+            }
+        return out
+
+    def settling(self, run) -> dict[str, float]:
+        return {unit: float(self.module.settling(
+                    vessel, self.module.UNIT_CRYSTALS[unit]))
+                for unit, vessel in run.vessels.items()}
+
+    def solver_note(self, run) -> dict:
+        cv = run.cv
+        return {"states": int(cv.solver_state_collection.dim),
+                "links": len(getattr(cv, "links", [])),
+                "linear_solver": getattr(cv.integrator, "linear_solver", None),
+                "tears": len(getattr(cv, "tears", []) or [])}
+
+
+ADAPTERS = {"lite": LiteAdapter, "full": FullAdapter}
+
+
+def for_model(key: str) -> Adapter:
+    model = models.MODELS[key]
+    return ADAPTERS[model.adapter](key)

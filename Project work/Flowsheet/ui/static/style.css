@@ -1,0 +1,285 @@
+/* Flowsheet UI -- deliberately plain. Restyling means editing this file;
+   the markup carries roles, not looks.
+
+   Colour roles:
+   --species-*  the four product species, fixed by the flowsheet scripts
+                (Flowsheet.SPECIES_COLORS). Validated as a 4-slot categorical
+                palette; E sits below 3:1 on the light surface, so every chart
+                ships direct labels and a table view (the relief rule).
+   --unit-1..8  the eight unit ops, in process order. The documented 8-slot
+                categorical order, which passes the adjacent-pair gates in
+                both modes; four slots sit below 3:1 on light, same relief.
+   Colour follows the entity: a species keeps its hue whichever panel it is
+   in, a unit keeps its hue however the picker is set. */
+
+:root {
+  color-scheme: light dark;
+
+  --surface-1: #ffffff;
+  --surface-2: #f7f7f5;
+  --surface-3: #efeeea;
+  --border: #d9d8d3;
+  --border-strong: #b4b2ab;
+  --text-primary: #0b0b0b;
+  --text-muted: #52514e;
+  --grid: #e5e4e0;
+
+  --species-F: #2a78d6;
+  --species-D: #eb6834;
+  --species-E: #1baf7a;
+  --species-J: #8a5cd1;
+
+  --unit-1: #257de0;
+  --unit-2: #f47230;
+  --unit-3: #00b894;
+  --unit-4: #f2a600;
+  --unit-5: #ee7fac;
+  --unit-6: #008a17;
+  --unit-7: #6a4ce2;
+  --unit-8: #ec4647;
+
+  --ink-series: #3d6382;      /* the single-series ink of a small multiple */
+  --good: #0f7a3d;
+  --warn: #9a6400;
+  --bad: #b3261e;
+
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial,
+          sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-1: #191919;
+    --surface-2: #202020;
+    --surface-3: #282828;
+    --border: #3a3a3a;
+    --border-strong: #585858;
+    --text-primary: #efefef;
+    --text-muted: #9c9c9c;
+    --grid: #2e2e2e;
+
+    --species-F: #4b92e8;
+    --species-D: #e76624;
+    --species-E: #00a888;
+    --species-J: #9887ef;
+
+    --unit-1: #338ced;
+    --unit-2: #e76624;
+    --unit-3: #00a888;
+    --unit-4: #d28e05;
+    --unit-5: #e24d8b;
+    --unit-6: #0aac23;
+    --unit-7: #9887ef;
+    --unit-8: #eb6263;
+
+    --ink-series: #8fb4d0;
+  }
+}
+
+:root[data-theme="dark"] {
+  --surface-1: #191919;
+  --surface-2: #202020;
+  --surface-3: #282828;
+  --border: #3a3a3a;
+  --border-strong: #585858;
+  --text-primary: #efefef;
+  --text-muted: #9c9c9c;
+  --grid: #2e2e2e;
+  --species-F: #4b92e8;
+  --species-D: #e76624;
+  --species-E: #00a888;
+  --species-J: #9887ef;
+  --unit-1: #338ced;
+  --unit-2: #e76624;
+  --unit-3: #00a888;
+  --unit-4: #d28e05;
+  --unit-5: #e24d8b;
+  --unit-6: #0aac23;
+  --unit-7: #9887ef;
+  --unit-8: #eb6263;
+  --ink-series: #8fb4d0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 14px/1.45 var(--sans);
+  color: var(--text-primary);
+  background: var(--surface-2);
+}
+
+/* ------------------------------------------------------------ chrome */
+header {
+  display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+header .spacer { flex: 1; }
+header label { color: var(--text-muted); font-size: 12px; }
+select, button, input {
+  font: inherit; color: inherit;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px; padding: 3px 7px;
+}
+button { cursor: pointer; }
+button:hover { background: var(--surface-3); }
+button[aria-pressed="true"] { background: var(--surface-3); font-weight: 600; }
+
+nav {
+  display: flex; gap: 2px; padding: 0 16px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 45px; z-index: 19;
+}
+nav button {
+  border: none; border-bottom: 2px solid transparent;
+  border-radius: 0; background: none; padding: 7px 12px;
+  color: var(--text-muted);
+}
+nav button[aria-selected="true"] {
+  color: var(--text-primary); font-weight: 600;
+  border-bottom-color: var(--text-primary);
+}
+
+main { padding: 16px; max-width: 1600px; }
+section[hidden] { display: none; }
+h2 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+h3 { font-size: 13px; margin: 18px 0 6px; font-weight: 600; }
+p.note { color: var(--text-muted); margin: 4px 0 12px; max-width: 80ch; }
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row + .row { margin-top: 8px; }
+
+/* ------------------------------------------------------------ tables */
+table { border-collapse: collapse; font: 12px/1.4 var(--mono); width: 100%; }
+caption { text-align: left; color: var(--text-muted); padding: 4px 0 6px;
+          font: 12px/1.4 var(--sans); }
+th, td { padding: 3px 7px; border-bottom: 1px solid var(--grid);
+         text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th {
+  position: sticky; top: 0; background: var(--surface-1);
+  border-bottom: 1px solid var(--border-strong); z-index: 2;
+  font-weight: 600; cursor: pointer;
+}
+tbody tr:hover { background: var(--surface-3); }
+tbody th { position: sticky; left: 0; background: var(--surface-1);
+           font-weight: 400; text-align: left; }
+tbody tr:hover th { background: var(--surface-3); }
+.scroll { overflow: auto; max-height: 70vh;
+          border: 1px solid var(--border); border-radius: 4px; }
+td.zero, th.zero { color: var(--text-muted); }
+td.num { font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------ flags */
+.flag { display: inline-block; padding: 0 6px; border-radius: 9px;
+        font: 11px/18px var(--sans); border: 1px solid var(--border-strong); }
+.flag.good { color: var(--good); border-color: currentColor; }
+.flag.warn { color: var(--warn); border-color: currentColor; }
+.flag.bad  { color: var(--bad);  border-color: currentColor; }
+.flag.plain { color: var(--text-muted); }
+
+/* ------------------------------------------------------------ flowsheet */
+.plant { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 26px; }
+.block {
+  border: 1px solid var(--border-strong); border-radius: 4px;
+  background: var(--surface-1); padding: 8px; cursor: pointer;
+  text-align: left; position: relative; min-height: 104px;
+}
+.block:hover { background: var(--surface-3); }
+.block.filter { border-style: dashed; }
+.block.product { border-width: 2px; }
+.block b { display: block; font-size: 13px; }
+.block .sub { color: var(--text-muted); font-size: 11px; }
+.block .flows { font: 11px/1.4 var(--mono); margin-top: 5px; }
+.block .badge {
+  display: inline-block; margin-top: 5px; padding: 0 5px; border-radius: 3px;
+  font: 10px/16px var(--sans); border: 1px solid currentColor;
+}
+.block .side { color: var(--text-muted); font: 10px/1.3 var(--mono);
+               margin-top: 4px; }
+.arrow { color: var(--text-muted); font-size: 11px; text-align: center;
+         font-family: var(--mono); }
+
+/* ------------------------------------------------------------ charts */
+.charts { display: grid; gap: 14px;
+          grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+.charts.small { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+figure { margin: 0; background: var(--surface-1);
+         border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
+figcaption { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+figcaption .sub { font-weight: 400; color: var(--text-muted); }
+svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+svg.chart .grid-line { stroke: var(--grid); stroke-width: 1; }
+svg.chart .axis-line { stroke: var(--border-strong); stroke-width: 1; }
+svg.chart text { fill: var(--text-muted); font: 10px var(--sans); }
+svg.chart text.axis-title { fill: var(--text-muted); font-size: 10px; }
+svg.chart text.end-label { fill: var(--text-primary); font-size: 10px;
+                           font-weight: 600; }
+svg.chart path.series { fill: none; stroke-width: 2; stroke-linejoin: round;
+                        stroke-linecap: round; }
+svg.chart circle.marker { stroke: var(--surface-1); stroke-width: 2; }
+svg.chart line.crosshair { stroke: var(--border-strong); stroke-width: 1;
+                           stroke-dasharray: 3 3; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px;
+          font-size: 11px; color: var(--text-muted); }
+.legend span.key { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 11px; height: 11px; border-radius: 2px; display: block; }
+.tooltip {
+  position: fixed; pointer-events: none; z-index: 50;
+  background: var(--surface-1); border: 1px solid var(--border-strong);
+  border-radius: 4px; padding: 6px 8px; font: 11px/1.5 var(--mono);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); max-width: 300px;
+}
+.tooltip b { font: 11px/1.5 var(--sans); display: block;
+             margin-bottom: 3px; color: var(--text-primary); }
+
+/* ------------------------------------------------------------ misc */
+pre.report { font: 11px/1.45 var(--mono); background: var(--surface-1);
+             border: 1px solid var(--border); border-radius: 4px;
+             padding: 10px; overflow: auto; max-height: 70vh; }
+ul.assumptions { margin: 0; padding-left: 18px; }
+ul.assumptions li { margin-bottom: 7px; max-width: 95ch; }
+dl.kv { display: grid; grid-template-columns: max-content 1fr;
+        gap: 2px 14px; margin: 0; font-size: 12px; }
+dl.kv dt { color: var(--text-muted); }
+dl.kv dd { margin: 0; font-family: var(--mono); }
+.empty { color: var(--text-muted); padding: 24px; text-align: center; }
+.unit-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+
+/* The settings grid: fixed columns, or a long array or comment drags one
+   column to full width and leaves rows hundreds of pixels tall. */
+table.settings { table-layout: fixed; }
+table.settings th, table.settings td {
+  white-space: normal; overflow-wrap: anywhere; vertical-align: top;
+  text-align: left;
+}
+table.settings col.c-name { width: 22%; }
+table.settings col.c-value { width: 24%; }
+table.settings col.c-model { width: 22%; }
+table.settings col.c-comment { width: 32%; }
+table.settings td.comment { color: var(--text-muted); }
+table.settings tr.group th { background: var(--surface-3); font-weight: 600; }
+
+/* A block points at the next one across the row. */
+.block::after {
+  content: "\2192"; position: absolute; right: -19px; top: 50%;
+  transform: translateY(-50%); color: var(--text-muted);
+  font-size: 14px; line-height: 1;
+}
+.block.last-in-row::after { content: ""; }
+.plant { align-items: stretch; }
+.plant > .block { height: 100%; }

@@ -1,0 +1,4 @@
+# Solved runs: results, not source. Each is reproducible from its run.json,
+# and a 16 h run's series.json is megabytes.
+runs/
+__pycache__/
