@@ -39,7 +39,9 @@ from PharmaPy import xp as np  # JAX sandbox: numpy outside a trace
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path.insert(0, str(ROOT / 'CustomUnitOps'))
+# ROOT is JaxSandbox, which no longer keeps its own copy of the unit
+# ops; they come from the real tree one level above it.
+sys.path.insert(0, str(ROOT.parent / 'CustomUnitOps'))
 
 from PharmaPy.ConcurrentVessel import ConcurrentVessel  # noqa: E402
 from PharmaPy.Crystallizers_Refactored import (  # noqa: E402

@@ -253,7 +253,8 @@ class SlurryShape:
         With one solid this reduces to Q_L = (1 - phi) Q and N = n Q, the same
         as ``continuous_filter.flow_from_vessel``.
         """
-        phis = [float(d @ w) for d, w in zip(distribs, self.vol_weights)]
+        phis = [np.as_float(d @ w)
+                for d, w in zip(distribs, self.vol_weights)]
         total = 1.0 + sum(phi / (1.0 - phi) for phi in phis)
         liquid_flow = vol_flow / total
         crystal_flows = [d * vol_flow / ((1.0 - phi) * total)
@@ -264,7 +265,8 @@ class SlurryShape:
         return np.asarray(mole_conc, dtype=float) * self.mw * liquid_flow
 
     def crystal_mass(self, crystal_flows):
-        return [float(n @ w) for n, w in zip(crystal_flows, self.mass_weights)]
+        return [np.as_float(n @ w)
+                for n, w in zip(crystal_flows, self.mass_weights)]
 
 
 def live_outlet(vessel, shape):
@@ -279,9 +281,9 @@ def live_outlet(vessel, shape):
         for k in range(len(shape.mass_weights))
     ]
     conc = np.maximum(np.asarray(values["mole_conc"], dtype=float), 0.0)
-    vol_flow = max(float(values["vol_flow"]), 0.0)
+    vol_flow = np.maximum(values["vol_flow"], 0.0)
     liquid_flow, crystal_flows = shape.absolute(vol_flow, conc, distribs)
-    return float(values["temp"]), conc, liquid_flow, crystal_flows
+    return np.as_float(values["temp"]), conc, liquid_flow, crystal_flows
 
 
 def split_cake(separator, shape, conc, liquid_flow, crystal_flows):
@@ -295,8 +297,10 @@ def split_cake(separator, shape, conc, liquid_flow, crystal_flows):
     cake_crystals = [n * keep for n in crystal_flows]
     retained = (sum(shape.crystal_mass(cake_crystals))
                 * separator._liquid_per_solid())
-    available = float(shape.liquid_mass_j(liquid_flow, conc).sum())
-    held = min(retained / available, 1.0) if available > 0 else 0.0
+    available = np.as_float(shape.liquid_mass_j(liquid_flow, conc).sum())
+    # where(), not a branch: a trace needs both outcomes as expressions.
+    safe = np.where(available > 0.0, available, 1.0)
+    held = np.where(available > 0.0, np.minimum(retained / safe, 1.0), 0.0)
     return held * liquid_flow, cake_crystals
 
 
@@ -314,9 +318,8 @@ def fold_top_cell(distrib, vol_weights):
     one.
     """
     n = np.array(distrib, dtype=float)
-    n[-2] += n[-1] * vol_weights[-1] / vol_weights[-2]
-    n[-1] = 0.0
-    return n
+    n = np.add_at(n, -2, n[-1] * vol_weights[-1] / vol_weights[-2])
+    return np.set_at(n, -1, 0.0)
 
 
 # ------------------------------------------------- algebraic link steps
@@ -380,28 +383,33 @@ class SlurryInlet(AlgebraicInlet):
                     zip(crystals, self.shape.vol_weights)]
 
         self.dissolved = 0.0
-        if self.dissolve and liquid_flow > 0:
-            conc = conc.copy()
+        if self.dissolve:
+            # liquid_flow > 0 as a where(), not a branch (a trace needs both
+            # outcomes); a dry link dissolves nothing.
+            safe = np.where(liquid_flow > 0.0, liquid_flow, 1.0)
+            wet = np.where(liquid_flow > 0.0, 1.0, 0.0)
+            conc = np.array(conc, dtype=float)
             for k, j in self.dissolve:
-                mass = float(crystals[k] @ self.shape.mass_weights[k])
-                conc[j] += mass / (self.shape.mw[j] * liquid_flow)
-                self.dissolved += mass
+                mass = np.as_float(crystals[k] @ self.shape.mass_weights[k])
+                conc = np.add_at(conc, j,
+                                 wet * mass / (self.shape.mw[j] * safe))
+                self.dissolved = self.dissolved + wet * mass
 
         kept = [crystals[k] for k in self.picks]
         vol_weights = [self.shape.vol_weights[k] for k in self.picks]
         cake_flow = liquid_flow + sum(
-            float(n @ w) for n, w in zip(kept, vol_weights))
+            np.as_float(n @ w) for n, w in zip(kept, vol_weights))
 
-        if cake_flow > 0:
-            self.solids = [n / cake_flow for n in kept]
-        else:
-            self.solids = [np.zeros_like(n) for n in kept]
+        # where(), not a branch: a dry cake carries no crystals.
+        wet_cake = np.where(cake_flow > 0.0, 1.0, 0.0)
+        safe_cake = np.where(cake_flow > 0.0, cake_flow, 1.0)
+        self.solids = [wet_cake * n / safe_cake for n in kept]
 
         return {
             "vol_flow": cake_flow,
             "mole_conc": conc,
             "temp": temp,
-            "distrib": np.mean(self.solids, axis=0),
+            "distrib": np.mean(np.stack(self.solids), axis=0),
         }
 
 
@@ -441,7 +449,10 @@ class SlurryFeedMassFlow:
             completed_state, operating_conditions, inlet_inputs)
 
         for connection in resolved:
-            slurry_flow = sum(float(t.vol_flow or 0.0) for t in connection)
+            # JAX sandbox: `or` forces a bool conversion and float() a
+            # value, and this flow depends on the states being traced.
+            slurry_flow = sum(0.0 if t.vol_flow is None else t.vol_flow
+                              for t in connection)
 
             for transfer in connection:
                 phase = transfer.stream_phase
@@ -454,8 +465,9 @@ class SlurryFeedMassFlow:
                 fed = phase.get_mechanism(PopulationBalanceMechanism)
                 distrib = np.asarray(getattr(fed, fed.flow_state_name),
                                      dtype=float)
-                mass = float(pbm.density * pbm.kv * 1e-18 * slurry_flow
-                             * pbm.compute_third_moment(distrib))
+                mass = np.as_float(pbm.density * pbm.kv * 1e-18
+                                   * slurry_flow
+                                   * pbm.compute_third_moment(distrib))
                 transfer.species_flow = (np.asarray(phase.mass_frac,
                                                     dtype=float) * mass)
 

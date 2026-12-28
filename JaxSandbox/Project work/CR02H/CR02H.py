@@ -122,7 +122,10 @@ from CR01H import (  # noqa: E402
     steady_state_gap,
 )
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "CustomUnitOps"))
+# parents[3], not [2]: this counts from the file, so [2] is JaxSandbox,
+# which no longer keeps its own copy of the unit ops.
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3] / "CustomUnitOps"))
 from continuous_filter import stream_from_flow  # noqa: E402
 import design_feed  # noqa: E402
 

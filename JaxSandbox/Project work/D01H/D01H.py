@@ -97,7 +97,7 @@ RESULTS_DIR = HERE / "results"
 # CR01H (F's crystallization kinetics) and R01H (database helpers) are read
 # for their settings only; neither is run.
 sys.path[:0] = [str(HERE.parent / "CR01H"), str(HERE.parent / "R01H"),
-                str(HERE.parents[1] / "CustomUnitOps")]
+                str(HERE.parents[2] / "CustomUnitOps")]
 
 import CR01H  # noqa: E402
 import R01H  # noqa: E402

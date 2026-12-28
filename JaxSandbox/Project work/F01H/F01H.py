@@ -40,10 +40,12 @@ from PharmaPy.ThermoModule import ParseDatabase
 # Built from this file's location, so they work whichever folder Python is
 # started from. Update them here if any of these files move.
 HERE = Path(__file__).resolve().parent          # Project work/F01H
-ROOT = HERE.parents[1]                          # AuggiesWorld
+ROOT = HERE.parents[1]                          # JaxSandbox
 
 DB_PATH = ROOT / "compounddatabase" / "compound_databaseActual.json"
-FILTER_DIR = ROOT / "CustomUnitOps"
+# The sandbox keeps its own compound database, but no longer its own
+# copy of CustomUnitOps: the unit ops come from the real tree above it.
+FILTER_DIR = ROOT.parent / "CustomUnitOps"
 
 sys.path[:0] = [str(FILTER_DIR)]
 

@@ -130,7 +130,11 @@ def two_way_rate(laws, n_species):
             # safe_* denominators only keep the unused branch finite.
             safe_sat = np.where(sat > 0.0, sat, 1.0)
             safe_s = np.where(s > 0.0, s, 1.0)
-            law.last = np.where(sat > 0.0, s / safe_sat, np.inf), sat
+            # law.last is a diagnostic the report reads. Setting it while
+            # tracing would park a tracer on the law object and leak it out
+            # of the trace, so it is only recorded on real numbers.
+            if not np.is_traced(s):
+                law.last = (np.where(sat > 0.0, s / safe_sat, np.inf), sat)
             if law.dissolves:
                 flows = np.add_at(flows, law.j, np.where(
                     sat > 0.0,
@@ -231,9 +235,13 @@ class LiteOutlet:
 def cake_split(separator, liquid, solid):
     """A filter on mass flows: (cake liquid, cake solid) [kg/s]."""
     cake_solid = solid * (1.0 - float(separator.solids_loss))
-    retained = float(cake_solid.sum()) * separator._liquid_per_solid()
-    available = float(liquid.sum())
-    held = min(retained / available, 1.0) if available > 0 else 0.0
+    retained = np.as_float(cake_solid.sum()) * separator._liquid_per_solid()
+    available = np.as_float(liquid.sum())
+    # JAX sandbox: where(), not a branch - same shape as the full tier's
+    # split_cake. The safe denominator only keeps the unused side finite.
+    wet = available > 0.0
+    safe = np.where(wet, available, 1.0)
+    held = np.where(wet, np.minimum(retained / safe, 1.0), 0.0)
     return liquid * held, cake_solid
 
 
@@ -254,11 +262,19 @@ class LiteLink(CoupledInlet):
         self._now = 0.0
 
     def evaluate_inputs(self, time):
-        self._now = float(time)
+        # JAX sandbox: keep the time as it comes, tracer included; the record
+        # is read through xp.of_time below.
+        self._now = time
         return super().evaluate_inputs(time)
 
     def live_values(self):
-        temp, liquid, solid = self.record.at(self._now)
+        # A recorded upstream trajectory is a function of time alone, which
+        # a trace cannot look inside (it interpolates on a time grid).
+        # xp.of_time runs it on the number and feeds the result in as an
+        # input of the compiled function; derivatives in the state are
+        # unaffected.
+        temp, liquid, solid = np.of_time(
+            lambda t: list(self.record.at(t)), self._now)
         if self.separator is not None:
             liquid, solid = cake_split(self.separator, liquid, solid)
         self.solid = solid
@@ -291,9 +307,12 @@ def as_flow(mass_j, fallback):
     """{mass_flow, mass_frac} of ``mass_j`` [kg/s]; an empty stream keeps
     ``fallback`` as its composition."""
     mass_j = np.maximum(np.asarray(mass_j, dtype=float), 0.0)
-    total = float(mass_j.sum())
-    frac = (mass_j / total if total > 1e-30
-            else np.asarray(fallback, dtype=float))
+    total = np.as_float(mass_j.sum())
+    # JAX sandbox: where(), not a branch on the total; the safe denominator
+    # only keeps the unused side finite.
+    enough = total > 1e-30
+    frac = np.where(enough, mass_j / np.where(enough, total, 1.0),
+                    np.asarray(fallback, dtype=float))
     return {"mass_flow": total, "mass_frac": frac}
 
 

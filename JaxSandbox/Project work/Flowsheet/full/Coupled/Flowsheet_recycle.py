@@ -59,8 +59,11 @@ def cr02h_filtrate(base, cr02h):
         mass_j = np.array(shape.liquid_mass_j(liquid_flow - held_flow, conc),
                           dtype=float)
         fines = shape.crystal_mass([n - c for n, c in zip(crystals, cake)])
+        # JAX sandbox: add_at and maximum, not an in-place += on a float().
+        # These fines come from the source vessel's own crystal states, so
+        # the tear's dependence on them has to survive the trace.
         for j, m in zip(fines_j, fines):
-            mass_j[j] += max(float(m), 0.0)
+            mass_j = np.add_at(mass_j, j, np.maximum(m, 0.0))
         return temp, mass_j
 
     return filtrate
@@ -85,9 +88,10 @@ def washer_filtrate(base, cv):
             liquid = np.array(shape.liquid_mass_j(liquid_flow - held_flow,
                                                   conc), dtype=float)
             fines = np.zeros(len(names))
+            # JAX sandbox: add_at and maximum (see cr02h_filtrate).
             for j, m in zip(fines_j, shape.crystal_mass(
                     [n - c for n, c in zip(crystals, cake)])):
-                fines[j] += max(float(m), 0.0)
+                fines = np.add_at(fines, j, np.maximum(m, 0.0))
             return temp, liquid, fines
 
         return filtrate

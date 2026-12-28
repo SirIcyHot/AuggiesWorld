@@ -106,7 +106,7 @@ R02R_DIR = HERE.parent / "R02R"
 RESULTS_DIR = HERE / "results"
 
 # R02R is read for its database helpers only; it is not run.
-sys.path[:0] = [str(R02R_DIR), str(HERE.parents[1] / "CustomUnitOps")]
+sys.path[:0] = [str(R02R_DIR), str(HERE.parents[2] / "CustomUnitOps")]
 
 import R02R  # noqa: E402
 import design_feed  # noqa: E402

@@ -44,6 +44,8 @@ temperatures, i.e. equal specific heats; both are mostly A and B.
 
 from __future__ import annotations
 
+import copy
+import types
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -82,9 +84,12 @@ def recycle_share(filtrate_j, target_j, fraction=None):
     filtrate_j = np.maximum(np.asarray(filtrate_j, dtype=float), 0.0)
     target_j = np.asarray(target_j, dtype=float)
     over = (target_j > 0.0) & (fraction * filtrate_j > target_j)
-    if not over.any():
-        return float(fraction)
-    return float(np.min(target_j[over] / filtrate_j[over]))
+    # JAX sandbox: where() over the whole array, not a boolean-mask index on
+    # the over-set, whose length a trace cannot know. `over` implies
+    # target_j / filtrate_j < fraction, so the minimum picks the same value
+    # the masked version did, and falls back to fraction when none is over.
+    safe = np.where(filtrate_j > 0.0, filtrate_j, 1.0)
+    return np.as_float(np.min(np.where(over, target_j / safe, fraction)))
 
 
 def whole_recycle(filtrate_j, target_j, fraction=None):
@@ -109,14 +114,52 @@ def split_ab(liquid_j, names):
 
 def mixed_temp(parts):
     """Mass-weighted temperature of (temp, mass_j) parts."""
-    masses = [float(np.sum(m)) for _, m in parts]
+    masses = [np.sum(m) for _, m in parts]
     total = sum(masses)
-    if total <= 0.0:
-        return float(parts[0][0])
-    return sum(float(t) * m for (t, _), m in zip(parts, masses)) / total
+    # JAX sandbox: where(), not a branch on the total.
+    safe = np.where(total > 0.0, total, 1.0)
+    weighted = sum(t * m for (t, _), m in zip(parts, masses)) / safe
+    return np.where(total > 0.0, weighted, parts[0][0])
 
 
 # ------------------------------------------------------------ the CR01H feed
+
+def _rebound(value, memo):
+    """``value`` with every vessel inside it remapped to ``memo``'s copy.
+
+    A filtrate callable is a closure that captured a ``LiveOutlet`` on the
+    source vessel. ``copy.deepcopy`` treats a function as atomic, so a deep
+    copy of the flowsheet -- which a JAX/CasADi trace makes, and so does the
+    results replay -- used to leave that closure pointing at the ORIGINAL
+    vessel while ``RecycleFeed.source`` was remapped to the copy. The tear
+    then read the original's last evaluation: plain numbers from outside the
+    trace, carrying no dependence on the states being traced, so the traced
+    d(alg)/dx came out exactly zero and the recycle was decoupled from the
+    flowsheet feeding it. Rebuilding the function over remapped cells keeps
+    the closure on the same vessel as ``source``; ``wash_part`` wraps a
+    filtrate closure in another closure, hence the recursion.
+    """
+    if isinstance(value, types.FunctionType):
+        cells = value.__closure__
+
+        if not cells:
+            return value
+
+        return types.FunctionType(
+            value.__code__, value.__globals__, value.__name__,
+            value.__defaults__,
+            tuple(types.CellType(_rebound(cell.cell_contents, memo))
+                  for cell in cells))
+
+    if isinstance(value, types.ModuleType):
+        # The full tier's closures capture their base flowsheet module, which
+        # deepcopy refuses to pickle and which holds no per-solve state worth
+        # copying. Shared, as before.
+        return value
+
+    return copy.deepcopy(value, memo)
+
+
 class RecycleFeed(CoupledInlet):
     """A fresh liquid feed turned into makeup + recycle.
 
@@ -163,12 +206,12 @@ class RecycleFeed(CoupledInlet):
         temp, liquid = self.filtrate()
         liquid = np.maximum(np.asarray(liquid, dtype=float), 0.0)
         share = recycle_share(liquid, self.target)
-        self._last_split = (share, float(liquid.sum()))
-        return {"temp": float(temp), "recycle": share * liquid}
+        self._last_split = (share, np.as_float(liquid.sum()))
+        return {"temp": np.as_float(temp), "recycle": share * liquid}
 
     @staticmethod
     def physical(values):
-        return {"temp": float(values["temp"]),
+        return {"temp": np.as_float(values["temp"]),
                 "recycle": np.maximum(np.asarray(values["recycle"],
                                                  dtype=float), 0.0)}
 
@@ -178,28 +221,30 @@ class RecycleFeed(CoupledInlet):
         recycled = np.maximum(values["recycle"], 0.0)
         fresh = makeup(self.target, recycled)
         mixed = fresh + recycled
-        total = float(mixed.sum())
+        total = np.as_float(mixed.sum())
         self.served = SimpleNamespace(temp=values["temp"], recycled=recycled,
                                       fresh=fresh)
-        if self._last_split is not None:
+        if self._last_split is not None and not np.is_traced(mixed):
             self.share_log.append((float(time), *self._last_split))
         return {
             "temp": mixed_temp([(self.feed_temp, fresh),
                                 (values["temp"], recycled)]),
             "mass_flow": total,
-            "mass_frac": (mixed / total if total > 0
-                          else self.target / self.target.sum()),
+            "mass_frac": np.where(total > 0, mixed / np.where(total > 0,
+                                                              total, 1.0),
+                                  self.target / self.target.sum()),
         }
 
     def __deepcopy__(self, memo):
-        import copy
         copied = type(self).__new__(type(self))
         memo[id(self)] = copied
         for name, value in self.__dict__.items():
             if name == "source":
                 copied.source = memo.get(id(value))
             elif name == "filtrate":
-                copied.filtrate = value  # bound to the live source
+                # Rebound onto the copied vessel, not left on the original:
+                # see _rebound.
+                copied.filtrate = _rebound(value, memo)
             else:
                 copied.__dict__[name] = copy.deepcopy(value, memo)
         return copied

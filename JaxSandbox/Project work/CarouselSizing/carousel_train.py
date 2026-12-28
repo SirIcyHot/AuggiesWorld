@@ -20,8 +20,10 @@ from pathlib import Path
 from PharmaPy import xp as np  # JAX sandbox: numpy outside a trace
 
 HERE = Path(__file__).resolve().parent           # Project work/CarouselSizing
-ROOT = HERE.parents[1]                           # AuggiesWorld
-CUSTOM = ROOT / "CustomUnitOps"
+ROOT = HERE.parents[1]                           # JaxSandbox
+# The sandbox keeps its own compound database, but no longer its own
+# copy of CustomUnitOps: the unit ops come from the real tree above it.
+CUSTOM = ROOT.parent / "CustomUnitOps"
 DB_PATH = ROOT / "compounddatabase" / "compound_databaseActual.json"
 
 for path in (str(CUSTOM), str(HERE)):

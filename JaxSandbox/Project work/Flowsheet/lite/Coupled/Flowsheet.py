@@ -95,9 +95,10 @@ _hard_transfer_rate = med.transfer_rate
 
 def smooth_ramp(driving, width):
     """A smooth max(driving, 0): width * ln(1 + exp(driving / width))."""
-    if width <= 0:
+    if width <= 0:          # width is a constant, so this branch is static
         return driving
-    return width * float(np.logaddexp(0.0, float(driving) / width))
+    # JAX sandbox: no float() - logaddexp takes the tracer straight.
+    return width * np.logaddexp(0.0, driving / width)
 
 
 def transfer_rate(mass, driving):
@@ -126,13 +127,28 @@ class LiveOutlet:
         def value(key):
             return vessel._state_value_at(key, point)
 
-        drain = (max(float(value(OUTLET_FLOW)), 0.0)
-                 / max(float(value(VOLUME)), 1e-30))
+        # JAX sandbox: maximum(), not max(float(...)) - this outlet depends
+        # on the upstream vessel's state, so it has to be traced through.
+        drain = (np.maximum(value(OUTLET_FLOW), 0.0)
+                 / np.maximum(value(VOLUME), 1e-30))
         liquid = np.maximum(np.asarray(value(LIQUID_MASS), dtype=float), 0.0)
         solid = np.maximum(np.asarray(value(SOLID_MASS), dtype=float), 0.0)
         temp = value(TEMP)
-        temp = self.fixed_temp if temp is None else float(temp)
+        temp = self.fixed_temp if temp is None else np.as_float(temp)
         return temp, liquid * drain, solid * drain
+
+    def __deepcopy__(self, memo):
+        # Follow the vessel into a joint copy that already holds it (a
+        # ConcurrentVessel replay, or the deep copy a trace makes); keep the
+        # original when this outlet is copied on its own, which is what the
+        # old behaviour did for every case. Without this, a traced copy read
+        # the ORIGINAL vessel's last evaluation -- numbers from outside the
+        # trace (see recycles._rebound).
+        copied = LiveOutlet.__new__(LiveOutlet)
+        memo[id(self)] = copied
+        copied.vessel = memo.get(id(self.vessel), self.vessel)
+        copied.fixed_temp = self.fixed_temp
+        return copied
 
 
 class LiveLiteLink(lite.LiteLink):

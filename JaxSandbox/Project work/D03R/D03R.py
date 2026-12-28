@@ -95,7 +95,7 @@ HERE = Path(__file__).resolve().parent          # Project work/D03R
 RESULTS_DIR = HERE / "results"
 
 # R02R is read for its database helpers only; it is not run.
-sys.path[:0] = [str(HERE.parent / "R02R"), str(HERE.parents[1] / "CustomUnitOps")]
+sys.path[:0] = [str(HERE.parent / "R02R"), str(HERE.parents[2] / "CustomUnitOps")]
 
 import R02R  # noqa: E402
 from continuous_filter import SlurryFlow  # noqa: E402
