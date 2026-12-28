@@ -323,6 +323,7 @@ class Handler(BaseHTTPRequestHandler):
             "runnable": config["model"] in models.RUNNABLE,
             "estimate_min": round(estimate, 2),
             "measured_min": model.wall_min,
+            "measured_on": model.wall_on,
             "cap_min": round(jobs_mod.cap_minutes(config["model"],
                                                   config["runtime_s"]), 1),
             "states": model.states,
@@ -515,6 +516,7 @@ def model_list() -> list[dict]:
             "blocked": model.blocked,
             "requires": model.requires,
             "recommended": model.recommended,
+            "wall_on": model.wall_on,
             "is_default": key == models.DEFAULT_MODEL,
             "requires_met": _installed(model.requires),
             # What 16 plant hours would cost, so the Solver tab can rank

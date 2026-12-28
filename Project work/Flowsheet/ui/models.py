@@ -44,6 +44,12 @@ class Model:
     module: str = "Flowsheet"      # the script's stem
     adapter: str = "full"          # full | lite -- how its results are read
     wall_min: float | None = None  # measured wall time for the 16 h run
+    #: Which integrator wall_min was measured on. Every number here came
+    #: off a script docstring, and those runs were CVode or IDA on the
+    #: author's machine. Quoting them at a SciPy solve without saying so
+    #: turns a measurement into a bad guess, so the Solver tab says what
+    #: the number is of whenever it is not what you are about to run.
+    wall_on: str = "CVode"
     states: int | None = None
     integrator: str = "CVode"      # as the script ships it
     notes: str = ""
@@ -136,7 +142,7 @@ MODELS: dict[str, Model] = {
                                 "quoted wall time."),
     "full_dae": Model("full_dae", "full", "Coupled", module="Flowsheet_dae",
                       adapter="full", wall_min=194.0, states=1024,
-                      integrator="IDA", requires="assimulo",
+                      integrator="IDA", requires="assimulo", wall_on="IDA",
                       notes="The full model as a DAE on IDA. The script "
                             "imports assimulo.exception at module level, "
                             "so without Assimulo it cannot even be loaded "

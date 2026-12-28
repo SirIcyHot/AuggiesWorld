@@ -1813,6 +1813,21 @@ const PRESETS = {
     label: 'full run -- 16 h, the time the reports quote' },
 };
 
+/* "scipy" and "LSODA" are the same backend under two names, and so are
+ * "cvode" and "assimulo"; the estimate is only off-integrator when the
+ * two genuinely differ. */
+function sameIntegrator(measuredOn, asked) {
+  const norm = name => {
+    const key = String(name || '').toLowerCase();
+    if (key.includes('scipy') || key.includes('lsoda')) return 'lsoda';
+    if (key.includes('cvode') || key.includes('assimulo')) return 'cvode';
+    if (key.includes('ida') || key.includes('dae')) return 'ida';
+    return key;
+  };
+  return norm(measuredOn) === norm(asked);
+}
+
+
 function defaultForm() {
   /* The run you are looking at, if it can be re-solved; otherwise the
    * registry's default (lite_recycle), not merely the first runnable
@@ -1937,6 +1952,17 @@ function runPanel() {
   // in its own words, so picking one is an informed click rather than a
   // guess from a key and a number of minutes.
   const chosen = state.models.find(m => m.key === form.model);
+  if (chosen && chosen.wall_on
+      && !sameIntegrator(chosen.wall_on, form.integrator)) {
+    const warn = make('p', 'note');
+    warn.appendChild(flagFor('warn', 'estimate is off-integrator'));
+    warn.appendChild(document.createTextNode(
+      ` The ${chosen.cost_min ? Math.round(chosen.cost_min) + ' min' : 'cost'}`
+      + ` above was measured on ${chosen.wall_on}; this solve runs on `
+      + `${(form.integrator || 'scipy').toUpperCase()}. Treat it as an`
+      + ' order of magnitude, not a countdown.'));
+    panel.appendChild(warn);
+  }
   if (chosen) {
     const why = make('p', 'note');
     if (chosen.recommended) {
@@ -2059,7 +2085,9 @@ async function refreshPlan() {
     if (plan.estimate_min) {
       parts.push(`about ${plan.estimate_min.toFixed(1)} min`
         + (plan.measured_min
-          ? ` (measured ${plan.measured_min} min for 16 h)` : ''));
+          ? ` (measured ${plan.measured_min} min for 16 h`
+            + (plan.measured_on ? ` on ${plan.measured_on}` : '') + ')'
+          : ''));
     }
     if (plan.states) parts.push(`${plan.states} states`);
     parts.push(`stopped at ${plan.cap_min} min`);
@@ -2206,8 +2234,11 @@ function renderSolver() {
   const models = make('div', 'panel');
   models.appendChild(heading('Models, and what a solve costs',
     'Wall times are the measured ones from the script docstrings, for '
-    + 'the 16 h run. A model the Run button does not drive says why in '
-    + 'its own row.'));
+    + 'the 16 h run, on the integrator the column names and on the '
+    + 'machine that wrote the docstring -- almost all of them CVode. '
+    + 'They are the right order of magnitude and not a promise: a solve '
+    + 'on LSODA, or on other hardware, can be several times either way. '
+    + 'A model the Run button does not drive says why in its own row.'));
   const table = make('table');
   table.appendChild(headerRow(['model', 'tier', 'coupling', 'integrator',
     'wall [min]', 'states', 'runnable', ['what it assumes', 'wrap']]));
