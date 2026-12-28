@@ -368,6 +368,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(HTTPStatus.NOT_FOUND, f"no run {run_id}")
         if path == "/api/models":
             return self._json({"models": model_list(),
+                               "integrators": integrator_list(),
+                               "default_model": models.DEFAULT_MODEL,
                                "runnable": list(models.RUNNABLE)})
         if path == "/api/flowsheet":
             return self._json(layout.plant())
@@ -501,6 +503,23 @@ def _installed(package: str) -> bool:
         return False
 
 
+#: The integrator choices, and what each needs installed. Sent with the
+#: model list so the dropdown can grey out what this machine cannot
+#: load, rather than offering it and failing after the click.
+INTEGRATORS = (
+    ("", "the script's default", ""),
+    ("cvode", "CVode (Assimulo, ODE)", "assimulo"),
+    ("ida", "IDA (Assimulo, DAE)", "assimulo"),
+    ("scipy", "LSODA (SciPy, no Assimulo)", ""),
+)
+
+
+def integrator_list() -> list[dict]:
+    return [{"value": value, "text": text, "requires": needs,
+             "available": _installed(needs)}
+            for value, text, needs in INTEGRATORS]
+
+
 def model_list() -> list[dict]:
     """The registry as the Solver tab shows it, cost included."""
     out = []
@@ -517,6 +536,7 @@ def model_list() -> list[dict]:
             "requires": model.requires,
             "recommended": model.recommended,
             "wall_on": model.wall_on,
+            "scipy_impractical": model.scipy_impractical,
             "is_default": key == models.DEFAULT_MODEL,
             "requires_met": _installed(model.requires),
             # What 16 plant hours would cost, so the Solver tab can rank

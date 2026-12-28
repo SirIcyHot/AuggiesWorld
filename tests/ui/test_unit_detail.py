@@ -211,3 +211,33 @@ def test_a_filter_module_reports_the_class_it_builds(ui):
     for unit in ("F01H", "F01R"):
         built = export._filter_class(importlib.import_module(unit))
         assert built.endswith("Filter"), built
+
+
+def test_the_models_scipy_cannot_carry_are_marked(ui):
+    """Measured in this container, not inferred: full and full_recycle
+    keep the stiff dissolution kinetics at ~1024 states, and scipy's
+    implicit methods always do a direct linear solve, so they build a
+    dense finite-difference Jacobian where the script asks for CVode
+    with GMRES. full_recycle finished neither 300 s of plant in 69 min
+    nor 10 s in 25 min.
+
+    full_direct is the control: it asks for krylov too and has 965
+    states, but its DirectTransfer removes the stiff kinetics and it
+    solved 300 s in 1.3 min. So the flag tracks what was measured, not
+    what a script requests.
+    """
+    from ui import models
+
+    marked = {k for k, m in models.MODELS.items() if m.scipy_impractical}
+    assert marked == {"full", "full_recycle", "full_dae"}
+    assert not models.MODELS["full_direct"].scipy_impractical
+    assert not models.MODELS["full_mom"].scipy_impractical
+
+
+def test_a_quoted_wall_time_says_what_it_was_measured_on(ui):
+    from ui import models
+
+    for key, model in models.MODELS.items():
+        if model.wall_min:
+            assert model.wall_on, f"{key} quotes a time with no integrator"
+    assert models.MODELS["full_dae"].wall_on == "IDA"

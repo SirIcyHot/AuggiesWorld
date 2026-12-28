@@ -204,6 +204,48 @@ nothing.
 **Settings in `<unit>.py`** — every constant the script defines, with its
 comment, its proof badge, and an editable box.
 
+## What SciPy cannot carry
+
+`full`, `full_recycle` and `full_dae` are marked `scipy_impractical` in
+the registry, and the Solver tab says so before you click Run. This was
+measured here, not inferred:
+
+| | |
+|---|---|
+| `full_recycle` build | 0.8 s — the whole cost is the solve |
+| `full_recycle`, 300 s of plant | not finished in 69 min (stopped) |
+| `full_recycle`, **10 s** of plant | not finished in 25 min (killed) |
+| `full`, 300 s of plant | not finished in 30 min (killed) |
+| `full_direct`, 300 s of plant | **1.3 min** |
+| `full_mom`, 300 s of plant | **1.6 min** |
+| `lite_recycle`, 2 h of plant | **1.2 min** |
+
+Ten seconds of plant time costing more than twenty minutes is the tell:
+the floor is not the plant time, it is the first Jacobian. PharmaPy's
+`ScipyBackend` docstring names the mechanism — scipy's implicit methods
+always do a *direct* linear solve, so `set_linear_solver("krylov")` is
+ignored and a dense finite-difference Jacobian is built instead, one
+extra right-hand-side evaluation per state. `full/Coupled/Flowsheet.py`
+asks for CVode with unpreconditioned GMRES (`maxkrylov: 25`) precisely
+to avoid that. At 1024 states each Jacobian is ~1024 flowsheet
+evaluations, and `tear_mode="iterate"` runs a Wegstein sweep over the
+whole flowsheet inside every one of them.
+
+Asking for Krylov is not by itself the problem: `full_direct` asks for
+it too and has 965 states, but its `DirectTransfer` removes the stiff
+dissolution kinetics, so LSODA needs few Jacobians and finishes in
+minutes. The models that fail are the ones that keep those kinetics at
+~1024 states.
+
+The way out that PharmaPy names is `jac_sparsity` through the backend
+options. It is **not** wired up: `solver_state_collection` does not
+exist until solve time, so the pattern would have to be assembled there,
+and a pattern that misses a coupling makes the answer quietly wrong
+rather than slow — the one failure mode this UI exists to prevent. The
+honest options today are CVode (`conda install -c conda-forge assimulo`)
+or `full_mom`, which answers the same mass question in minutes as
+moments rather than a size distribution.
+
 ## Comparing two runs
 
 Pick a baseline in the header, next to the run picker. The Streams tab then

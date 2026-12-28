@@ -79,10 +79,14 @@ async function start() {
   const inlined = document.getElementById('inlined-run');
   if (inlined) return startOffline(JSON.parse(inlined.textContent));
 
-  [state.models, state.plant] = await Promise.all([
-    getJSON('/api/models').then(d => d.models),
+  const [registry, plant] = await Promise.all([
+    getJSON('/api/models'),
     getJSON('/api/flowsheet'),
   ]);
+  state.models = registry.models;
+  state.integrators = registry.integrators;
+  state.defaultModel = registry.default_model;
+  state.plant = plant;
   await refreshRuns();
   wireChrome();
   show(location.hash.replace('#', '') || 'flowsheet');
@@ -1828,6 +1832,25 @@ function sameIntegrator(measuredOn, asked) {
 }
 
 
+/* The server says what is installed here; the hardcoded list is the
+ * fallback for an exported copy, which has no server to ask. */
+function integratorChoices() {
+  if (state.integrators?.length) return state.integrators;
+  return [
+    { value: '', text: "the script's default", available: true },
+    { value: 'cvode', text: 'CVode (Assimulo, ODE)', available: true },
+    { value: 'ida', text: 'IDA (Assimulo, DAE)', available: true },
+    { value: 'scipy', text: 'LSODA (SciPy, no Assimulo)', available: true },
+  ];
+}
+
+
+function assimuloHere() {
+  const cvode = integratorChoices().find(e => e.value === 'cvode');
+  return !cvode || cvode.available !== false;
+}
+
+
 function defaultForm() {
   /* The run you are looking at, if it can be re-solved; otherwise the
    * registry's default (lite_recycle), not merely the first runnable
@@ -1875,9 +1898,67 @@ function field(label, node, hint) {
 function onForm(key, node, cast) {
   node.addEventListener('change', () => {
     state.form[key] = cast ? cast(node.value) : node.value;
+    // The model and the integrator decide which warnings apply, so the
+    // notes have to be rebuilt, not only the cost line -- otherwise the
+    // panel quietly keeps describing the model you just moved off.
+    if (key === 'model' || key === 'integrator') refreshModelNotes();
     refreshPlan();
   });
   return node;
+}
+
+
+/* What the chosen model is, and what it will do on the chosen
+ * integrator. Rebuilt whenever either changes. */
+function modelNotes(form) {
+  const host = make('div');
+  host.id = 'model-notes';
+  const chosen = state.models.find(m => m.key === form.model);
+  if (!chosen) return host;
+
+  if (chosen.scipy_impractical && sameIntegrator('scipy', form.integrator)) {
+    const stop = make('p', 'note');
+    stop.appendChild(flagFor('warn', 'will not finish on LSODA'));
+    stop.appendChild(document.createTextNode(
+      ' Measured, not guessed: scipy always does a direct linear solve,'
+      + ' so it builds a dense finite-difference Jacobian where this'
+      + ' model asks for CVode with GMRES. full_recycle finished neither'
+      + ' 300 s of plant in 69 min nor 10 s in 25 min \u2014 the floor is'
+      + ' the first Jacobian, not the plant time.'
+      + (assimuloHere()
+        ? ' Use CVode, or full_mom, which answers the same mass question'
+          + ' in minutes.'
+        : ' CVode is not installed here (conda install -c conda-forge'
+          + ' assimulo), so on this machine the answer is full_mom: the'
+          + ' same mass question in minutes, as moments rather than a'
+          + ' size distribution.')));
+    host.appendChild(stop);
+  } else if (chosen.wall_on
+             && !sameIntegrator(chosen.wall_on, form.integrator)) {
+    const warn = make('p', 'note');
+    warn.appendChild(flagFor('warn', 'estimate is off-integrator'));
+    warn.appendChild(document.createTextNode(
+      ` The ${chosen.cost_min ? Math.round(chosen.cost_min) + ' min' : 'cost'}`
+      + ` above was measured on ${chosen.wall_on}; this solve runs on `
+      + `${(form.integrator || 'scipy').toUpperCase()}. Treat it as an`
+      + ' order of magnitude, not a countdown.'));
+    host.appendChild(warn);
+  }
+
+  const why = make('p', 'note');
+  if (chosen.recommended) {
+    why.appendChild(flagFor('good', chosen.recommended));
+    why.appendChild(document.createTextNode(' '));
+  }
+  why.appendChild(document.createTextNode(chosen.notes || ''));
+  host.appendChild(why);
+  return host;
+}
+
+
+function refreshModelNotes() {
+  const old = document.getElementById('model-notes');
+  if (old) old.replaceWith(modelNotes(state.form));
 }
 
 function runPanel() {
@@ -1919,15 +2000,12 @@ function runPanel() {
     'how many times the profiles record, not the solver step'));
 
   const integrator = make('select');
-  for (const [value, text] of [
-    ['', "the script's default"],
-    ['cvode', 'CVode (Assimulo, ODE)'],
-    ['ida', 'IDA (Assimulo, DAE)'],
-    ['scipy', 'LSODA (SciPy, no Assimulo)'],
-  ]) {
-    const option = make('option', null, text);
-    option.value = value;
-    if (value === form.integrator) option.selected = true;
+  for (const entry of integratorChoices()) {
+    const option = make('option', null,
+      entry.text + (entry.available ? '' : ` \u2014 needs ${entry.requires}`));
+    option.value = entry.value;
+    option.disabled = !entry.available;
+    if (entry.value === form.integrator) option.selected = true;
     integrator.appendChild(option);
   }
   row.appendChild(field('integrator', onForm('integrator', integrator)));
@@ -1951,27 +2029,7 @@ function runPanel() {
   // Under the controls, not above them: what the chosen model is for,
   // in its own words, so picking one is an informed click rather than a
   // guess from a key and a number of minutes.
-  const chosen = state.models.find(m => m.key === form.model);
-  if (chosen && chosen.wall_on
-      && !sameIntegrator(chosen.wall_on, form.integrator)) {
-    const warn = make('p', 'note');
-    warn.appendChild(flagFor('warn', 'estimate is off-integrator'));
-    warn.appendChild(document.createTextNode(
-      ` The ${chosen.cost_min ? Math.round(chosen.cost_min) + ' min' : 'cost'}`
-      + ` above was measured on ${chosen.wall_on}; this solve runs on `
-      + `${(form.integrator || 'scipy').toUpperCase()}. Treat it as an`
-      + ' order of magnitude, not a countdown.'));
-    panel.appendChild(warn);
-  }
-  if (chosen) {
-    const why = make('p', 'note');
-    if (chosen.recommended) {
-      why.appendChild(flagFor('good', chosen.recommended));
-      why.appendChild(document.createTextNode(' '));
-    }
-    why.appendChild(document.createTextNode(chosen.notes || ''));
-    panel.appendChild(why);
-  }
+  panel.appendChild(modelNotes(form));
 
   const presets = make('div', 'controls');
   for (const [key, preset] of Object.entries(PRESETS)) {

@@ -50,6 +50,34 @@ class Model:
     #: turns a measurement into a bad guess, so the Solver tab says what
     #: the number is of whenever it is not what you are about to run.
     wall_on: str = "CVode"
+    #: Measured here: this model does not solve on SciPy in any usable
+    #: time, whatever plant time you ask for.
+    #:
+    #: PharmaPy's ScipyBackend docstring names the mechanism: scipy's
+    #: implicit methods always do a *direct* linear solve, so a
+    #: crystallizer's set_linear_solver("krylov") is ignored and a dense
+    #: finite-difference Jacobian is built instead -- one extra
+    #: right-hand-side evaluation per state. The scripts here ask for
+    #: CVode with unpreconditioned GMRES (SOLVER_OPTIONS maxkrylov=25)
+    #: precisely to avoid that.
+    #:
+    #: Asking for Krylov is not on its own enough to earn this flag.
+    #: full_direct asks for it too, has 965 states, and solved 300 s in
+    #: 1.3 min here, because its DirectTransfer replaces the stiff
+    #: dissolution kinetics and LSODA then needs few Jacobians. The
+    #: models that fail are the ones that keep those kinetics at ~1024
+    #: states: full did not finish 300 s in 30 min, and full_recycle,
+    #: which adds a Wegstein tear sweep to every one of those
+    #: finite-difference columns, finished neither 300 s in 69 min nor
+    #: even 10 s in 25 min -- the floor is the first Jacobian, not the
+    #: plant time. It builds in 0.8 s; the whole cost is the solve.
+    #:
+    #: The way out that PharmaPy names is jac_sparsity through the
+    #: backend options. It is not wired up: solver_state_collection does
+    #: not exist until solve time, so the pattern has to be assembled
+    #: there, and a pattern that misses a coupling makes the answer
+    #: quietly wrong rather than slow.
+    scipy_impractical: bool = False
     states: int | None = None
     integrator: str = "CVode"      # as the script ships it
     notes: str = ""
@@ -115,7 +143,10 @@ MODELS: dict[str, Model] = {
     "full": Model("full", "full", "Coupled", adapter="full",
                   wall_min=60.0, states=1024,
                   notes="Every vessel with its own finite-volume population "
-                        "balances. CVode with unpreconditioned GMRES."),
+                        "balances. CVode with unpreconditioned GMRES. "
+                        "Does not solve on SciPy in a usable time -- see "
+                        "scipy_impractical.",
+                  scipy_impractical=True),
     "full_mom": Model("full_mom", "full", "Coupled", module="Flowsheet_mom",
                       adapter="full", wall_min=8.5, states=159,
                       notes="Population balances as moments mu0..mu3."),
@@ -139,7 +170,9 @@ MODELS: dict[str, Model] = {
                                 "refinement of the mass balance, it is a "
                                 "different question. The most expensive "
                                 "run in the repository: budget the "
-                                "quoted wall time."),
+                                "quoted wall time, and budget it on "
+                                "CVode: on SciPy it does not finish.",
+                          scipy_impractical=True),
     "full_dae": Model("full_dae", "full", "Coupled", module="Flowsheet_dae",
                       adapter="full", wall_min=194.0, states=1024,
                       integrator="IDA", requires="assimulo", wall_on="IDA",
@@ -147,7 +180,8 @@ MODELS: dict[str, Model] = {
                             "imports assimulo.exception at module level, "
                             "so without Assimulo it cannot even be loaded "
                             "-- not only not solved. There is no SciPy "
-                            "fallback for it: a DAE needs IDA."),
+                            "fallback for it: a DAE needs IDA.",
+                      scipy_impractical=True),
     "full_sequential": Model("full_sequential", "full", "Sequential",
                              adapter="full", wall_min=36.8, states=1024,
                              notes="The full model one vessel at a time.",
