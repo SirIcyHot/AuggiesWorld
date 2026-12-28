@@ -85,8 +85,32 @@ def apply_solver(module, solver: dict[str, Any]) -> dict[str, Any]:
 
 
 def backend_for(integrator: str, options: dict):
+    """The integrator object, or a refusal that says what to install.
+
+    Assimulo is an optional dependency of PharmaPy: it needs SUNDIALS and
+    a Fortran toolchain, so a plain ``pip install pharmapy-org`` leaves
+    you with SciPy only. Without this the failure is "No module named
+    'assimulo'" from four frames inside PharmaPy, which reads like a
+    broken install rather than a choice you can change in the dropdown.
+    """
+    import importlib.util
+
     from PharmaPy.IntegratorBackends import (AssimuloBackend,
-                                             AssimuloDAEBackend, ScipyBackend)
+                                             AssimuloDAEBackend,
+                                             ScipyBackend)
+
+    # PharmaPy imports Assimulo at solve time, not at construction, so
+    # the object builds happily and the failure arrives half an hour in,
+    # several frames deep, as "No module named 'assimulo'". Ask now.
+    if (integrator not in ("scipy",)
+            and importlib.util.find_spec("assimulo") is None):
+        raise RuntimeError(
+            f"the {integrator or 'cvode'} integrator needs Assimulo, which "
+            f"is not installed in this environment. Assimulo wants "
+            f"SUNDIALS and a Fortran compiler; conda-forge has a build "
+            f"(conda install -c conda-forge assimulo). Choose SciPy LSODA "
+            f"in the dropdown to solve without it -- slower, and not an "
+            f"option for the DAE model, which needs IDA.")
     if integrator in ("", "cvode", "assimulo"):
         return AssimuloBackend(options=dict(options))
     if integrator == "ida":

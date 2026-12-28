@@ -150,9 +150,10 @@ class JobRunner:
         if model_key not in models.MODELS:
             raise ValueError(f"unknown model {model_key!r}")
         if model_key not in models.RUNNABLE:
-            raise ValueError(
-                f"{model_key} is view-only for now; the Run button drives "
-                f"{', '.join(models.RUNNABLE)}")
+            raise ValueError(f"{model_key} cannot be run from here. "
+                             + (models.MODELS[model_key].blocked
+                                or "No reason recorded, which is itself a "
+                                   "bug in ui/models.py."))
         existing = self.running_for(config)
         if existing is not None:
             return existing
@@ -160,6 +161,22 @@ class JobRunner:
         config = dict(config)
         config.setdefault("overrides", {})
         config.setdefault("solver", {})
+
+        # A solver setting sent at the top level is what anyone writing
+        # against this by hand does first, and silently ignoring it hands
+        # back a run that says "scipy" in the request and solved on CVode.
+        # Lift them, and refuse a collision rather than pick a winner.
+        for key in ("integrator", "rtol", "atol", "maxh", "maxkrylov"):
+            if key not in config:
+                continue
+            loose = config.pop(key)
+            nested = config["solver"].get(key)
+            if nested is not None and nested != loose:
+                raise ValueError(
+                    f"{key} was sent twice and they disagree: {loose!r} at "
+                    f"the top level, {nested!r} under 'solver'. Send it "
+                    f"once, under 'solver'.")
+            config["solver"][key] = loose
         run_id = runstore.new_id(config)
         config["id"] = run_id
         folder = runstore.create(run_id, self.runs_dir)

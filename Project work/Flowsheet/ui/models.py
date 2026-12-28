@@ -47,6 +47,9 @@ class Model:
     states: int | None = None
     integrator: str = "CVode"      # as the script ships it
     notes: str = ""
+    #: Why the Run button cannot drive this model, if it cannot. A model
+    #: with a reason here is still read from saved results.
+    blocked: str = ""
 
     @property
     def script(self) -> Path:
@@ -56,6 +59,17 @@ class Model:
     def exists(self) -> bool:
         return self.script.is_file()
 
+
+#: Said once, because it is the same reason for all three sequential
+#: scripts and it is a property of how they are written, not a limitation
+#: anyone should go looking for in the UI code.
+SEQUENTIAL_NOTE = (
+    "This script solves one vessel at a time: it has no build_flowsheet(), "
+    "and each unit's ConcurrentVessel and integrator are created inside "
+    "run_flowsheet(). There is no single build for an override to act on "
+    "and no way to choose the integrator from outside, so it is read from "
+    "saved results rather than driven from here. Its coupled sibling does "
+    "the same chemistry and is runnable.")
 
 # Measured wall times and state counts come from flowsheet_profiles.MODELS
 # (which takes them from the script docstrings); they are repeated here so
@@ -67,14 +81,15 @@ MODELS: dict[str, Model] = {
                         "DirectTransfer. The fast edit-rerun loop."),
     "lite_sequential": Model("lite_sequential", "lite", "Sequential",
                              adapter="lite", wall_min=1.1, states=195,
-                             notes="The lite model one vessel at a time."),
+                             notes="The lite model one vessel at a time.",
+                             blocked=SEQUENTIAL_NOTE),
     "lite_recycle": Model("lite_recycle", "lite", "Coupled",
                           module="Flowsheet_recycle", adapter="lite",
                           wall_min=2.8, states=195,
                           notes="Lite plus the recycle streams, tear "
                                 "iterated."),
     "med": Model("med", "med", "Sequential", adapter="full",
-                 wall_min=15.1, states=1006,
+                 wall_min=15.1, states=1006, blocked=SEQUENTIAL_NOTE,
                  notes="Crystals form only in the crystallizers; "
                        "DirectTransfer dissolves J in D01R and D, E in D03R."),
     "full": Model("full", "full", "Coupled", adapter="full",
@@ -100,12 +115,19 @@ MODELS: dict[str, Model] = {
                       notes="The full model as a DAE on IDA."),
     "full_sequential": Model("full_sequential", "full", "Sequential",
                              adapter="full", wall_min=36.8, states=1024,
-                             notes="The full model one vessel at a time."),
+                             notes="The full model one vessel at a time.",
+                             blocked=SEQUENTIAL_NOTE),
 }
 
 #: Models the Run button drives today. The rest are view-only until their
 #: adapter is finished; see PLAN.md section 5.
-RUNNABLE = ("lite",)
+#: The models the Run button drives. Everything coupled: each exposes
+#: ``build_flowsheet()``, so the override layer has a build to act on and
+#: the integrator can be chosen from outside. The sequential scripts do
+#: not -- they solve one vessel at a time, each with its own
+#: ``ConcurrentVessel`` built inside ``run_flowsheet`` and its integrator
+#: fixed there -- so they stay view-only and say why.
+RUNNABLE = tuple(key for key, model in MODELS.items() if not model.blocked)
 
 
 def on_path() -> None:
@@ -133,6 +155,18 @@ def load(key: str) -> ModuleType:
         raise FileNotFoundError(f"{key}: no script at {model.script}")
     on_path()
     from flowsheet_tiers import load as load_tier
+
+    if model.module != "Flowsheet":
+        # A variant (Flowsheet_mom, Flowsheet_direct, ...) ends with
+        # ``import Flowsheet as base``: a plain import, which resolves to
+        # its own folder when the script is run from there. Loaded through
+        # the tier loader there is no such folder on sys.path, so the base
+        # is loaded first and registered under the bare name. Aliasing
+        # rather than adding the folder to sys.path matters: a second
+        # import would be a second copy, rewriting the unit constants
+        # twice and leaving the variant patching an object nobody holds.
+        base = load_tier(model.tier, model.mode, "Flowsheet")
+        sys.modules.setdefault("Flowsheet", base)
     return load_tier(model.tier, model.mode, model.module)
 
 

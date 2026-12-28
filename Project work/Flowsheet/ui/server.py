@@ -31,6 +31,9 @@ Endpoints
 ``POST /api/validate``       check a set of edits without solving: bounds,
                              shapes, and which assumptions they argue with
 ``POST /api/python``         the same edits as a Python snippet
+``GET /api/compare/<a>/<b>`` two runs side by side: what changed in the
+                             configuration, and what changed in the answer
+``GET /api/export/<run>``    the run as one self-contained HTML file
 
 Bound to 127.0.0.1 only: it reads the repository and will later start
 solves, so it is not something to expose on a network.
@@ -49,7 +52,9 @@ from urllib.parse import unquote, urlparse
 
 from . import assumptions as assumptions_mod
 from . import jobs as jobs_mod
+from . import compare as compare_mod
 from . import layout, models, prove, registry, runstore
+from . import standalone
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 CONTENT_TYPES = {".html": "text/html; charset=utf-8",
@@ -103,14 +108,21 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as error:
             return self._error(HTTPStatus.BAD_REQUEST, str(error))
 
-        if path == "/api/jobs":
-            return self._start_job(body)
-        if path == "/api/plan":
-            return self._plan(body)
-        if path == "/api/validate":
-            return self._validate(body)
-        if path == "/api/python":
-            return self._python(body)
+        # A ValueError from reading the body is the caller's mistake, so
+        # it is a 400 with the reason in it. Without this the handler
+        # raises, the connection closes with no response at all, and the
+        # page reports a network error for what is a typo in the request.
+        try:
+            if path == "/api/jobs":
+                return self._start_job(body)
+            if path == "/api/plan":
+                return self._plan(body)
+            if path == "/api/validate":
+                return self._validate(body)
+            if path == "/api/python":
+                return self._python(body)
+        except ValueError as error:
+            return self._error(HTTPStatus.BAD_REQUEST, str(error))
         if path.startswith("/api/jobs/") and path.endswith("/cancel"):
             job_id = path[len("/api/jobs/"):-len("/cancel")].strip("/")
             job = self.runner.cancel(job_id)
@@ -130,8 +142,36 @@ class Handler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
             raise ValueError(f"body is not JSON: {error}") from error
 
+    #: Solver settings, which the page sends nested under "solver" and
+    #: anyone writing a request by hand sends at the top level. Both are
+    #: accepted; see _config_from.
+    SOLVER_KEYS = ("integrator", "rtol", "atol", "maxh", "maxkrylov")
+
     def _config_from(self, body: dict) -> dict:
-        """A run config from the page's form, with the types it forgot."""
+        """A run config from the page's form, with the types it forgot.
+
+        Only known keys are copied, so a stray field in the body cannot
+        reach the solver. The cost of that is that a solver setting sent
+        at the top level -- the obvious thing to write by hand -- used to
+        vanish without a word, and the run came back saying CVode when
+        the request said SciPy. So they are lifted, and a top-level key
+        that disagrees with its nested twin is refused rather than
+        silently resolved.
+        """
+        body = dict(body)
+        nested = dict(body.get("solver") or {})
+        for key in self.SOLVER_KEYS:
+            if key not in body:
+                continue
+            loose = body.pop(key)
+            if nested.get(key) not in (None, "") and nested[key] != loose:
+                raise ValueError(
+                    f"{key} was sent twice and the two disagree: "
+                    f"{loose!r} at the top level, {nested[key]!r} under "
+                    f"'solver'. Send it once.")
+            nested[key] = loose
+        body["solver"] = nested
+
         config = {
             "model": body.get("model") or "lite",
             "runtime_s": _number(body.get("runtime_s")),
@@ -147,6 +187,38 @@ class Handler(BaseHTTPRequestHandler):
             if solver.get(key) not in (None, ""):
                 config["solver"][key] = _number(solver[key])
         return config
+
+    def _compare(self, before_id: str, after_id: str) -> None:
+        runs = {}
+        for run_id in (before_id, after_id):
+            if not _safe_id(run_id):
+                return self._error(HTTPStatus.BAD_REQUEST,
+                                   f"bad run id {run_id!r}")
+            try:
+                stored = runstore.load(run_id, self.runs_dir)
+            except FileNotFoundError:
+                stored = None
+            if not stored:
+                return self._error(HTTPStatus.NOT_FOUND, f"no run {run_id}")
+            runs[run_id] = stored
+        return self._json(compare_mod.report(runs[before_id],
+                                             runs[after_id]))
+
+    def _export(self, run_id: str) -> None:
+        if not _safe_id(run_id):
+            return self._error(HTTPStatus.BAD_REQUEST, "bad run id")
+        try:
+            page = standalone.build(run_id, self.runs_dir)
+        except SystemExit as error:
+            return self._error(HTTPStatus.NOT_FOUND, str(error))
+        body = page.encode("utf-8")
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Disposition",
+                         f'attachment; filename="{run_id}.html"')
+        self.end_headers()
+        self.wfile.write(body)
 
     # ------------------------------------------------- editing a run
     def _run_constants(self, run_id: str) -> tuple[dict, dict, dict]:
@@ -290,6 +362,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(layout.plant())
         if path == "/api/jobs":
             return self._json({"jobs": self.runner.listing()})
+        if path.startswith("/api/compare/"):
+            parts = [p for p in path[len("/api/compare/"):].split("/") if p]
+            if len(parts) != 2:
+                return self._error(HTTPStatus.BAD_REQUEST,
+                                   "compare wants two run ids")
+            return self._compare(*parts)
+        if path.startswith("/api/export/"):
+            run_id = path[len("/api/export/"):].strip("/")
+            if run_id.endswith(".html"):
+                run_id = run_id[:-len(".html")]
+            return self._export(run_id)
         if path.startswith("/api/parameters/"):
             run_id = path[len("/api/parameters/"):].strip("/")
             return self._parameters(run_id)
@@ -393,6 +476,10 @@ def model_list() -> list[dict]:
             "script": str(model.script.relative_to(models.FLOWSHEET_DIR)),
             "available": model.exists,
             "runnable": key in models.RUNNABLE,
+            "blocked": model.blocked,
+            # What 16 plant hours would cost, so the Solver tab can rank
+            # the models by price without starting any of them.
+            "cost_min": round(jobs_mod.estimate_minutes(key, 16 * 3600.0), 1),
         })
     return out
 

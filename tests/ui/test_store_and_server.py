@@ -223,3 +223,113 @@ def test_a_grid_summary_is_rebuilt_for_validation(tmp_path):
                            "value": {"cells": 101, "start": 1.0,
                                      "stop": 10001.0, "step": 100.0}})
     assert len(shape) == 101 and shape[0] == 1.0 and shape[-1] == 10001.0
+
+
+
+# ---------------------------------------------------- phase 4 endpoints
+@pytest.fixture
+def live_server(tmp_path):
+    """A real server on a real socket.
+
+    The other server tests call the handler's helpers directly, which is
+    right for their subject. These three are about what comes back over
+    HTTP -- a status code, a Content-Type, a file that has to be whole --
+    so they go through the socket.
+    """
+    import threading
+    from http.server import ThreadingHTTPServer
+    from ui import jobs, runstore, server as server_mod
+
+    # One real run, so there is something to compare and export.
+    for run_id, flow in (("20260101-000000-lite-aaa", 1.0),
+                         ("20260102-000000-lite-bbb", 1.5)):
+        folder = runstore.create(run_id, tmp_path)
+        for name, body in _one_run(run_id, flow).items():
+            runstore.write_json(folder, name, body)
+
+    server_mod.Handler.runs_dir = tmp_path
+    server_mod.Handler.jobs = jobs.JobRunner(tmp_path)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server_mod.Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}", tmp_path
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def _one_run(run_id: str, flow: float) -> dict:
+    tag = run_id.rsplit("-", 1)[-1]
+    return {
+        "run.json": {"id": run_id,
+                     "model": "lite", "status": "ok", "runtime_s": 57600.0,
+                     "points": 11, "hash": tag, "overrides": {},
+                     "solver": {"integrator": "scipy"},
+                     "fingerprint": tag},
+        "streams.json": {"species": ["D"], "order": ["out"],
+                         "streams": {"out": {"liquid": {"D": flow},
+                                             "solid": {}, "temp": 300.0,
+                                             "total": flow,
+                                             "crystals": 0.0}},
+                         "balances": {}},
+        "series.json": {"units": {}, "settling": {}},
+        "units.json": {"species": ["D"], "order": [], "contested": {},
+                       "captured_defaults": [], "fingerprint": tag,
+                       "units": {}},
+        "assumptions.json": {"written": {}, "derived": [],
+                             "argued_with": []},
+    }
+
+
+def get(url: str):
+    import json as json_mod
+    from urllib.request import urlopen
+
+    with urlopen(url, timeout=10) as answer:
+        return json_mod.loads(answer.read())
+
+
+def raw(url: str):
+    from urllib.error import HTTPError
+    from urllib.request import urlopen
+
+    try:
+        with urlopen(url, timeout=10) as answer:
+            return answer.status, answer.read()
+    except HTTPError as error:
+        return error.code, error.read()
+
+def test_the_server_compares_two_runs(live_server):
+    """Two runs of the same model, one with an edit: the endpoint has to
+    name the edit as the cause rather than just showing two columns."""
+    base, _ = live_server
+    runs = get(f"{base}/api/runs")["runs"]
+    if len(runs) < 2:
+        pytest.skip("needs two saved runs")
+    before, after = runs[1]["id"], runs[0]["id"]
+    report = get(f"{base}/api/compare/{before}/{after}")
+    assert report["before"]["id"] == before
+    assert report["after"]["id"] == after
+    assert report["verdict"]["state"] in {
+        "ok", "no-effect", "solver-only", "unexplained"}
+    assert len(report["streams"]["rows"]) >= 1
+    row = report["streams"]["rows"][0]
+    assert {"stream", "total", "crystals", "temp", "species"} <= set(row)
+
+
+def test_comparing_a_run_that_is_not_there_is_a_404(live_server):
+    base, _ = live_server
+    runs = get(f"{base}/api/runs")["runs"]
+    status, _ = raw(f"{base}/api/compare/{runs[0]['id']}/nope")
+    assert status == 404
+
+
+def test_the_server_exports_one_self_contained_file(live_server):
+    base, _ = live_server
+    run_id = get(f"{base}/api/runs")["runs"][0]["id"]
+    status, body = raw(f"{base}/api/export/{run_id}.html")
+    assert status == 200
+    page = body.decode("utf-8")
+    assert page.startswith("<!DOCTYPE html>")
+    assert 'id="inlined-run"' in page
+    assert 'src="app.js"' not in page and 'href="style.css"' not in page
+    assert len(page) > 50_000, "an export this small is missing its data"

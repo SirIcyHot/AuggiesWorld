@@ -112,7 +112,72 @@ python -m ui.runner --model lite --override D01R.ANTISOLVENT_FLOW=0.005
 `--integrator scipy` is the escape hatch for an environment without
 sundials; it is also how this was developed and tested, since the container
 it was written in cannot build Assimulo. CVode and IDA timings have to come
-from your machine.
+from your machine. If Assimulo is missing, the refusal comes before the
+solve rather than half an hour in: PharmaPy imports it lazily, so without
+that check the failure is a traceback four frames deep that reads like a
+broken install.
+
+### Which models the Run button drives
+
+Every **Coupled** script: `lite`, `lite_recycle`, `full`, `full_mom`,
+`full_direct`, `full_recycle`, `full_dae`. Each exposes `build_flowsheet()`,
+so the override layer has a build to act on and the integrator can be chosen
+from outside. Cost at 16 plant hours is quoted in the dropdown, from 1.4 min
+for lite to 203 min for full+recycle.
+
+The three **Sequential** scripts — `lite_sequential`, `med`,
+`full_sequential` — are read from saved results only. They solve one vessel
+at a time, with each unit's `ConcurrentVessel` and its integrator created
+inside `run_flowsheet()`: there is no single build for an override to act on
+and no way to choose the integrator from outside. The UI says so where you
+would otherwise wonder, and each has a coupled sibling doing the same
+chemistry.
+
+A variant (`Flowsheet_mom`, `Flowsheet_direct`) does not redefine the
+flowsheet. It ends with `import Flowsheet as base`, patches that base —
+`apply_moments(base, ...)` swaps every population balance for its moments —
+and drives the base's own builder. Two consequences, both handled in
+`models.load` and `adapters.Adapter`: the base is loaded through the tier
+loader and aliased under the bare name (a second import would be a second
+copy, rewriting the unit constants twice), and every model function and
+constant is resolved through the variant and then its base.
+
+## Comparing two runs
+
+Pick a baseline in the header, next to the run picker. The Streams tab then
+shows both differences for every stream, species and temperature: absolute
+and relative, sorted by the size of the move, unmoved rows greyed at the
+bottom.
+
+The point is the judgement above the table, not the arithmetic in it:
+
+| It says | It means |
+|---|---|
+| *not settled* | one of the runs is still moving over its last tenth, so a difference between them may just be two points on the way to the same place |
+| *solver-only* | the only thing that differs is a tolerance or an integrator, so what you are looking at is integration error |
+| *unexplained* | the inputs are identical and the answers are not — a bug, not a finding |
+| *no-effect* | an edit was applied and nothing moved |
+
+It also lists every constant that differs between the two builds, which is
+not the same list as the overrides: a constant one model rewrites on import
+and the other does not is the real difference when the two runs are of
+different models.
+
+## Taking it away
+
+`Export` in the header writes one `.html` with everything inlined — no
+server, no network, no fonts, no CDN. It opens by double-clicking, from an
+email, on a machine with no Python, and it still opens in five years. You
+cannot solve or edit in it, because there is nothing behind it; everything
+you can read, you can read. About 0.7 MB for a 161-point lite run.
+
+```bash
+python -m ui.standalone --run latest --out ~/Desktop
+```
+
+Every table has a CSV button: the stream table, each profile, every unit's
+settings and constants in one file (with where each came from and whether it
+is proved to reach the solver), every assumption, and the comparison.
 
 ## What is where
 
@@ -132,6 +197,8 @@ from your machine.
 | `assumptions.py` | written, derived, and argued-with by the overrides |
 | `layout.py` | the plant diagram, as the repository's maps draw it |
 | `runstore.py` | run folders on disk, and the config hash that caches them |
+| `compare.py` | two runs side by side, and whether the difference is real |
+| `standalone.py` | one run as a single HTML file, with nothing behind it |
 | `static/` | `index.html`, `app.js`, `chart.js`, `style.css` |
 
 ## The three hazards
@@ -165,11 +232,11 @@ python -m pytest tests/ui -q
 python -m pytest tests/ui -q --runslow
 ```
 
-Ninety-five tests, in about sixteen seconds; `--runslow` adds three real
-solves and takes four minutes more. They skip themselves if PharmaPy is not
+125 tests, in about twenty-five seconds; `--runslow` adds three real solves
+and takes four minutes more. They skip themselves if PharmaPy is not
 importable.
 
-Two matter more than the rest:
+Three matter more than the rest:
 
 - `test_streams_match_the_scripts_own_table` compares the stream table the
   page shows against the lite script's own `save_streams` for the same

@@ -58,3 +58,44 @@ def test_the_ids_the_run_panel_drives_are_the_ones_it_builds():
                     "run-job", "run-log"):
         assert f"'{element}'" in app, f"{element} is never built"
         assert f"#{element}" in app, f"{element} is built but never read"
+
+
+# ---------------------------------------------------- phase 4 additions
+def test_everything_on_screen_can_be_downloaded():
+    """A number you can see and cannot get out is a number you will
+    retype, and retyping is where the transcription errors come from."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    for builder in ("streamsCsv", "seriesCsv", "unitsCsv",
+                    "assumptionsCsv", "diffCsv"):
+        assert f"{builder}(" in app, f"no CSV for {builder}"
+        assert f"download(\n" in app or "download(" in app
+
+
+def test_csv_cells_are_quoted():
+    """The assumptions are prose, and prose has commas in it."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function csvCell(" in app
+    assert 'replace(/"/g, \'""\')' in app
+
+
+def test_the_offline_page_hides_what_needs_a_server():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function startOffline(" in app
+    body = app[app.index("function startOffline("):]
+    body = body[:body.index("\n}\n")]
+    for hidden in ("#export", "#baseline-picker"):
+        assert f"$('{hidden}').hidden = true" in body, \
+            f"{hidden} still works offline, where it cannot"
+    assert "state.offline" in app
+    # and the Run button and the edit boxes are behind the same flag
+    assert "if (state.offline) {\n    host.appendChild(offlineNote());" in app
+    assert "item.editable && !state.offline" in app
+
+
+def test_the_baseline_picker_cannot_offer_the_run_being_viewed():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    picker = app[app.index("function fillBaselinePicker("):]
+    picker = picker[:picker.index("\n}\n")]
+    assert "if (run.id === state.runId) continue;" in picker
+    # and it is filled after loadRun has set state.runId, not before
+    assert app.index("fillBaselinePicker();") > app.index("setSummary();")

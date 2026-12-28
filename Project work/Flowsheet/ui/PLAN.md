@@ -283,9 +283,52 @@ geometry, phase composition and the lite transfer laws. 43 live parameters
 looked dead until it was widened, which is the same class of bug the
 fingerprint exists to catch, in my own code.
 
-**Phase 4 — the rest.** Compare two runs with deltas in the stream table,
-self-contained HTML export, CSV everywhere, and the other models behind the
-Run button (med and mom as ordinary background jobs, full with a cost warning).
+**Phase 4 — the rest.** *(done)* Compare two runs with deltas in the stream
+table, self-contained HTML export, CSV everywhere, and the other models behind
+the Run button. *Verified by:* 16 comparison tests, 7 export tests, three
+endpoint tests over a real socket, and `full_mom` — view-only when Phase 4
+started — solved through the Run button.
+
+Three things the build changed from this plan.
+
+**The comparison passes judgement, not just arithmetic.** Two stream tables
+side by side will happily show you a 42 % difference that is nothing but one
+run having been solved for two hours and the other for sixteen. So the page
+answers "is this difference real" before it shows a number: it names the
+settling warning when either run is still moving, it says *solver-only* when
+the only thing that differs is a tolerance, it says *unexplained* when the
+inputs are identical and the answers are not (which means a bug, not a
+finding), and it says *no-effect* when an edit changed nothing. It shows the
+absolute and the relative difference together, because a 300 % change in a
+flow of 1e-9 kg/s is noise and a 0.04 % change in the product is not.
+
+**"med and mom as background jobs, full with a cost warning" was the wrong
+split.** The line is not cost, it is whether the script has a flowsheet to
+build. The three *Sequential* scripts solve one vessel at a time, with each
+unit's `ConcurrentVessel` and its integrator created inside `run_flowsheet`:
+there is no single build for an override to act on and no way to choose the
+integrator from outside. They stay view-only and the UI says exactly that.
+Everything *Coupled* is now runnable, `full` included, with its cost quoted
+before the click. That is seven models rather than the planned four, and med
+is not one of them.
+
+Making the coupled variants runnable took two fixes. `Flowsheet_mom.py` ends
+with `import Flowsheet as base` — a plain sibling import that only resolves
+when the script is run from inside its own folder — so `models.load` now loads
+the base through the tier loader and aliases it under the bare name, rather
+than letting a second import mutate the unit scripts a second time. And a
+variant does not redefine the flowsheet: it patches the base and drives the
+base's `build_flowsheet`, so the adapter resolves every model function and
+constant through the variant and then its base.
+
+**Two silent-failure modes turned up and are now loud.** A solver setting sent
+at the top level of a run request used to be dropped by the whitelist, so a
+request saying `scipy` came back as a run solved on CVode; it is now lifted,
+and a top-level key that disagrees with its nested twin is refused. And
+PharmaPy imports Assimulo at solve time rather than at construction, so an
+environment without it failed half an hour in with a traceback that reads like
+a broken install; the integrator is now checked before the solve and the
+refusal says what to install and what to pick instead.
 
 Formatting is deliberately plain throughout — your palette
 (`SPECIES_COLORS`, `TEXT_PRIMARY`, `GRID_COLOR`) and layout, nothing clever, so

@@ -40,7 +40,7 @@ const state = {
   /* Pending edits: {"D01R.ANTISOLVENT_FLOW": 0.0076}. They live here, not
    * in the run, until a solve is started with them. */
   overrides: {}, registry: null, checked: null, checking: null,
-  showAll: false,
+  showAll: false, offline: false, baseline: null, diff: null,
 };
 
 const $ = selector => document.querySelector(selector);
@@ -72,6 +72,13 @@ async function postJSON(url, body) {
 
 /* ------------------------------------------------------------- startup */
 async function start() {
+  /* Two ways in. Served by ui.server, the page fetches; exported by
+   * ui.standalone, everything it would have fetched is already in a
+   * script tag, and the parts that need a server are hidden rather than
+   * left to fail at the first click. */
+  const inlined = document.getElementById('inlined-run');
+  if (inlined) return startOffline(JSON.parse(inlined.textContent));
+
   [state.models, state.plant] = await Promise.all([
     getJSON('/api/models').then(d => d.models),
     getJSON('/api/flowsheet'),
@@ -81,17 +88,54 @@ async function start() {
   show(location.hash.replace('#', '') || 'flowsheet');
 }
 
+function startOffline(data) {
+  state.offline = true;
+  state.models = data.models;
+  state.plant = data.plant;
+  state.registry = data.registry;
+  state.data = data.run;
+  state.runId = (data.run.run || {}).id || 'exported';
+  state.runs = [{ id: state.runId, model: (data.run.run || {}).model,
+    label: (data.run.run || {}).label || '', source: 'exported' }];
+  /* loadRun picks the first unit; offline there is no loadRun, and
+   * without this the Unit ops tab is a row of buttons and nothing else. */
+  state.unit = Object.keys(data.run.units?.units || {})[0] || null;
+
+  const picker = $('#run-picker');
+  picker.textContent = '';
+  const option = make('option', null, state.runId);
+  picker.appendChild(option);
+  picker.disabled = true;
+  $('#refresh').hidden = true;
+  $('#export').hidden = true;
+  $('#baseline-picker').hidden = true;
+  document.querySelector('label[for="baseline-picker"]').hidden = true;
+  setSummary();
+
+  for (const tab of TABS) {
+    $(`#tab-${tab}`).addEventListener('click', () => show(tab));
+  }
+  $('#theme').addEventListener('click', toggleTheme);
+  addEventListener('scroll', hideTooltip, { passive: true });
+  show(location.hash.replace('#', '') || 'flowsheet');
+}
+
+function runLabel(run) {
+  return `${run.id.startsWith('imported') ? 'saved' : run.id.slice(9, 15)}`
+    + `  ${run.model}`
+    + (run.runtime_s ? `  ${(run.runtime_s / 3600).toFixed(1)} h` : '')
+    + (run.status === 'ok' ? '' : `  [${run.status}]`)
+    + (Object.keys(run.overrides || {}).length
+      ? `  (${Object.keys(run.overrides).length} edits)` : '')
+    + (run.label ? `  ${run.label}` : '');
+}
+
 async function refreshRuns() {
   state.runs = (await getJSON('/api/runs')).runs;
   const picker = $('#run-picker');
   picker.textContent = '';
   for (const run of state.runs) {
-    const option = make('option', null,
-      `${run.id.slice(9, 15)}  ${run.model}`
-      + `  ${(run.runtime_s / 3600).toFixed(1)} h`
-      + `  ${run.status === 'ok' ? '' : '[' + run.status + ']'}`
-      + (Object.keys(run.overrides || {}).length
-        ? `  (${Object.keys(run.overrides).length} edits)` : ''));
+    const option = make('option', null, runLabel(run));
     option.value = run.id;
     picker.appendChild(option);
   }
@@ -102,39 +146,48 @@ async function refreshRuns() {
   const wanted = state.runs.some(r => r.id === state.runId)
     ? state.runId : state.runs[0].id;
   picker.value = wanted;
+  /* After loadRun, not before: fillBaselinePicker leaves out the run
+   * being viewed, and until loadRun sets state.runId there is nothing to
+   * leave out -- so the list would offer a run against itself. */
   await loadRun(wanted);
 }
 
 async function loadRun(id) {
   state.runId = id;
+  if (state.baseline === id) {
+    state.baseline = null;
+    state.diff = null;
+  }
   state.data = await getJSON(`/api/runs/${encodeURIComponent(id)}`);
   await loadRegistry();
-  const run = state.data.run || {};
-  const provenance = run.provenance || {};
-  const note = run.solver_note || {};
-  $('#run-summary').textContent =
-    `${run.model} · ${(run.runtime_s / 3600).toFixed(1)} h`
-    + ` · ${run.points} points`
-    + (note.states ? ` · ${note.states} states` : '')
-    + (provenance.wall_s ? ` · ${(provenance.wall_s / 60).toFixed(2)} min wall` : '')
-    + (run.status === 'ok' ? '' : ` · ${run.status.toUpperCase()}`);
+  setSummary();
+  fillBaselinePicker();
   if (!state.unit || !(state.data.units?.units || {})[state.unit]) {
     state.unit = Object.keys(state.data.units?.units || {})[0] || null;
   }
   render();
 }
 
+function toggleTheme() {
+  const now = document.documentElement.dataset.theme === 'dark'
+    ? 'light' : 'dark';
+  document.documentElement.dataset.theme = now;
+  $('#theme').textContent = now === 'dark' ? 'Light' : 'Dark';
+}
+
 function wireChrome() {
   for (const tab of TABS) {
     $(`#tab-${tab}`).addEventListener('click', () => show(tab));
   }
-  $('#run-picker').addEventListener('change', event => loadRun(event.target.value));
+  $('#run-picker').addEventListener('change',
+    event => loadRun(event.target.value).then(render));
   $('#refresh').addEventListener('click', refreshRuns);
-  $('#theme').addEventListener('click', () => {
-    const now = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = now;
-    $('#theme').textContent = now === 'dark' ? 'Light' : 'Dark';
+  $('#baseline-picker').addEventListener('change',
+    event => setBaseline(event.target.value));
+  $('#export').addEventListener('click', () => {
+    location.href = `/api/export/${encodeURIComponent(state.runId)}.html`;
   });
+  $('#theme').addEventListener('click', toggleTheme);
   addEventListener('scroll', hideTooltip, { passive: true });
 }
 
@@ -301,7 +354,7 @@ function numeric(value, suffix = '') {
 function renderUnits() {
   const host = $('#panel-units');
   host.textContent = '';
-  host.appendChild(editsBar());
+  if (!state.offline) host.appendChild(editsBar());
   const units = state.data.units?.units || {};
   const names = Object.keys(units);
   if (!names.length) {
@@ -316,6 +369,17 @@ function renderUnits() {
     button.addEventListener('click', () => { state.unit = name; renderUnits(); });
     tabs.appendChild(button);
   }
+  const bar = make('div', 'row');
+  const everything = make('button', 'ghost',
+    'Download every unit\u2019s settings as CSV');
+  everything.addEventListener('click', () => download(
+    `${state.runId}-units.csv`, unitsCsv(units)));
+  bar.appendChild(everything);
+  bar.appendChild(make('span', 'note',
+    'Every constant of every unit in one file, with where each came from '
+    + 'and whether it is proved to reach the solver \u2014 the sheet to '
+    + 'paste into a report appendix.'));
+  host.appendChild(bar);
   host.appendChild(tabs);
 
   const unit = units[state.unit];
@@ -543,7 +607,7 @@ function constantRow(row, item) {
   const model = make('td', 'value-cell');
   const edited = Object.prototype.hasOwnProperty.call(state.overrides,
     row.key);
-  if (item && item.editable) {
+  if (item && item.editable && !state.offline) {
     model.appendChild(valueInput(row, item));
   } else {
     model.appendChild(make('span', null, row.contested ? row.display : ''));
@@ -695,6 +759,15 @@ function settingsPanel(unit) {
 function renderStreams() {
   const host = $('#panel-streams');
   host.textContent = '';
+  if (state.diff && !state.diff.error) {
+    host.appendChild(verdictPanel());
+    host.appendChild(diffTable());
+    const units = unitsDiffPanel();
+    if (units) host.appendChild(units);
+  } else if (state.diff?.error) {
+    host.appendChild(make('p', 'note bad-text',
+      `could not compare: ${state.diff.error}`));
+  }
   const payload = state.data.streams;
   if (!payload) {
     host.appendChild(make('p', 'empty', 'this run exported no stream table'));
@@ -765,6 +838,73 @@ function streamsCsv(payload) {
       ...payload.species.map(s => row.solid[s] ?? 0)].join(',');
   });
   return [header, ...rows].join('\n');
+}
+
+function unitsCsv(units) {
+  const head = ['unit', 'kind', 'name', 'value', 'group', 'reaches the '
+    + 'solver', 'how it was proved', 'note'];
+  const lines = [head.map(csvCell).join(',')];
+  /* The registry is keyed by unit, each a list, so flatten it once
+   * rather than scanning it per constant. */
+  const proof = {};
+  for (const rows of Object.values(state.registry?.units || {})) {
+    for (const row of rows) proof[row.key] = row;
+  }
+
+  for (const [name, unit] of Object.entries(units)) {
+    for (const row of unit.settings || []) {
+      lines.push([name, 'built with', row.setting, row.value,
+        row.group || '', '', '', ''].map(csvCell).join(','));
+    }
+    for (const row of unit.constants || []) {
+      const item = proof[row.key] || {};
+      const how = item.proof?.how || '';
+      lines.push([name, 'script constant', row.key,
+        row.display ?? row.value, row.group || '',
+        item.proof ? (item.proof.reaches ? 'yes' : 'no') : '',
+        how, item.proof?.note || row.comment || ''
+      ].map(csvCell).join(','));
+    }
+  }
+  return lines.join('\n');
+}
+
+function assumptionsCsv(payload) {
+  const head = ['kind', 'what', 'detail', 'unit script says',
+    'this model uses'];
+  const lines = [head.map(csvCell).join(',')];
+  const written = payload.written || {};
+  const put = (...cells) => lines.push(cells.map(csvCell).join(','));
+
+  for (const item of written.shared || []) {
+    put('written down, every model', item, '', '', '');
+  }
+  for (const item of written.changes || []) {
+    put(`written down, ${written.model || 'this model'}`, item, '', '', '');
+  }
+  for (const [name, unit] of Object.entries(written.units || {})) {
+    for (const line of unit.lines || []) {
+      put('written down, per unit', name, line, '', '');
+    }
+  }
+  for (const item of payload.derived || []) {
+    put('read from this run', item.title || '', item.detail || '', '', '');
+    for (const row of item.items || []) {
+      put('read from this run', row.key, '', row.script, row.model);
+    }
+  }
+  for (const item of payload.argued_with || []) {
+    put(`an edit argues with it (${item.severity || ''})`, item.key || '',
+      item.message || '', '', '');
+  }
+  return lines.join('\n');
+}
+
+function csvCell(value) {
+  /* A comma or a quote in a stated assumption is normal prose, and
+   * without this it silently becomes two columns in Excel. */
+  const text = value === null || value === undefined ? '' : String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 function download(name, text) {
@@ -1037,6 +1177,12 @@ function renderAssumptions() {
   }
   host.appendChild(derivedPanel);
 
+  const csv = make('button', 'ghost',
+    'Download every assumption as CSV');
+  csv.addEventListener('click', () => download(
+    `${state.runId}-assumptions.csv`, assumptionsCsv(payload)));
+  derivedPanel.appendChild(csv);
+
   const writtenPanel = make('div', 'panel');
   writtenPanel.appendChild(make('h2', null,
     'Written down, shared by every model'));
@@ -1076,6 +1222,227 @@ function listOf(items) {
 }
 
 /* ------------------------------------------------------------ 6 solver */
+/* ------------------------------------------------------ two runs */
+/* A run answers "what does the plant do". Two answer "what does this
+ * parameter do", which is the question a study is asking, and it is not
+ * one you can answer by reading two stream tables in turn: the numbers
+ * that matter move in the fourth figure. Picking a baseline turns every
+ * number on the Streams tab into a pair and a difference. */
+
+async function setBaseline(id) {
+  state.baseline = id || null;
+  state.diff = null;
+  if (state.baseline && state.runId) {
+    try {
+      state.diff = await getJSON(
+        `/api/compare/${encodeURIComponent(state.baseline)}`
+        + `/${encodeURIComponent(state.runId)}`);
+    } catch (error) {
+      state.diff = { error: error.message };
+    }
+  }
+  render();
+}
+
+function fillBaselinePicker() {
+  const picker = $('#baseline-picker');
+  if (!picker) return;
+  picker.textContent = '';
+  const none = make('option', null, 'nothing');
+  none.value = '';
+  picker.appendChild(none);
+  for (const run of state.runs) {
+    if (run.id === state.runId) continue;
+    const option = make('option', null, runLabel(run));
+    option.value = run.id;
+    if (run.id === state.baseline) option.selected = true;
+    picker.appendChild(option);
+  }
+}
+
+function verdictPanel() {
+  const diff = state.diff;
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null,
+    `Against ${diff.before.id}`));
+
+  if (diff.verdict.state !== 'ok') {
+    const note = make('p', 'note');
+    note.appendChild(flagFor(
+      diff.verdict.state === 'no-effect' ? 'warn' : 'bad',
+      diff.verdict.state));
+    note.appendChild(make('span', null, ` ${diff.verdict.message}`));
+    panel.appendChild(note);
+  }
+  if (diff.settling) {
+    const note = make('p', 'note');
+    note.appendChild(flagFor('warn', 'not settled'));
+    note.appendChild(make('span', null, ` ${diff.settling.message}`));
+    panel.appendChild(note);
+  }
+
+  if (!diff.config.length) {
+    panel.appendChild(make('p', 'note',
+      'Nothing in the configuration differs.'));
+  } else {
+    const table = make('table');
+    table.appendChild(headerRow(['what', 'baseline', 'this run', '']));
+    const body = make('tbody');
+    for (const item of diff.config) {
+      const row = make('tr');
+      row.appendChild(make('th', null, item.what));
+      row.appendChild(make('td', null, JSON.stringify(item.before)));
+      row.appendChild(make('td', null, JSON.stringify(item.after)));
+      const cell = make('td');
+      cell.appendChild(flagFor(item.kind === 'override' ? 'good' : 'plain',
+        item.kind));
+      row.appendChild(cell);
+      body.appendChild(row);
+    }
+    table.appendChild(body);
+    panel.appendChild(table);
+  }
+  return panel;
+}
+
+function diffTable() {
+  const diff = state.diff;
+  const panel = make('div', 'panel');
+  const moved = diff.streams.rows.filter(row => row.moved).length;
+  panel.appendChild(make('h2', null,
+    `What changed in the streams (${moved} of `
+    + `${diff.streams.rows.length} moved)`));
+  panel.appendChild(make('p', 'note',
+    'Both differences, because neither alone is honest: a 300 % change in '
+    + 'a flow of 1e-9 kg/s is noise, and a 0.04 % change in the main '
+    + 'product is not. Sorted by the size of the absolute move; rows that '
+    + 'did not move at all are at the bottom. Hover a species cell for its '
+    + 'pair.'));
+
+  const wrap = make('div', 'scroll');
+  const table = make('table');
+  table.appendChild(headerRow(['stream', `total ${flowUnit()}`, 'change',
+    'relative', 'crystals', 'change', 'T [K]', 'biggest species move']));
+  const body = make('tbody');
+  for (const row of diff.streams.rows) {
+    if (row.missing) {
+      const tr = make('tr');
+      tr.appendChild(make('th', null, row.stream));
+      const cell = make('td', null,
+        `only in the ${row.missing === 'before' ? 'this run' : 'baseline'}`);
+      cell.colSpan = 7;
+      tr.appendChild(cell);
+      body.appendChild(tr);
+      continue;
+    }
+    const tr = make('tr');
+    if (!row.moved) tr.classList.add('zero');
+    tr.appendChild(make('th', null, row.stream));
+    tr.appendChild(numeric(row.total.after * scale()));
+    tr.appendChild(deltaCell(row.total));
+    tr.appendChild(relativeCell(row.total));
+    tr.appendChild(numeric(row.crystals.after * scale()));
+    tr.appendChild(deltaCell(row.crystals));
+    tr.appendChild(numeric(row.temp.after));
+
+    const species = Object.entries(row.species)
+      .filter(([, pair]) => pair.moved)
+      .sort((a, b) => Math.abs(b[1].delta) - Math.abs(a[1].delta));
+    const cell = make('td');
+    if (species.length) {
+      const [name, pair] = species[0];
+      const tag = make('span', null, `${name} `);
+      tag.style.color = SPECIES_COLOUR[name] || 'inherit';
+      cell.appendChild(tag);
+      cell.appendChild(make('span', null, signed(pair.delta * scale())));
+      if (pair.relative !== null) {
+        cell.appendChild(make('span', 'sub',
+          ` (${signed(pair.relative * 100, 2)} %)`));
+      }
+      cell.title = species.map(([s, p]) =>
+        `${s}: ${formatValue(p.before * scale(), 4)} -> `
+        + `${formatValue(p.after * scale(), 4)}`).join('\n');
+    }
+    tr.appendChild(cell);
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+  wrap.appendChild(table);
+  panel.appendChild(wrap);
+
+  const button = make('button', 'ghost', 'Download the comparison as CSV');
+  button.addEventListener('click', () => download(
+    `compare-${diff.before.id}-${diff.after.id}.csv`, diffCsv()));
+  panel.appendChild(button);
+  return panel;
+}
+
+function deltaCell(pair) {
+  const cell = numeric(pair.delta * scale());
+  if (pair.moved) cell.classList.add(pair.delta > 0 ? 'up' : 'down');
+  return cell;
+}
+
+function relativeCell(pair) {
+  if (pair.relative === null) return make('td', 'num', '--');
+  const cell = make('td', 'num', `${signed(pair.relative * 100, 3)} %`);
+  if (pair.moved) cell.classList.add(pair.relative > 0 ? 'up' : 'down');
+  return cell;
+}
+
+function signed(value, digits = 4) {
+  const text = formatValue(Math.abs(value), digits);
+  return (value > 0 ? '+' : value < 0 ? '\u2212' : '') + text;
+}
+
+function diffCsv() {
+  const diff = state.diff;
+  const head = ['stream', 'quantity', 'baseline', 'this run', 'change',
+    'relative'];
+  const lines = [head.join(',')];
+  const unit = flowUnit();
+  for (const row of diff.streams.rows) {
+    if (row.missing) continue;
+    const put = (what, pair) => lines.push([row.stream, what,
+      pair.before * scale(), pair.after * scale(), pair.delta * scale(),
+      pair.relative === null ? '' : pair.relative].join(','));
+    put(`total [${unit}]`, row.total);
+    put(`crystals [${unit}]`, row.crystals);
+    for (const [name, pair] of Object.entries(row.species)) {
+      put(`${name} [${unit}]`, pair);
+    }
+    lines.push([row.stream, 'temperature [K]', row.temp.before,
+      row.temp.after, row.temp.delta, ''].join(','));
+  }
+  return lines.join('\n');
+}
+
+function unitsDiffPanel() {
+  const rows = state.diff.units;
+  if (!rows.length) return null;
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null,
+    `${rows.length} constant${rows.length === 1 ? '' : 's'} differ between `
+    + 'the two builds'));
+  panel.appendChild(make('p', 'note',
+    'Not the same list as the overrides: this also catches a constant one '
+    + 'model rewrote on import and the other did not, which is the real '
+    + 'difference when the two runs are of different models.'));
+  const table = make('table');
+  table.appendChild(headerRow(['constant', 'baseline', 'this run']));
+  const body = make('tbody');
+  for (const row of rows.slice(0, 200)) {
+    const tr = make('tr');
+    tr.appendChild(make('th', null, row.key));
+    tr.appendChild(make('td', null, String(row.before ?? '--')));
+    tr.appendChild(make('td', null, String(row.after ?? '--')));
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+  panel.appendChild(table);
+  return panel;
+}
+
 /* ------------------------------------------------------ pending edits */
 /* The edits live outside any one tab: you change a value in Unit ops and
  * start the solve from the same bar, without hunting for the Solver tab.
@@ -1210,6 +1577,19 @@ async function copyPython(button) {
     }
   }
   setTimeout(() => { button.textContent = original; }, 2500);
+}
+
+function offlineNote() {
+  const panel = make('div', 'panel');
+  panel.appendChild(make('h2', null, 'An exported copy'));
+  panel.appendChild(make('p', 'note',
+    'This file carries one run and nothing behind it, so there is nothing '
+    + 'here to solve with and nothing to edit. Everything already computed '
+    + 'is here: the stream table, the profiles, the settings each unit was '
+    + 'built with, and the assumptions. To change a parameter and see what '
+    + 'happens, open the run in the server (python -m ui.server) where this '
+    + 'was exported from.'));
+  return panel;
 }
 
 /* ---------------------------------------------------- the Run button */
@@ -1421,6 +1801,22 @@ function jobPanel() {
   return wrap;
 }
 
+function setSummary() {
+  const run = state.data?.run || {};
+  const provenance = run.provenance || {};
+  const note = run.solver_note || {};
+  $('#run-summary').textContent =
+    `${run.model} · ${(run.runtime_s / 3600).toFixed(1)} h`
+    + ` · ${run.points} points`
+    + (note.states ? ` · ${note.states} states` : '')
+    + (provenance.wall_s
+      ? ` · ${(provenance.wall_s / 60).toFixed(2)} min wall` : '')
+    + (run.status === 'ok' ? '' : ` · ${(run.status || '?').toUpperCase()}`)
+    + (Object.keys(run.overrides || {}).length
+      ? ` · ${Object.keys(run.overrides).length} override(s)` : '')
+    + (state.offline ? ' · exported copy' : '');
+}
+
 async function loadRegistry() {
   if (!state.runId) return;
   try {
@@ -1546,9 +1942,13 @@ function renderSolver() {
   host.textContent = '';
   const run = state.data.run || {};
 
-  host.appendChild(editsBar());
-  host.appendChild(runPanel());
-  refreshPlan();
+  if (state.offline) {
+    host.appendChild(offlineNote());
+  } else {
+    host.appendChild(editsBar());
+    host.appendChild(runPanel());
+    refreshPlan();
+  }
   if (state.job?.live) {
     const stop = $('#run-stop');
     if (stop) stop.hidden = false;

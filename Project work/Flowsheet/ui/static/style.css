@@ -379,3 +379,12 @@ button.small { padding: 0 6px; font-size: 11px; }
 }
 .edit input.bad { border-color: var(--bad); background: transparent; }
 tr.edited > th { border-left: 3px solid var(--action); padding-left: 5px; }
+
+/* ------------------------------------------------- comparing two runs */
+/* Direction gets a colour, but never only a colour: the sign is on the
+ * number, so the arrow-colour is reinforcement and the table reads the
+ * same in greyscale, in print and to a colourblind reader. */
+td.up { color: var(--good); }
+td.down { color: var(--bad); }
+tr.zero td, tr.zero th { opacity: 0.55; }
+#baseline-picker { max-width: 26ch; }

@@ -24,6 +24,9 @@ import numpy as np
 from . import models
 
 
+_MISSING = object()
+
+
 class Adapter:
     """What the exporter needs from a solved flowsheet."""
 
@@ -80,8 +83,47 @@ class Adapter:
             self.override_notes = override_layer.apply(clean, units)
         return self.module
 
+    def attr(self, name: str, default=_MISSING):
+        """Anything the model defines, wherever the variant keeps it."""
+        found = getattr(self.module, name, _MISSING)
+        if found is not _MISSING:
+            return found
+        base = getattr(self.module, "base", None)
+        found = getattr(base, name, _MISSING) if base is not None \
+            else _MISSING
+        if found is not _MISSING:
+            return found
+        if default is not _MISSING:
+            return default
+        raise AttributeError(
+            f"{self.key}: neither {self.module.__name__} nor its base "
+            f"defines {name}.")
+
+    def entry(self, name: str):
+        """A function of the model, wherever the variant keeps it.
+
+        A variant script (``Flowsheet_mom``, ``Flowsheet_direct``) does
+        not redefine the flowsheet: it imports the base as ``base``,
+        patches it -- ``apply_moments(base, ...)`` swaps every population
+        balance for its moments -- and then drives the base's own
+        ``build_flowsheet``. So the function to call is the base's, and
+        calling it gets the patched behaviour because the patch was
+        applied to the object it closes over.
+        """
+        found = getattr(self.module, name, None)
+        if callable(found):
+            return found
+        base = getattr(self.module, "base", None)
+        found = getattr(base, name, None) if base is not None else None
+        if callable(found):
+            return found
+        raise AttributeError(
+            f"{self.key}: neither {self.module.__name__} nor its base "
+            f"defines {name}(). A script that solves one vessel at a time "
+            f"has no {name}; models.SEQUENTIAL_NOTE says what to do.")
+
     def build(self):
-        return self.module.build_flowsheet()
+        return self.entry("build_flowsheet")()
 
     # ---------------------------------------------------------- solving
     def solve(self, runtime: float, points: int) -> SimpleNamespace:
@@ -107,7 +149,7 @@ class Adapter:
         buffer = io.StringIO()
         with contextlib.redirect_stdout(buffer):
             try:
-                self.module.print_report(run, wall)
+                self.entry("print_report")(run, wall)
             except Exception as error:                  # a report is a bonus,
                 print(f"[report failed: {type(error).__name__}: {error}]")
         return buffer.getvalue()
@@ -181,7 +223,7 @@ class LiteAdapter(Adapter):
 
     def solve(self, runtime: float, points: int) -> SimpleNamespace:
         start = clock.time()
-        run = self.module.run_flowsheet(runtime, points)
+        run = self.entry("run_flowsheet")(runtime, points)
         wall = clock.time() - start
         # lite/Coupled times its own solve; keep the outer wall for the log.
         run.wall_s = float(sum(run.walls.values()) or wall)
@@ -283,13 +325,13 @@ class FullAdapter(Adapter):
 
     def solve(self, runtime: float, points: int) -> SimpleNamespace:
         start = clock.time()
-        cv = self.module.run_flowsheet(runtime, points)
+        cv = self.entry("run_flowsheet")(runtime, points)
         wall = clock.time() - start
         return SimpleNamespace(cv=cv, vessels=dict(cv.members), wall_s=wall,
                                walls={"whole flowsheet": wall})
 
     def species(self) -> list[str]:
-        return list(self.module.species_names())
+        return list(self.entry("species_names")())
 
     def vessels(self, run) -> dict:
         return dict(run.vessels)
@@ -297,17 +339,18 @@ class FullAdapter(Adapter):
     def stream_table(self, run) -> dict[str, dict]:
         names = self.species()
         return {label: self._entry(item.temp, item.liquid, item.solids, names)
-                for label, item in self.module.stream_table(run.cv).items()}
+                for label, item in self.entry("stream_table")(run.cv).items()}
 
     def holdups(self, run) -> dict[str, float]:
         return {label: float(litres)
-                for label, litres in self.module.holdups(run.cv).items()}
+                for label, litres in self.entry("holdups")(run.cv).items()}
 
     def series(self, run) -> dict[str, dict]:
-        names = self.module.UNIT_CRYSTALS
+        names = self.attr("UNIT_CRYSTALS")
         out: dict[str, dict] = {}
         for unit, vessel in run.vessels.items():
-            history = self.module.outlet_history(vessel, names[unit])
+            history = self.entry("outlet_history")(
+                vessel, names[unit])
             out[unit] = {
                 "time_s": np.ravel(history.time).astype(float).tolist(),
                 "temp": [],
@@ -321,8 +364,8 @@ class FullAdapter(Adapter):
         return out
 
     def settling(self, run) -> dict[str, float]:
-        return {unit: float(self.module.settling(
-                    vessel, self.module.UNIT_CRYSTALS[unit]))
+        return {unit: float(self.entry("settling")(
+                    vessel, self.attr("UNIT_CRYSTALS")[unit]))
                 for unit, vessel in run.vessels.items()}
 
     def solver_note(self, run) -> dict:

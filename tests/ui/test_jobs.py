@@ -73,13 +73,32 @@ def test_the_cap_scales_with_the_plant_time_asked():
 
 
 def test_an_unknown_or_view_only_model_is_refused(tmp_path):
-    from ui import jobs as jobs_mod
+    from ui import jobs as jobs_mod, models
 
     runner = jobs_mod.JobRunner(tmp_path)
     with pytest.raises(ValueError, match="unknown model"):
         runner.start({"model": "not-a-model"})
-    with pytest.raises(ValueError, match="view-only"):
-        runner.start({"model": "full"})
+
+    # The sequential scripts cannot be driven: no build_flowsheet, and the
+    # integrator is created inside run_flowsheet. The refusal has to say
+    # that rather than "not supported".
+    blocked = [key for key, model in models.MODELS.items() if model.blocked]
+    assert blocked, "every model is runnable; this test has nothing to check"
+    for key in blocked:
+        with pytest.raises(ValueError, match="one vessel at a time"):
+            runner.start({"model": key})
+
+
+def test_every_runnable_model_has_a_script_and_a_cost(tmp_path):
+    """The Run button offers these, so each has to be real."""
+    from ui import jobs as jobs_mod, models
+
+    for key in models.RUNNABLE:
+        model = models.MODELS[key]
+        assert model.exists, f"{key}: no script at {model.script}"
+        assert model.mode == "Coupled", \
+            f"{key} is {model.mode}; only coupled scripts can be driven"
+        assert jobs_mod.estimate_minutes(key, 16 * 3600.0) > 0, key
 
 
 def test_a_second_start_joins_the_running_job(tmp_path, monkeypatch):
