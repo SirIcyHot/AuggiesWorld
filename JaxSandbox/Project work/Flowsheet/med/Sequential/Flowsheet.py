@@ -71,7 +71,9 @@ from types import SimpleNamespace
 from PharmaPy import xp as np  # JAX sandbox: numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/Flowsheet/med/Sequential
-PROJECT = HERE.parents[2]                       # Project work
+# parents[3] is JaxSandbox, which no longer keeps its own copy of the
+# unit ops; they come from the real tree one level above it.
+PROJECT = HERE.parents[3].parent / "Project work"
 RESULTS_DIR = HERE / "results"
 sys.path.insert(0, str(HERE.parents[1]))      # Project work/Flowsheet
 from flowsheet_tiers import load  # noqa: E402

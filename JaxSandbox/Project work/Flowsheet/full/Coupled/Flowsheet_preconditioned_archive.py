@@ -100,7 +100,9 @@ from PharmaPy.MixedPhases_Refactored import MixedStream
 
 # ---------------------------------------------------------------- paths
 HERE = Path(__file__).resolve().parent          # Project work/Flowsheet/full/Coupled
-PROJECT = HERE.parents[2]                       # Project work
+# parents[3] is JaxSandbox, which no longer keeps its own copy of the
+# unit ops; they come from the real tree one level above it.
+PROJECT = HERE.parents[3].parent / "Project work"
 RESULTS_DIR = HERE / "results_preconditioned"
 
 for folder in ("D03R", "F02R", "D02R", "F01R", "D01R", "R02R", "F02H", "D02H",
