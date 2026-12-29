@@ -208,8 +208,13 @@ MODELS = {
         "source": "full/Coupled/Flowsheet_recycle.py (CVode)",
         "out": "full/Coupled/results_recycle",
         "scripts": [
+            # 570 min / 1025 states is what results_recycle/run_full.log
+            # -- the folder this entry names as its output -- actually
+            # reports, with 3 tears. The 203 min / 1024 states / 1 tear
+            # quoted here before is results_recycle_D01R20C, a different
+            # configuration.
             ("full/Coupled/Flowsheet_recycle.py", "Coupled",
-             "CVode, tear iterated", "203 min", 1024),
+             "CVode, tear iterated", "570 min", 1025),
             ("full/Coupled/Flowsheet_recycle_dae.py", "Coupled",
              "IDA, tear iterated", "437 min", 1024),
             ("full/Coupled/Flowsheet_recycle_dae.py --tear algebraic",

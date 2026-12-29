@@ -145,6 +145,31 @@ def import_model(key: str, runs_dir: Path | None = None) -> str | None:
     order += [name for name in rows if name not in order]
 
     model = models.MODELS.get(key)
+
+    # The JSON records the wall time of the run that wrote it. The
+    # registry records the wall time of the run the docstring quotes.
+    # Where those disagree by more than a factor of two they are not the
+    # same run, and presenting the stream values under the registry's
+    # number would date a short run as the quoted one. The import still
+    # happens -- the streams are real -- but it says so.
+    #
+    # full_recycle is the live example: results_recycle/flowsheet_streams
+    # .json carries wall_s = 191 s while run_full.log in the same folder
+    # reports 570.1 min, and flowsheet_profiles quotes 203 min, which is
+    # the D01R-at-20C variant in results_recycle_D01R20C.
+    saved_wall = saved.get("wall_s")
+    quoted_wall = (model.wall_min * 60.0) if model and model.wall_min else None
+    mismatch = None
+    if saved_wall and quoted_wall:
+        ratio = max(saved_wall, quoted_wall) / min(saved_wall, quoted_wall)
+        if ratio >= 2.0:
+            mismatch = (
+                f"the streams file took {saved_wall / 60:.1f} min but the "
+                f"registry quotes {quoted_wall / 60:.0f} min for this model "
+                f"({ratio:.0f}x apart), so they are not the same run: the "
+                f"plant time shown for it is the registry's 16 h and "
+                f"not read from the file")
+
     config = {
         "model": key,
         "runtime_s": 16 * 3600.0,
@@ -161,7 +186,9 @@ def import_model(key: str, runs_dir: Path | None = None) -> str | None:
                         "wall_min": model.wall_min if model else None},
         "provenance": {"started": datetime.fromtimestamp(
             path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds"),
-            "wall_s": saved.get("wall_s"),
+            "wall_s": saved_wall,
+            "runtime_s_assumed": True,
+            "mismatch": mismatch,
             "source_file": str(path.relative_to(models.FLOWSHEET_DIR))},
     }
     config["hash"] = runstore.config_hash(config)

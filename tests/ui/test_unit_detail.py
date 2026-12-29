@@ -241,3 +241,56 @@ def test_a_quoted_wall_time_says_what_it_was_measured_on(ui):
         if model.wall_min:
             assert model.wall_on, f"{key} quotes a time with no integrator"
     assert models.MODELS["full_dae"].wall_on == "IDA"
+
+
+# ------------------------------------------- imported reference runs
+def test_an_import_whose_wall_time_disagrees_is_flagged(ui, tmp_path):
+    """results_recycle/flowsheet_streams.json records wall_s = 191 s,
+    while run_full.log in the same folder reports 570.1 min and
+    flowsheet_profiles quoted 203 min (the D01R-at-20C variant). Three
+    runs, one record. The import is still worth having -- the streams
+    are real -- but it must not be dated as the quoted run.
+    """
+    import json
+    from pathlib import Path as P
+
+    from ui import models
+
+    runs = P(models.FLOWSHEET_DIR) / "ui" / "runs" / "imported-full_recycle"
+    if not runs.is_dir():
+        pytest.skip("imported runs are not in this checkout")
+    record = json.loads((runs / "run.json").read_text())
+    note = record["provenance"].get("mismatch")
+    assert note, "the 179x disagreement is not flagged"
+    assert "not the same run" in note
+    assert record["provenance"]["runtime_s_assumed"] is True
+
+
+def test_the_other_imports_agree_with_what_is_quoted(ui):
+    """The flag has to mean something, so the models whose streams file
+    does match its quoted wall time must come through unflagged."""
+    import json
+    from pathlib import Path as P
+
+    from ui import models
+
+    base = P(models.FLOWSHEET_DIR) / "ui" / "runs"
+    if not base.is_dir():
+        pytest.skip("imported runs are not in this checkout")
+    flagged = set()
+    for folder in base.glob("imported-*"):
+        record = json.loads((folder / "run.json").read_text())
+        if record["provenance"].get("mismatch"):
+            flagged.add(folder.name)
+    assert flagged == {"imported-full_recycle"}, flagged
+
+
+def test_the_registry_quotes_the_log_in_the_folder_it_names(ui):
+    """full_recycle's entry pointed at results_recycle while quoting
+    results_recycle_D01R20C's 203 min and 1024 states. The folder's own
+    log says 570.1 min and 1025 states."""
+    from ui import models
+
+    model = models.MODELS["full_recycle"]
+    assert model.wall_min == 570.0
+    assert model.states == 1025

@@ -2287,6 +2287,23 @@ function renderSolver() {
     kv.appendChild(make('dd', null, String(value)));
   }
   current.appendChild(kv);
+  // An imported run carries the stream values of whatever wrote its
+  // JSON. Where that file's own wall time and the registry's disagree
+  // by more than a factor of two, they are not the same run, and the
+  // plant time shown above is the registry's assumption -- which is
+  // the one thing a reader would never guess. Say it here rather than
+  // let the row read as measured.
+  const mismatch = run.provenance?.mismatch;
+  if (mismatch) {
+    const warn = make('p', 'note');
+    warn.appendChild(flagFor('warn', 'imported from a different run'));
+    warn.appendChild(document.createTextNode(` ${mismatch}.`));
+    if (run.provenance.source_file) {
+      warn.appendChild(document.createTextNode(
+        ` Source: ${run.provenance.source_file}.`));
+    }
+    current.appendChild(warn);
+  }
   host.appendChild(current);
 
   const models = make('div', 'panel');

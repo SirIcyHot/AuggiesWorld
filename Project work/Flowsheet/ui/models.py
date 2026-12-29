@@ -157,7 +157,7 @@ MODELS: dict[str, Model] = {
                                "DirectTransfer; no dissolution kinetics."),
     "full_recycle": Model("full_recycle", "full", "Coupled",
                           module="Flowsheet_recycle", adapter="full",
-                          wall_min=203.0, states=1024,
+                          wall_min=570.0, states=1025,
                           recommended="for crystal size",
                           notes="The full model with the recycle streams: "
                                 "finite-volume population balances AND the "
