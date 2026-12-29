@@ -202,7 +202,12 @@ class Adapter:
         "print_report() missing 2 required positional arguments".
         """
         report = self.entry("print_report")
-        known = {"base": self.base_module(), "run": run, "cv": run,
+        # "cv" is the ConcurrentVessel itself. FullAdapter.solve wraps it
+        # as run.cv, so passing `run` gave full's print_report a
+        # SimpleNamespace and "[report failed: AttributeError:
+        # 'types.SimpleNamespace' object has no attribute 'members']".
+        known = {"base": self.base_module(), "run": run,
+                 "cv": getattr(run, "cv", run),
                  "wall": wall, "recycle": True,
                  "dae": self.model.integrator == "IDA"}
         args, unknown = [], []

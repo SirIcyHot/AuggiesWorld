@@ -124,7 +124,15 @@ def backend_for(integrator: str, options: dict):
         if integrator == "jax":
             return JaxBackend(options=dict(options))
         if integrator == "casadi":
-            return CasadiBackend(options=dict(options))
+            # CasadiBackend.OPTION_ALIASES translates atol, rtol, maxh,
+            # maxsteps, inith and maxord from Assimulo's names, but not
+            # maxkrylov -- which every full SOLVER_OPTIONS carries, and
+            # which CasADi spells max_krylov. Without this the run dies
+            # at once on "RuntimeError: Unknown option: maxkrylov".
+            casadi_options = dict(options)
+            if "maxkrylov" in casadi_options:
+                casadi_options["max_krylov"] = casadi_options.pop("maxkrylov")
+            return CasadiBackend(options=casadi_options)
         if importlib.util.find_spec("assimulo") is None:
             raise RuntimeError(
                 "jax_cvode is CVode on the JAX-compiled right-hand side, "

@@ -318,21 +318,69 @@ linear solve and build it column by column, one extra right-hand-side
 evaluation per state. The traced backends hand the integrator an exact
 Jacobian instead, and they need no SUNDIALS and no compiler.
 
-**It does not work on these flowsheets yet.** The trace fails at
+### What works, measured here (no Assimulo)
 
-    Project work/CR01H/CR01H.py:160, in model
-        conc = np.asarray(conc)
-    TracerArrayConversionError
+| model | backend | 16 h |
+|---|---|---|
+| full | **casadi** | **6.6 min** (481 points) |
+| full | CVode | 60 min, on your machine |
+| full | scipy | 60 **seconds** of plant unfinished in 25 min |
+| full | jax | scipy's BDF gives up at t = 0 |
+| full_recycle | jax | refused outright |
+| full_recycle | casadi | compiles and steps, dies at t = 1.7e-4 s |
 
-Under a trace `conc` is a JAX tracer, and `np.asarray` forces it to a
-concrete array. `PharmaPy.xp` sets the two rules for code on the
-right-hand-side path: import `xp` as `np`, and write into arrays with
-`set_at` / `add_at` rather than in place. There are about eight such
-conversions across `CR01H`, `D01H`, `D01R` and `R01H`, plus the
-in-place writes in each `derivative`. That is a change to the model
-scripts, not to the UI, so it is left for you to decide -- but it is
-the one route to a crystal size distribution on a machine without
-Assimulo.
+`casadi` is the headline: `full` is no longer a model you need Assimulo
+for. Its H-side mass closure matches the repository's own IDA run digit
+for digit -- CR01H in 1.2350, out 1.2583, gap -1.88% in both.
+
+Its stream table differs from `ui/runs/imported-full` on species J, and
+that is the reference being stale, not the solver: J moves from 3.3e-5
+kg/s dissolved to 3.2e-5 kg/s solid, and commit 7cc2975 ("Stop J
+dissolving in the B wash", 18 Dec) says in its own message that the old
+code handed in "0.033 g/s" of J as dissolved liquid. The cache was last
+committed on 10 Dec, eight days before. The R-side totals also differ,
+but they differ between the repository's own stored runs too -- the R
+side was rescaled in 5088a50 -- so settling those needs a CVode run of
+today's code, which needs Assimulo.
+
+### Why full_recycle still does not run on a traced backend
+
+JAX never will. PharmaPy refuses an iterated tear outright, because how
+many sweeps it takes depends on the values, and points at
+`tear_mode='algebraic'`; but both JAX backends are ODE-only, so they
+cannot solve the differential-algebraic system that produces. That is
+architectural.
+
+CasADi can, in principle: it declares `supports_algebraic` and hands
+IDAS a semi-explicit DAE. The 1148-state algebraic-tear recycle now
+compiles, the Callback wires in, consistent initial values are found,
+and IDAS integrates -- then stops at t = 1.7e-4 s with a NaN in the ODE
+at row 341, `D01H.mass_j_liquid0`.
+
+That NaN is routine on this flowsheet rather than new.
+`Flowsheet_dae.py` wraps the residual so a non-finite value raises
+`AssimuloRecoverableError`, and IDA rejects the step and retries
+smaller; the run logs report how often, and `results_recycle_dae_alg`
+finished 16 h that way in 263.5 min. `CasadiBackend` has no equivalent,
+so IDAS retries blindly and gives up. Giving it the same guard is the
+next thing to try.
+
+### lite and the JAX backends
+
+`lite` does not trace. Two blockers are fixed (`smooth_ramp` took
+`float()` of a tracer; `two_way_rate` is ported), and the last is
+`LiteOutlet.at`, which interpolates with `int(np.searchsorted(...))` --
+a data-dependent index no trace can take. It is not worth fixing:
+`lite` solves 16 h in about three minutes on plain scipy.
+
+### Upstream gap
+
+`CasadiBackend.OPTION_ALIASES` translates `atol`, `rtol`, `maxh`,
+`maxsteps`, `inith` and `maxord` from Assimulo's names, but not
+`maxkrylov`, which every full `SOLVER_OPTIONS` carries and which CasADi
+spells `max_krylov`. `ui/runner.backend_for` translates it; any other
+Assimulo-tuned setup using a Krylov solver hits it immediately. Worth
+reporting.
 
 ## Comparing two runs
 

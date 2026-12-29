@@ -77,6 +77,14 @@ class Model:
     #: not exist until solve time, so the pattern has to be assembled
     #: there, and a pattern that misses a coupling makes the answer
     #: quietly wrong rather than slow.
+    #:
+    #: MEASURED 2026-12-29: `casadi` is the way out, and it is wired up.
+    #: It compiles the right-hand side and hands IDAS an exact Jacobian
+    #: instead of forming one column by column, and it needs no SUNDIALS
+    #: and no Fortran -- just `pip install casadi`. On this container
+    #: `full` solved 16 h, 481 points, in 6.6 min, where scipy did not
+    #: finish 60 s of plant in 25 minutes. So this flag means "not on
+    #: scipy", not "not without Assimulo": try casadi first.
     scipy_impractical: bool = False
     states: int | None = None
     integrator: str = "CVode"      # as the script ships it
@@ -144,8 +152,12 @@ MODELS: dict[str, Model] = {
                   wall_min=60.0, states=1024,
                   notes="Every vessel with its own finite-volume population "
                         "balances. CVode with unpreconditioned GMRES. "
-                        "Does not solve on SciPy in a usable time -- see "
-                        "scipy_impractical.",
+                        "Not usable on SciPy -- but casadi solved 16 h of "
+                        "it here in 6.6 min, against the 60 min this row "
+                        "quotes for CVode, and its H-side mass closure "
+                        "matches the repository's own IDA run digit for "
+                        "digit. Choose casadi on the Solver tab.",
+                  recommended="fast on casadi",
                   scipy_impractical=True),
     "full_mom": Model("full_mom", "full", "Coupled", module="Flowsheet_mom",
                       adapter="full", wall_min=8.5, states=159,

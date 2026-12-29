@@ -148,16 +148,21 @@ def test_the_default_model_keeps_the_recycle_streams(ui):
     assert runner.default_config()["model"] == models.DEFAULT_MODEL
 
 
-def test_the_two_models_worth_recommending_say_why(ui):
+def test_the_models_worth_recommending_say_why(ui):
     from ui import models
 
     flagged = {key: model.recommended
                for key, model in models.MODELS.items() if model.recommended}
-    assert set(flagged) == {"lite_recycle", "full_recycle"}
+    assert set(flagged) == {"lite_recycle", "full_recycle", "full"}
     # full_recycle is the only runnable model with both population
     # balances and the recycle, which is what a CSD-driven filtration
     # calculation needs.
     assert "crystal size" in models.MODELS["full_recycle"].notes
+    # full joined them when casadi turned it from an hour on CVode, and
+    # unusable on scipy, into minutes with no Assimulo at all.
+    assert "casadi" in models.MODELS["full"].notes
+    assert models.MODELS["full"].scipy_impractical, \
+        "still true of scipy; casadi is the way round it"
 
 
 # ------------------------------------------- a flowsheet with a nutsche
@@ -401,3 +406,28 @@ def test_the_default_model_actually_writes_a_report(ui, tmp_path):
     report = (tmp_path / stored["id"] / "report.txt").read_text()
     assert "report failed" not in report, report[:400]
     assert "Streams at the final time" in report
+
+
+def test_the_report_gets_the_vessel_not_its_wrapper(ui):
+    """full's print_report(cv, wall) wants the ConcurrentVessel, and
+    FullAdapter.solve wraps it as run.cv. Passing the wrapper produced,
+    on every full run,
+
+        [report failed: AttributeError: 'types.SimpleNamespace' object
+         has no attribute 'members']
+    """
+    import inspect
+    from types import SimpleNamespace
+
+    from ui import adapters
+
+    source = inspect.getsource(adapters.Adapter.report)
+    assert 'getattr(run, "cv", run)' in source
+
+    # the mapping picks the inner vessel out of a wrapper
+    vessel = SimpleNamespace(members={"CR01H": object()})
+    run = SimpleNamespace(cv=vessel)
+    assert getattr(run, "cv", run) is vessel
+    # and leaves a bare run alone
+    bare = SimpleNamespace(members={})
+    assert getattr(bare, "cv", bare) is bare
