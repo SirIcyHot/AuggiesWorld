@@ -120,3 +120,63 @@ def test_nothing_is_both_inert_and_reaching():
             assert not item["reaches"], key
         if item["how"] in ("build", "solve-time", "captured-by-law"):
             assert item["reaches"], key
+
+
+# ------------------------------- a perturbation the model is right to reject
+def test_a_composition_is_perturbed_downwards():
+    """Scaling {species: mass fraction} up by 1.37 pushes the sum past
+    one, and the build is right to raise. That reported CR01H.FEED_B and
+    CR02H.FEED_A_PUSH as "the build fails -- Solute mass fractions sum to
+    1.39643 > 1", which is a verdict on the prover, not the constant."""
+    from ui.prove import perturb
+
+    feed = {"A": 0.213, "B": 0.08}
+    nudged = perturb(feed)
+    assert sum(nudged.values()) <= 1.0
+    assert all(nudged[k] != v for k, v in feed.items()), "nothing moved"
+    assert set(nudged) == set(feed)
+
+
+def test_a_mapping_that_is_not_a_composition_still_scales_up():
+    from ui.prove import perturb
+
+    flows = {"a": 5.0, "b": 2.0}
+    assert all(perturb(flows)[k] > v for k, v in flows.items())
+
+
+def test_an_all_zero_composition_still_moves():
+    from ui.prove import perturb
+
+    nudged = perturb({"A": 0.0, "B": 0.0})
+    assert sum(nudged.values()) <= 1.0
+    assert all(v > 0 for v in nudged.values())
+
+
+def test_perturbing_an_array_keeps_its_length():
+    """Widening a grid's step halved its size, so every CRYSTAL_SIZE_GRID
+    came back as "operands could not be broadcast together with shapes
+    (42,) (21,)" -- a different-shaped constant, not a different value."""
+    import numpy as np
+
+    from ui.prove import perturb
+
+    grid = np.linspace(1.0, 100.0, 21)
+    nudged = perturb(grid)
+    assert nudged.shape == grid.shape
+    assert np.all(np.diff(nudged) > 0), "a size grid must stay increasing"
+    assert not np.allclose(nudged, grid)
+
+
+def test_no_constant_is_reported_as_a_build_failure():
+    """Any 'error' left in a proof cache is a perturbation the prover
+    should not be making -- the five that were there were all its own."""
+    import json
+
+    from ui import models
+
+    for path in sorted((models.FLOWSHEET_DIR / "ui" / "proof").glob("*.json")):
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        broken = {name: item["note"]
+                  for name, item in cached["parameters"].items()
+                  if item["how"] == "error"}
+        assert not broken, f"{path.name}: {broken}"

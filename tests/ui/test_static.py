@@ -7,6 +7,7 @@ a browser once. These check the files the way the browser loads them.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -224,11 +225,19 @@ def test_the_log_axis_thins_its_labels():
     assert "const most = 8" in body
 
 
-def test_the_plot_area_has_a_border():
+def test_the_border_is_round_the_plot_area_not_the_panel():
+    """On .chart-body it fenced in the axis labels, the title and the
+    legend, which makes a card rather than a chart."""
     css = (STATIC / "style.css").read_text(encoding="utf-8")
     body = css[css.index(".chart-body {"):]
     body = body[:body.index("}")]
-    assert "border: 1px solid var(--text-primary)" in body
+    assert "border:" not in body, "the outer box should carry no border"
+    assert ".plot-frame { fill: none; stroke: var(--text-primary)" in css
+    chart = (STATIC / "chart.js").read_text(encoding="utf-8")
+    frame = chart[chart.index("class: 'plot-frame'"):]
+    frame = frame[:frame.index("}")]
+    assert "x: pad.left" in frame and "y: pad.top" in frame
+    assert "width: plotWidth" in frame and "height: plotHeight" in frame
 
 
 def test_the_plots_headings_use_the_info_button():
@@ -237,3 +246,48 @@ def test_the_plots_headings_use_the_info_button():
                   'Dissolved species, per unit'):
         assert f"heading('{title}'" in app, title
         assert f"make('h3', null, '{title}'" not in app, title
+
+
+def test_the_settings_table_has_one_value_column():
+    """It printed the unit script's value beside an input holding the
+    same number: 302 of 319 rows saying one thing twice."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "headerRow(['setting', 'this model uses', 'comment'])" in app
+    assert "'unit script'," not in app
+    assert "['c-name', 'c-model', 'c-comment']" in app
+    assert "cell.colSpan = 3" in app
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert "col.c-value" not in css
+
+
+def test_the_script_value_survives_where_it_differs():
+    """The 17 rows that differ are the ones worth seeing: D01H and D02H
+    have growth and primary nucleation switched off."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "'annot was'" in app
+    assert ".py says ${row.script_value}" in app
+
+
+def test_the_transfer_law_explains_itself_in_a_popover():
+    """"exponential" says nothing, and the explanation was in a title=
+    tooltip, which is slow, invisible on a touch screen, and unfound."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    body = app[app.index("function transferLaw(note) {"):]
+    body = body[:body.index("\n}\n")]
+    assert "info('the transfer law'" in body
+    assert "span.title =" not in body, "not a title= tooltip"
+    # The prose is wrapped and concatenated across source lines, so
+    # join the pieces before looking for a phrase.
+    prose = re.sub(r"'\s*\+\s*'", "", body)
+    prose = " ".join(prose.split())
+    for idea in ("no population balance", "m is the mass free to move",
+                 "f is the driving force", "It is zero at saturation",
+                 "stops at that unit"):
+        assert idea in prose, idea
+
+
+def test_the_info_button_can_be_attached_to_a_value():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function info(about, explanation)" in app
+    assert "host.appendChild(info(title, explanation))" in app, \
+        "heading() should use the same builder"

@@ -218,16 +218,21 @@ td.num { font-variant-numeric: tabular-nums; }
    the status colour, so the reader draws the conclusion. */
 .annot { font: 11px/18px var(--sans); color: var(--text-muted); }
 .annot + .annot::before { content: " · "; }
+/* The value a model replaced. The cell is a flex row, so this sits
+   beside the value in force rather than under it, which reads better:
+   "0, 0, 2  model sets this  D01H.py says (1000.0, 0.0, 2.0)". The
+   middot that joins two annotations would be noise here. */
+.annot.was + .annot::before, .annot + .annot.was::before { content: none; }
 
 /* The plot area, boxed. A border round the drawing separates the data
    from the page and from the panel beside it, and gives the axis
    labels an edge to sit against. */
 .chart-body {
-  border: 1px solid var(--text-primary);
-  border-radius: 3px;
   background: var(--surface-1);
   padding: 6px;
 }
+/* Round the plot area itself -- see chart.js. */
+.plot-frame { fill: none; stroke: var(--text-primary); stroke-width: 1; }
 .chart-body .legend { border-top: 1px solid var(--border); margin-top: 4px;
                       padding-top: 5px; }
 
@@ -326,9 +331,9 @@ table.settings th, table.settings td {
   text-align: left;
 }
 table.settings col.c-name { width: 22%; }
-table.settings col.c-value { width: 24%; }
-table.settings col.c-model { width: 22%; }
-table.settings col.c-comment { width: 32%; }
+/* The value column absorbed the one that repeated it. */
+table.settings col.c-model { width: 40%; }
+table.settings col.c-comment { width: 38%; }
 table.settings td.comment { color: var(--text-muted); }
 table.settings tr.group th { background: var(--surface-3); font-weight: 600; }
 
@@ -459,6 +464,15 @@ button.info:hover, button.info:focus-visible,
 button.info[aria-expanded="true"] {
   color: var(--surface-1); background: var(--text-muted);
   border-color: var(--text-muted);
+}
+
+/* A popover that explains rather than labels: several short
+   paragraphs and a formula, not one line. */
+.pop-p { display: block; }
+.pop-p + .pop-p { margin-top: 6px; }
+.pop-formula {
+  display: block; margin: 6px 0; font: 12px/18px var(--mono);
+  color: var(--text-primary);
 }
 
 .info-pop {

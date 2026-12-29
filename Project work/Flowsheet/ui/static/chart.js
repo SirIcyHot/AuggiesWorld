@@ -196,6 +196,14 @@ export function lineChart(figure, options) {
       x, y: height - pad.bottom + 14, 'text-anchor': 'middle',
     }, formatValue(value, 3)));
   }
+  // The frame goes round the PLOT AREA, not round the panel: a border on
+  // the outer box fences in the axis labels, the title and the legend,
+  // which is a card, not a chart. Drawn before the series so the data
+  // sits on top of it.
+  svg.appendChild(el('rect', {
+    class: 'plot-frame', x: pad.left, y: pad.top,
+    width: plotWidth, height: plotHeight,
+  }));
   svg.appendChild(el('line', {
     class: 'axis-line', x1: pad.left, x2: pad.left + plotWidth,
     y1: sy(useLog ? yMin : Math.max(yMin, 0)), y2: sy(useLog ? yMin : Math.max(yMin, 0)),

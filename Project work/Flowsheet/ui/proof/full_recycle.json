@@ -2,13 +2,12 @@
  "by_how": {
   "absent": 24,
   "alias": 19,
-  "build": 101,
+  "build": 104,
   "captured-by-law": 2,
-  "error": 5,
   "no-population-balance": 1,
   "solve-time": 7,
   "unprovable": 10,
-  "unproven": 23,
+  "unproven": 25,
   "unread": 27
  },
  "fingerprint": "783bda129ee8",
@@ -85,10 +84,13 @@
   },
   "CR01H.FEED_B": {
    "group": "Feeds",
-   "how": "error",
+   "how": "unproven",
    "kind": "mapping",
-   "note": "the build raised ValueError with this constant perturbed: Solute mass fractions sum to 1.39643 > 1.",
-   "reaches": false
+   "note": "build_reactor() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "build_reactor"
+   ]
   },
   "CR01H.FEED_TEMPERATURE": {
    "group": "Feeds",
@@ -351,10 +353,13 @@
   },
   "CR02H.FEED_A_PUSH": {
    "group": "Feeds",
-   "how": "error",
+   "how": "unproven",
    "kind": "mapping",
-   "note": "the build raised ValueError with this constant perturbed: Solute mass fractions sum to 1.48 > 1.",
-   "reaches": false
+   "note": "build_reactor() reads this, but perturbing it did not change the build. Either this model does not call that builder, or the effect is somewhere the fingerprint does not look. The edit is allowed and is not proven; check the result.",
+   "reaches": true,
+   "readers": [
+    "build_reactor"
+   ]
   },
   "CR02H.FEED_SOLIDS": {
    "group": "Feeds",
@@ -1047,10 +1052,10 @@
   },
   "D02R.CRYSTAL_SIZE_GRID": {
    "group": "Crystal grid",
-   "how": "error",
+   "how": "build",
    "kind": "grid",
-   "note": "the build raised ValueError with this constant perturbed: operands could not be broadcast together with shapes (42,) (21,) ",
-   "reaches": false
+   "note": "",
+   "reaches": true
   },
   "D02R.DISSOLUTION": {
    "group": "Kinetics",
@@ -1131,10 +1136,10 @@
   },
   "D03R.CRYSTAL_SIZE_GRID": {
    "group": "Crystal grid",
-   "how": "error",
+   "how": "build",
    "kind": "grid",
-   "note": "the build raised ValueError with this constant perturbed: operands could not be broadcast together with shapes (42,) (21,) ",
-   "reaches": false
+   "note": "",
+   "reaches": true
   },
   "D03R.DISSOLUTION": {
    "group": "Kinetics",
@@ -1303,10 +1308,10 @@
   },
   "F01R.CRYSTAL_SIZE_GRID": {
    "group": "Crystal grid",
-   "how": "error",
+   "how": "build",
    "kind": "grid",
-   "note": "the build raised ValueError with this constant perturbed: operands could not be broadcast together with shapes (21,) (42,) ",
-   "reaches": false
+   "note": "",
+   "reaches": true
   },
   "F01R.CSD_MEAN": {
    "group": "Other",
@@ -1651,7 +1656,7 @@
    "reaches": false
   }
  },
- "reaches": 143,
+ "reaches": 148,
  "tried": 219,
- "wall_s": 40.94
+ "wall_s": 44.29
 }

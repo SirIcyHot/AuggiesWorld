@@ -372,37 +372,60 @@ function badge(kind, text) {
 }
 
 function transferLaw(note) {
-  /* "exponential" on its own says nothing. It is the order of the
-   * DirectTransfer rate in the mass that can move, and the two choices
-   * behave differently enough that the word is worth expanding. */
+  /* What this row is actually telling you.
+   *
+   * It used to read "exponential", then "exponential -- first order in
+   * the moving mass", with the rest in a title= tooltip nobody opens.
+   * The word is useless without the thing it is the law OF, so say that
+   * first: it is what moves mass between the solid and the liquid in a
+   * model that has no population balance. */
   const law = note.transfer_law;
   if (!law) return '--';
   const k = note.transfer_rate;
   const forms = {
-    exponential: ['first order in the moving mass',
-      `rate = ${k ?? 'k'} /s · m · f  [kg/s]`,
-      'With the driving force f held, the mass decays exponentially: '
-      + 'each vessel holds roughly 1/k seconds of its solid feed. Not '
-      + 'faster than ~1 /s, because PharmaPy\u2019s positivity limiter '
-      + 'looks one second ahead and starts engaging on every evaluation.'],
-    linear: ['zero order in the moving mass',
-      'rate = k · f · m / (m + m_half)  [kg/s]',
-      'A constant rate at full driving force, so the mass falls '
-      + 'linearly, eased to zero over the last m_half so the rate stays '
-      + 'smooth as the solid empties. It has to exceed the solid fed to '
-      + 'a vessel or that solid builds up.'],
+    exponential: [
+      'first order in the moving mass',
+      `rate = ${k ?? 'k'} /s x m x f`,
+      'With the driving force f held, m decays exponentially, so a '
+      + 'vessel holds roughly 1/k seconds of its solid feed. Not faster '
+      + 'than about 1 /s: PharmaPy\u2019s positivity limiter looks one '
+      + 'second ahead, and above that it engages on every evaluation and '
+      + 'the solver chatters.'],
+    linear: [
+      'zero order in the moving mass',
+      'rate = k x f x m / (m + m_half)',
+      'A constant rate at full driving force, so m falls linearly, eased '
+      + 'to zero over the last m_half to keep the rate smooth as the '
+      + 'solid empties. k has to exceed the solid fed to the vessel, or '
+      + 'that solid piles up.'],
   };
   const [order, formula, why] = forms[law] || [law, '', ''];
-  const span = make('span', null, `${law} — ${order}`);
-  span.title = `${formula}\n\n${why}\n\n`
-    + 'm is the mass that can move (the solid held when dissolving, the '
-    + 'dissolved mass when crystallizing) and f is the driving force in '
-    + '[0, 1]: 1 - S/S_sat when dissolving, 1 - S_sat/S when '
-    + 'crystallizing, so it is zero at saturation and the transfer '
-    + 'stops at the unit\u2019s own solubility law. Both forms are '
-    + 'linear in f, so the liquid approaches saturation the same way; '
-    + 'they differ only in how the solid empties. '
-    + 'med/Sequential/Flowsheet.TRANSFER_LAW, or --law.';
+
+  const pop = make('span');
+  const para = (text, cls) => pop.appendChild(make('span', cls || 'pop-p',
+                                                   text));
+  para('This model has no population balance. Instead one rate law moves '
+       + 'mass between the solid and the liquid in each vessel, and stops '
+       + 'at that unit\u2019s own solubility. The transfer law is that '
+       + 'rate law.');
+  para(formula, 'pop-formula');
+  para('m is the mass free to move \u2014 the solid held when dissolving, '
+       + 'the dissolved mass when crystallizing.');
+  para('f is the driving force, clipped to [0, 1]: 1 - S/S_sat when '
+       + 'dissolving and 1 - S_sat/S when crystallizing. It is zero at '
+       + 'saturation, which is what makes the transfer stop there rather '
+       + 'than run on.');
+  para(why);
+  para('Both forms are linear in f, so the liquid reaches saturation the '
+       + 'same way either way. They differ only in how the solid empties. '
+       + 'PharmaPy\u2019s DirectTransfer has a constant rate and a '
+       + 'first-order one natively, but neither stops at a solubility, so '
+       + 'these are applied in med/Sequential/Flowsheet.transfer_rate.');
+
+  const span = make('span');
+  span.appendChild(document.createTextNode(
+    `${law}: ${order}, stopping at saturation`));
+  span.appendChild(info('the transfer law', pop));
   return span;
 }
 
@@ -422,12 +445,23 @@ function heading(title, explanation, level = 'h2') {
   host.appendChild(document.createTextNode(title));
   if (!explanation) return host;
 
+  host.appendChild(info(title, explanation));
+  return host;
+}
+
+
+function info(about, explanation) {
+  /* The (i) on its own, so a table cell or a value can carry the same
+   * affordance a heading does. A title= tooltip cannot: it is slow,
+   * it is invisible on a touch screen, and nobody finds it. */
   const wrap = make('span', 'info-wrap');
   const button = make('button', 'info', 'i');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
-  button.setAttribute('aria-label', `about: ${title}`);
-  const pop = make('span', 'info-pop', explanation);
+  button.setAttribute('aria-label', `about: ${about}`);
+  const pop = make('span', 'info-pop');
+  if (explanation instanceof Node) pop.appendChild(explanation);
+  else pop.textContent = explanation;
   pop.setAttribute('role', 'tooltip');
   button.addEventListener('click', event => {
     event.stopPropagation();
@@ -443,8 +477,7 @@ function heading(title, explanation, level = 'h2') {
   wrap.addEventListener('pointerenter', () => positionPop(wrap));
   button.addEventListener('focus', () => positionPop(wrap));
   wrap.append(button, pop);
-  host.appendChild(wrap);
-  return host;
+  return wrap;
 }
 
 /* A definition value that may be a Node.
@@ -784,19 +817,27 @@ function constantsPanel(unit) {
   const wrap = make('div', 'scroll');
   const table = make('table', 'settings');
   const group = document.createElement('colgroup');
-  for (const cls of ['c-name', 'c-value', 'c-model', 'c-comment']) {
+  for (const cls of ['c-name', 'c-model', 'c-comment']) {
     const col = document.createElement('col');
     col.className = cls;
     group.appendChild(col);
   }
   table.appendChild(group);
-  table.appendChild(headerRow(['setting', 'unit script', 'this model uses',
-    'comment']));
+  /* One value column, not two.
+   *
+   * It used to print the unit script's value beside an input holding
+   * the same number: across the eight units that is 302 of 319 rows
+   * saying one thing twice. The 17 that differ are the ones worth
+   * seeing -- D01H and D02H have growth and primary nucleation switched
+   * off, D03R both for D and E, and every size grid is coarsened -- so
+   * the script's value now appears only on those, under the value that
+   * replaced it. */
+  table.appendChild(headerRow(['setting', 'this model uses', 'comment']));
   const body = make('tbody');
   for (const [group, rows] of ordered) {
     const header = make('tr', 'group');
     const cell = make('th', null, group);
-    cell.colSpan = 4;
+    cell.colSpan = 3;
     header.appendChild(cell);
     body.appendChild(header);
     for (const row of rows) {
@@ -839,8 +880,6 @@ function constantRow(row, item) {
     name.classList.add('zero');
   }
   tr.appendChild(name);
-  tr.appendChild(make('td', null, row.contested ? row.script_value
-    : row.display));
 
   const model = make('td', 'value-cell');
   const edited = Object.prototype.hasOwnProperty.call(state.overrides,
@@ -850,7 +889,13 @@ function constantRow(row, item) {
   } else {
     model.appendChild(make('span', null, row.contested ? row.display : ''));
   }
-  if (row.contested) model.appendChild(badge('warn', 'model sets this'));
+  if (row.contested) {
+    model.appendChild(badge('warn', 'model sets this'));
+    // The replaced value, on the 5 % of rows where there is one.
+    const was = make('span', 'annot was',
+      `${row.key.split('.')[0]}.py says ${row.script_value}`);
+    model.appendChild(was);
+  }
   const proof = item?.proof?.how || (item?.editable ? null : 'unread');
   if (proof && PROOF[proof]) {
     const [kind, label, why] = PROOF[proof];

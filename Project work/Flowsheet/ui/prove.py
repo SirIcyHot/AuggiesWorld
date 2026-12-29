@@ -73,19 +73,51 @@ def perturb(value: Any) -> Any:
     if isinstance(value, (float, np.floating)):
         return float(value) * 1.37 + 0.11
     if isinstance(value, np.ndarray):
+        # Keep the LENGTH. Widening a grid's step used to halve its size,
+        # which is not a different value of the same constant but a
+        # different-shaped one: every CRYSTAL_SIZE_GRID came back as "the
+        # build fails -- operands could not be broadcast together with
+        # shapes (42,) (21,)", which says nothing about whether an edit
+        # to the grid reaches the solver. An affine nudge moves every
+        # number, keeps the order, and keeps the shape.
         flat = np.ravel(value).astype(float)
-        if flat.size > 3:
-            step = float(flat[1] - flat[0]) if flat.size > 1 else 1.0
-            return np.arange(float(flat[0]), float(flat[-1]) + step * 0.5,
-                             step * 2.0)
-        return flat * 1.37 + 0.11
+        return (flat * 1.37 + 0.11).reshape(np.shape(value))
     if isinstance(value, tuple):
         return tuple(perturb(item) for item in value)
     if isinstance(value, list):
         return [perturb(item) for item in value]
     if isinstance(value, dict):
+        if _is_composition(value):
+            # Scale DOWN, so the fractions still sum to less than one.
+            # Scaling up by 1.37 is what made CR01H.FEED_B and
+            # CR02H.FEED_A_PUSH report "the build fails -- Solute mass
+            # fractions sum to 1.39643 > 1": a perturbation the model is
+            # right to reject, and a verdict on the prover rather than on
+            # the constant.
+            if all(float(item) == 0.0 for item in value.values()):
+                share = min(0.1, 1.0 / len(value))
+                return {key: share for key in value}
+            return {key: float(item) * 0.73 for key, item in value.items()}
         return {key: perturb(item) for key, item in value.items()}
     return value
+
+
+def _is_composition(value: dict) -> bool:
+    """Does this mapping look like a set of mass or mole fractions?
+
+    Every value a plain number in [0, 1] summing to no more than one --
+    the shape of a ``{species: fraction}`` feed, where the solvent is the
+    remainder. Scaling such a mapping up is not a different value of the
+    same constant, it is an invalid one.
+    """
+    if not value:
+        return False
+    try:
+        numbers = [float(item) for item in value.values()]
+    except (TypeError, ValueError):
+        return False
+    return (all(0.0 <= number <= 1.0 for number in numbers)
+            and sum(numbers) <= 1.0 + 1e-9)
 
 
 def readers(path: Path) -> dict[str, dict[str, list[str]]]:
