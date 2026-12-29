@@ -27,7 +27,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 DB_PATH = (Path(__file__).resolve().parents[2] / "compounddatabase"
            / "compound_databaseActual.json")

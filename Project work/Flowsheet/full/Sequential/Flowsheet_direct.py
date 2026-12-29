@@ -51,7 +51,7 @@ import time as clock
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/Flowsheet/full/Sequential
 PROJECT = HERE.parents[2]                       # Project work

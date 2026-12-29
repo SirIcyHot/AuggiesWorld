@@ -24,7 +24,7 @@ Run with MKL_THREADING_LAYER=SEQUENTIAL if numpy crashes on import (Windows).
 import os
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 from PharmaPy.ConcurrentVessel import ConcurrentVessel

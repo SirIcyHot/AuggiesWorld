@@ -68,7 +68,7 @@ import time as clock
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/Flowsheet/med/Sequential
 PROJECT = HERE.parents[2]                       # Project work
@@ -128,8 +128,10 @@ TRANSFER_LAWS = ("exponential", "linear")
 def transfer_rate(mass, driving):
     """Mass flow [kg/s] moving ``mass`` [kg] at driving force ``driving``
     (clipped to [0, 1]), by TRANSFER_LAW."""
-    mass = max(float(mass), 0.0)
-    driving = min(max(float(driving), 0.0), 1.0)
+    # maximum/minimum, not max/min on a float, so a traced value passes
+    # through. Identical numerically outside a trace.
+    mass = np.maximum(mass, 0.0)
+    driving = np.minimum(np.maximum(driving, 0.0), 1.0)
     if TRANSFER_LAW == "exponential":
         return DIRECT_TRANSFER_RATE * mass * driving
     if TRANSFER_LAW == "linear":

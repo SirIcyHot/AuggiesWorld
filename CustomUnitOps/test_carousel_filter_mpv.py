@@ -26,7 +26,7 @@ Units: mass flow [kg/s], size [um], length [m], time [s].
 import os
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 from PharmaPy.Mechanisms import OneDFVMMechanism

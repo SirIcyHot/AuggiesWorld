@@ -49,7 +49,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from conductivity import ConductivityModel, WATER
 

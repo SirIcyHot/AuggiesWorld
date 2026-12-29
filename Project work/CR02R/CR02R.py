@@ -57,7 +57,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.DataClasses import PhaseConnection, PhaseRef
 from PharmaPy.IntegratorBackends import AssimuloBackend

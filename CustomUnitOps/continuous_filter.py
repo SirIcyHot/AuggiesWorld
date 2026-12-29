@@ -44,7 +44,7 @@ number density [#/(um m3 slurry)], crystal number flow [#/(um s)].
 import warnings
 from dataclasses import dataclass, field
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.DataClasses import PhaseRef
 from PharmaPy.MixedPhases_Refactored import MixedStream

@@ -52,7 +52,7 @@ as each flowsheet runs in its own process):
 
 from __future__ import annotations
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.ConcurrentVessel import ConcurrentVessel, CoupledInlet
 from PharmaPy.DataClasses import PhaseRef, StateKey

@@ -5,7 +5,7 @@ Units: mass flow [kg/s], concentration [kmol/m3 = mol/L], temperature [K].
 
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 import F01H

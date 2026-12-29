@@ -7,7 +7,7 @@ Units: mass flow [kg/s], solubility [kg/kg H], temperature [K].
 
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 import CR02R

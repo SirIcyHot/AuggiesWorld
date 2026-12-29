@@ -17,7 +17,7 @@ import sys
 import warnings
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent           # Project work/CarouselSizing
 ROOT = HERE.parents[1]                           # AuggiesWorld

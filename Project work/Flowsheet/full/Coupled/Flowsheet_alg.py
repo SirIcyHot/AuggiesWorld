@@ -28,7 +28,7 @@ from __future__ import annotations
 import argparse
 import time as clock
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 import Flowsheet_dae as base
 from algebraic_links import apply_algebraic_links, report_solver

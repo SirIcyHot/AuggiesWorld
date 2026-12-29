@@ -1,6 +1,6 @@
 """Tests for wash_controller.py on synthetic plants (no PharmaPy solve)."""
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 import conductivity as cd

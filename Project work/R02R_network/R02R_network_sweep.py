@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import argparse
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 import R02R_network as net
 import R02R_network_full as full

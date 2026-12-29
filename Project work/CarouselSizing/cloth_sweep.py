@@ -35,7 +35,7 @@ WORKERS = 8
 def run_case(unit, r_m0, model):
     sys.path.insert(0, str(HERE.parent / unit))
     warnings.simplefilter("ignore")
-    import numpy as np
+    from PharmaPy import xp as np  # numpy outside a trace
     plant = __import__(unit)
     import carousel_train as ct
 

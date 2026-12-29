@@ -8,7 +8,7 @@ Units: mass flow [kg/s], concentration and solubility [kg/kg L], time [s].
 import json
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 import D03R

@@ -56,7 +56,7 @@ import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.IntegratorBackends import ScipyBackend
 from PharmaPy.Kinetics import CrystKinetics

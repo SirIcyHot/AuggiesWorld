@@ -7,7 +7,7 @@ Units: mass flow [kg/s], concentration [mol/L], time [s].
 
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 import D01R

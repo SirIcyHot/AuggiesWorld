@@ -88,7 +88,7 @@ import argparse
 import os
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 import R02R_network as net
 from PharmaPy.IntegratorBackends import ScipyBackend

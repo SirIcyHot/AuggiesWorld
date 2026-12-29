@@ -37,7 +37,7 @@ import time as timer
 import warnings
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/Conductivity
 PROJECT = HERE.parent

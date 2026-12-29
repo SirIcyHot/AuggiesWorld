@@ -5,7 +5,7 @@ Reuses the fixtures of ``test_carousel_filter_mpv``. The runs are short
 more layers.
 """
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 from CarouselFilter_Refactored import CarouselFilter, Station

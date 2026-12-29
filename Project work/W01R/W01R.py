@@ -42,7 +42,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/W01R
 SIZING_DIR = HERE.parent / "CarouselSizing"

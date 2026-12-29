@@ -19,7 +19,7 @@ Results go to ``results_mom_alg/``.
 
 from __future__ import annotations
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 import Flowsheet_dae as base
 from algebraic_links import apply_algebraic_links, report_solver

@@ -3,7 +3,7 @@ no PharmaPy solve)."""
 
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 import conductivity as cd

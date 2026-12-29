@@ -72,7 +72,7 @@ import time as clock
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 # Importing the medium model applies its assumptions to the unit modules (no
 # crystallization in D02H, D01H, D02R and D03R), sets the shared grids and
@@ -122,14 +122,29 @@ def two_way_rate(laws, n_species):
         m_l = np.maximum(np.asarray(liquid.mass_j, dtype=float), 0.0)
         for law in laws:
             conc = law.pbm.liquid_in_solubility_basis(liquid)
-            s = float(np.asarray(conc).T[law.j])
-            sat = float(np.ravel(law.kinetics.get_solubility(liquid.temp,
-                                                             conc))[0])
-            law.last = (s / sat if sat > 0 else np.inf), sat
-            if law.dissolves and sat > 0:
-                flows[law.j] += med.transfer_rate(m_s[law.j], 1 - s / sat)
-            if law.grows and s > 0:
-                flows[law.j] -= med.transfer_rate(m_l[law.j], 1 - sat / s)
+            s = np.as_float(np.asarray(conc).T[law.j])
+            sat = np.as_float(np.ravel(
+                law.kinetics.get_solubility(liquid.temp, conc))[0])
+            # where() and add_at, not branches and in-place writes -- a
+            # trace needs both outcomes as expressions. The safe_*
+            # denominators only keep the unused branch finite.
+            # safe_* guard the DENOMINATORS only, so the unused side of
+            # a where() stays finite. Neither may appear in a numerator:
+            # substituting 1.0 for a zero solubility flips the sign of
+            # the growth driving force (1 - sat/s) from +1 to 1 - 1/s,
+            # and sat = 0 is a real case here -- the report prints it as
+            # "S/S_sat ... inf".
+            safe_sat = np.where(sat > 0.0, sat, 1.0)
+            safe_s = np.where(s > 0.0, s, 1.0)
+            law.last = np.where(sat > 0.0, s / safe_sat, np.inf), sat
+            if law.dissolves:
+                flows = np.add_at(flows, law.j, np.where(
+                    sat > 0.0,
+                    med.transfer_rate(m_s[law.j], 1 - s / safe_sat), 0.0))
+            if law.grows:
+                flows = np.add_at(flows, law.j, -np.where(
+                    s > 0.0,
+                    med.transfer_rate(m_l[law.j], 1 - sat / safe_s), 0.0))
         return flows
 
     return rate

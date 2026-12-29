@@ -31,7 +31,7 @@ import csv
 import time as clock
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 import D01R
 

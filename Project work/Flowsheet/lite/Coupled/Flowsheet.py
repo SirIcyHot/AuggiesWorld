@@ -66,7 +66,7 @@ import time as clock
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/Flowsheet/lite/Coupled
 sys.path.insert(0, str(HERE.parents[1]))      # Project work/Flowsheet
@@ -97,7 +97,10 @@ def smooth_ramp(driving, width):
     """A smooth max(driving, 0): width * ln(1 + exp(driving / width))."""
     if width <= 0:
         return driving
-    return width * float(np.logaddexp(0.0, float(driving) / width))
+    # No float() on `driving`: it is a tracer while the right-hand side
+    # is being compiled. logaddexp goes through xp, so it dispatches to
+    # jax.numpy under a trace and is numpy's own otherwise.
+    return width * np.logaddexp(0.0, driving / width)
 
 
 def transfer_rate(mass, driving):

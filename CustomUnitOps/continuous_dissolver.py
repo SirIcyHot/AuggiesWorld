@@ -68,7 +68,7 @@ mol/L of solution], crystal number flow [#/(um s)].
 
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 from scipy.optimize import brentq
 
 from continuous_filter import SlurryFlow, mix, stream_from_flow

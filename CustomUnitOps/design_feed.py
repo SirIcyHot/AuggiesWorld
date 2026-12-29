@@ -40,7 +40,7 @@ from __future__ import annotations
 
 import json
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.Mechanisms import OneDFVMMechanism
 from PharmaPy.MixedPhases_Refactored import MixedStream

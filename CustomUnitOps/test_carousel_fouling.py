@@ -6,7 +6,7 @@ cleaned every ``clean_every``-th discharge. Reuses the fixtures of
 ``test_carousel_filter_mpv``.
 """
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 from CarouselFilter_Refactored import Fouling

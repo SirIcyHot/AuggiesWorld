@@ -7,7 +7,7 @@ temperature [K].
 import os
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 from PharmaPy.Streams_Refactored import LiquidStream

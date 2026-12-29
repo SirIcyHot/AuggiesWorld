@@ -54,7 +54,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Mapping
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.IntegratorBackends import ScipyBackend
 from PharmaPy.Kinetics import RxnKinetics

@@ -63,7 +63,7 @@ import argparse
 import time as clock
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.DataClasses import PhaseRef, StateKey
 from PharmaPy.IntegratorBackends import AssimuloBackend

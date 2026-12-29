@@ -78,7 +78,7 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 from scipy import linalg, signal
 
 HERE = Path.cwd()

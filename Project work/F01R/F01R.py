@@ -35,7 +35,7 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from PharmaPy.Mechanisms import OneDFVMMechanism
 from PharmaPy.ThermoModule import ParseDatabase

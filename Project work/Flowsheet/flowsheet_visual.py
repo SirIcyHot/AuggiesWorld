@@ -44,7 +44,7 @@ import sys
 import textwrap
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/Flowsheet
 sys.path.insert(0, str(HERE))

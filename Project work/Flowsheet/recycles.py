@@ -47,7 +47,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 from stream_volume import holdup_text, volume_text
 from PharmaPy.ConcurrentVessel import ConcurrentVessel, CoupledInlet, StreamLink

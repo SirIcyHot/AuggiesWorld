@@ -36,7 +36,7 @@ import sys
 import time as clock
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent          # Project work/Flowsheet/full/Coupled
 sys.path.insert(0, str(HERE.parents[1]))      # Project work/Flowsheet

@@ -25,7 +25,7 @@ threading layer (Windows fatal exception 0xc06d007f).
 import os
 import warnings
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 from PharmaPy.Crystallizers_Refactored import ContinuousCrystallizer

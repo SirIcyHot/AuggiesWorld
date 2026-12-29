@@ -48,7 +48,7 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 HERE = Path(__file__).resolve().parent           # Project work/CarouselSizing
 PROJECT = HERE.parent                            # Project work

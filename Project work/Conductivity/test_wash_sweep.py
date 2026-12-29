@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace as NS
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 import pytest
 
 import wash_sweep as ws

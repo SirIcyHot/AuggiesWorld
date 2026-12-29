@@ -46,7 +46,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
+from PharmaPy import xp as np  # numpy outside a trace
 
 DB_PATH = (Path(__file__).resolve().parents[1] / "compounddatabase"
            / "compound_databaseActual.json")
