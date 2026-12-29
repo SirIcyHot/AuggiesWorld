@@ -344,3 +344,60 @@ def test_the_unconverged_reference_is_what_the_flag_says_it_is(ui):
     for feed in ("Feed B", "Feed L", "Feed C"):
         total = sum(streams[feed]["liquid"].values())
         assert total > 0, feed
+
+
+def test_the_report_is_called_with_the_arguments_its_script_wants(ui):
+    """print_report() has four signatures across the scripts, the same
+    way build_flowsheet() does. Calling the DEFAULT model's with two
+    arguments is what produced, in every lite_recycle run,
+
+        [report failed: TypeError: print_report() missing 2 required
+         positional arguments: 'recycle' and 'dae']
+    """
+    import inspect
+
+    from ui import adapters
+
+    adapter = adapters.Adapter("lite_recycle")
+    adapter.load()
+    wanted = [
+        name for name, p in
+        inspect.signature(adapter.entry("print_report")).parameters.items()
+        if p.default is inspect.Parameter.empty]
+    assert wanted == ["run", "wall", "recycle", "dae"], wanted
+    # and the adapter knows a value for every one of them
+    source = inspect.getsource(adapters.Adapter.report)
+    for name in wanted:
+        assert f'"{name}"' in source, f"report() cannot supply {name}"
+
+
+def test_a_report_it_cannot_call_says_so_instead_of_raising(ui, monkeypatch):
+    """An unknown argument must not take the run down with it: the
+    report is a bonus on top of a solve that already succeeded."""
+    from ui import adapters
+
+    adapter = adapters.Adapter("lite")
+    adapter.load()
+
+    def odd(run, wall, something_new):          # noqa: ARG001
+        print("never reached")
+
+    monkeypatch.setattr(adapter, "entry",
+                        lambda name: odd if name == "print_report"
+                        else adapters.Adapter.entry(adapter, name))
+    out = adapter.report(object(), 1.0)
+    assert "something_new" in out and "no report" in out
+
+
+@pytest.mark.slow
+def test_the_default_model_actually_writes_a_report(ui, tmp_path):
+    """The signatures above are necessary, not sufficient -- this runs
+    a short lite_recycle solve and checks a real report comes out."""
+    from ui import runner
+
+    stored = runner.solve({"model": "lite_recycle", "runtime_s": 300.0,
+                           "points": 3, "solver": {"integrator": "scipy"}},
+                          tmp_path)
+    report = (tmp_path / stored["id"] / "report.txt").read_text()
+    assert "report failed" not in report, report[:400]
+    assert "Streams at the final time" in report

@@ -511,13 +511,28 @@ INTEGRATORS = (
     ("cvode", "CVode (Assimulo, ODE)", "assimulo"),
     ("ida", "IDA (Assimulo, DAE)", "assimulo"),
     ("scipy", "LSODA (SciPy, no Assimulo)", ""),
+    ("jax", "BDF on a JAX-compiled RHS, exact Jacobian", "jax"),
+    # Both: the compiled right-hand side is JAX's, the integrator is
+    # Assimulo's.
+    ("jax_cvode", "CVode on a JAX-compiled RHS", "jax,assimulo"),
+    ("casadi", "CVODES (CasADi)", "casadi"),
 )
 
 
 def integrator_list() -> list[dict]:
-    return [{"value": value, "text": text, "requires": needs,
-             "available": _installed(needs)}
-            for value, text, needs in INTEGRATORS]
+    """Each choice, and whether this machine can actually run it.
+
+    `requires` may name more than one package, comma separated: a
+    backend is offered only when every one of them is importable.
+    """
+    out = []
+    for value, text, needs in INTEGRATORS:
+        wanted = [name for name in needs.split(",") if name]
+        missing = [name for name in wanted if not _installed(name)]
+        out.append({"value": value, "text": text,
+                    "requires": " and ".join(missing) or needs,
+                    "available": not missing})
+    return out
 
 
 def model_list() -> list[dict]:

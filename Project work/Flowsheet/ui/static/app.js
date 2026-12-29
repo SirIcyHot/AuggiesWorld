@@ -348,7 +348,26 @@ function balancePanel() {
   return panel;
 }
 
-function flagFor(kind, text) {
+/* An annotation beside a value.
+ *
+ * Plain text, not a coloured pill. A pill reads as a verdict the page
+ * has already reached -- green good, amber careful -- and on a page
+ * whose job is to show what the model did, the reader should reach it.
+ * The words stay; the oval and the status colour go. `kind` is kept in
+ * the signature and ignored, so a caller still says what it means and
+ * the judgement can come back in one place if it is ever wanted.
+ *
+ * The one exception is the proof column of Settings in <unit>.py,
+ * which uses badge() below: there the pill is not a verdict about the
+ * chemistry but a property of the row you are about to type into --
+ * whether your edit will reach the solver at all -- and it has to be
+ * scannable down a column of forty. */
+function flagFor(kind, text) {               // eslint-disable-line no-unused-vars
+  return make('span', 'annot', text);
+}
+
+
+function badge(kind, text) {
   return make('span', `flag ${kind}`, text);
 }
 
@@ -417,11 +436,70 @@ function heading(title, explanation, level = 'h2') {
       other.setAttribute('aria-expanded', 'false');
     }
     button.setAttribute('aria-expanded', String(!open));
+    if (!open) positionPop(wrap);
   });
+  // Hover and keyboard open it through CSS alone, so the side has to
+  // be chosen before either can show it.
+  wrap.addEventListener('pointerenter', () => positionPop(wrap));
+  button.addEventListener('focus', () => positionPop(wrap));
   wrap.append(button, pop);
   host.appendChild(wrap);
   return host;
 }
+
+/* A definition value that may be a Node.
+ *
+ * String(node) is "[object HTMLSpanElement]", which is what the
+ * Transfer law row printed once its value grew a tooltip. */
+function dd(value) {
+  const cell = make('dd');
+  if (value instanceof Node) cell.appendChild(value);
+  else cell.appendChild(document.createTextNode(
+    value === null || value === undefined ? '--' : String(value)));
+  return cell;
+}
+
+
+/* Which side of the i the popover opens on.
+ *
+ * It opens to the right. If that would cross the right edge of the
+ * window it flips to the left of the i instead; if the left has no room
+ * either the stylesheet's narrow-window rule drops it under the
+ * heading. Measured at the moment it opens, because the same heading
+ * sits at different distances from the edge as the window resizes.
+ */
+function positionPop(wrap) {
+  wrap.classList.remove('flip', 'below');
+  const pop = wrap.querySelector('.info-pop');
+  if (!pop) return;
+  pop.style.marginLeft = '';
+
+  // Measure while it is laid out but before anyone sees it.
+  const shown = getComputedStyle(pop).display !== 'none';
+  if (!shown) pop.style.display = 'block';
+  const margin = 8;
+  const fits = () => {
+    const box = pop.getBoundingClientRect();
+    return box.left >= margin && box.right <= window.innerWidth - margin;
+  };
+
+  // Right of the i; failing that, left of it; failing that, under the
+  // heading, slid along by however much it still overhangs. The last
+  // step is what a pure-CSS rule cannot do: how far a given (i) sits
+  // from the edge depends on the length of its heading.
+  if (!fits()) {
+    wrap.classList.add('flip');
+    if (!fits()) {
+      wrap.classList.remove('flip');
+      wrap.classList.add('below');
+      const box = pop.getBoundingClientRect();
+      const over = box.right - (window.innerWidth - margin);
+      if (over > 0) pop.style.marginLeft = `${-Math.ceil(over)}px`;
+    }
+  }
+  if (!shown) pop.style.display = '';
+}
+
 
 function headerRow(labels) {
   /* A label may be a string, or [text, class] when its column needs an
@@ -572,7 +650,7 @@ function reactionsPanel(unit) {
     ['Species in the matrix', (rxn.species || []).join(', ') || '--'],
   ]) {
     kv.appendChild(make('dt', null, key));
-    kv.appendChild(make('dd', null, String(value)));
+    kv.appendChild(dd(value));
   }
   panel.appendChild(kv);
   return panel;
@@ -772,11 +850,11 @@ function constantRow(row, item) {
   } else {
     model.appendChild(make('span', null, row.contested ? row.display : ''));
   }
-  if (row.contested) model.appendChild(flagFor('warn', 'model sets this'));
+  if (row.contested) model.appendChild(badge('warn', 'model sets this'));
   const proof = item?.proof?.how || (item?.editable ? null : 'unread');
   if (proof && PROOF[proof]) {
     const [kind, label, why] = PROOF[proof];
-    const flag = flagFor(kind, label);
+    const flag = badge(kind, label);
     /* The full reason is the tooltip. It runs to a sentence or three, and
      * in the cell it pushed every row to four lines deep and buried the
      * numbers the table is for. */
@@ -1135,7 +1213,28 @@ function renderPlots() {
     state.logY ? 'Log y: on' : 'Log y: off');
   logToggle.setAttribute('aria-pressed', String(state.logY));
   logToggle.addEventListener('click', () => { state.logY = !state.logY; render(); });
+  logToggle.title = 'A log y axis, floored at the smallest positive value '
+    + 'on each plot. A startup profile begins at exactly zero, so the '
+    + 'zeros sit on the floor rather than removing the axis.';
   controls.appendChild(logToggle);
+  // After the charts are drawn, say whether any of them could take it.
+  // A plot whose every value is zero has no log axis to give, and a
+  // button that silently does nothing looks broken.
+  const logNote = make('span', 'note');
+  controls.appendChild(logNote);
+  requestAnimationFrame(() => {
+    const figures = [...document.querySelectorAll('#panel-plots figure')];
+    const able = figures.filter(f => f.dataset.logAvailable === 'true');
+    if (state.logY && figures.length && !able.length) {
+      logNote.textContent = 'nothing on these plots is positive, '
+        + 'so there is no log axis to draw';
+    } else if (state.logY && able.length < figures.length) {
+      logNote.textContent = `log on ${able.length} of ${figures.length} `
+        + 'panels; the rest are all zero';
+    } else {
+      logNote.textContent = '';
+    }
+  });
   const tableToggle = make('button', null,
     state.tableView ? 'Table view: on' : 'Table view: off');
   tableToggle.setAttribute('aria-pressed', String(state.tableView));
@@ -1148,23 +1247,21 @@ function renderPlots() {
   host.appendChild(controls);
 
   host.appendChild(settlingPanel(series));
-  host.appendChild(make('h3', null, 'Crystals discharged, per unit'));
-  host.appendChild(make('p', 'note',
+  host.appendChild(heading('Crystals discharged, per unit',
     'One panel per unit. The four product species keep the colours the '
     + 'flowsheet scripts fix for them, so a species is the same colour in '
-    + 'every panel; each line is also named at its right-hand end.'));
+    + 'every panel; each line is also named at its right-hand end.', 'h3'));
   host.appendChild(crystalCharts(series));
 
-  host.appendChild(make('h3', null, 'Temperature'));
-  host.appendChild(make('p', 'note',
-    'All eight vessels on one axis, each line named at its end.'));
+  host.appendChild(heading('Temperature',
+    'All eight vessels on one axis, each line named at its end.', 'h3'));
   host.appendChild(temperatureChart(series));
 
-  host.appendChild(make('h3', null, 'Dissolved species, per unit'));
-  host.appendChild(make('p', 'note',
+  host.appendChild(heading('Dissolved species, per unit',
     'Small multiples, one panel per species: the solvents and intermediates '
     + 'differ by four orders of magnitude, so one shared y axis would hide '
-    + 'all but the largest. A single series needs no colour of its own.'));
+    + 'all but the largest. A single series needs no colour of its own.',
+    'h3'));
   host.appendChild(dissolvedCharts(series));
 }
 
@@ -1390,18 +1487,35 @@ function renderAssumptions() {
   host.appendChild(writtenPanel);
 
   const unitsPanel = make('div', 'panel');
-  unitsPanel.appendChild(make('h2', null, 'What each unit\'s solids do'));
+  const entries = Object.entries(written.units || {});
+  // A column that says the same word eight times is not a column. On
+  // lite and lite_recycle every vessel carries one lumped solid mass,
+  // so the kind belongs in the heading; on full it splits into
+  // population balance and the one pass-through, and on med into four
+  // kinds, and then the column earns its place.
+  const kinds = new Set(entries.map(([, e]) => e.kind_label));
+  const uniform = kinds.size === 1 ? [...kinds][0] : null;
+  unitsPanel.appendChild(heading(
+    uniform
+      ? `What each unit's solids do \u2014 all ${uniform}`
+      : "What each unit's solids do",
+    uniform
+      ? `Every vessel in this model treats its solids the same way, as `
+        + `${uniform}, so there is no column for it. Other models do `
+        + `differ: full is a population balance everywhere except D02R, `
+        + `which passes solids through, and med mixes four kinds.`
+      : 'How each vessel represents its solids. Where they differ, the '
+        + 'difference is the model: a population balance resolves a '
+        + 'crystal size distribution, moments carry only mu0 to mu3, '
+        + 'and a lumped mass answers how much and not what size.'));
   const table = make('table', 'prose');
-  table.appendChild(headerRow(['unit', 'solids model', 'notes']));
+  table.appendChild(headerRow(
+    uniform ? ['unit', 'notes'] : ['unit', 'solids model', 'notes']));
   const body = make('tbody');
-  for (const [unit, entry] of Object.entries(written.units || {})) {
+  for (const [unit, entry] of entries) {
     const row = make('tr');
     row.appendChild(make('th', null, unit));
-    const kind = make('td');
-    const badge = make('span', 'badge flag', entry.kind_label);
-    badge.style.color = entry.colour;
-    kind.appendChild(badge);
-    row.appendChild(kind);
+    if (!uniform) row.appendChild(make('td', null, entry.kind_label));
     row.appendChild(make('td', null, entry.lines.join('; ')));
     body.appendChild(row);
   }
@@ -2304,7 +2418,7 @@ function renderSolver() {
       ? JSON.stringify(run.overrides) : 'none'],
   ]) {
     kv.appendChild(make('dt', null, key));
-    kv.appendChild(make('dd', null, String(value)));
+    kv.appendChild(dd(value));
   }
   current.appendChild(kv);
   // An imported run carries the stream values of whatever wrote its

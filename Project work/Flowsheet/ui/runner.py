@@ -84,6 +84,12 @@ def apply_solver(module, solver: dict[str, Any]) -> dict[str, Any]:
     return chosen
 
 
+#: Every integrator backend_for knows. Kept beside it so the CLI and
+#: the server cannot drift apart: the server greys out the ones this
+#: machine has no package for, but both offer the same set.
+INTEGRATORS = ("", "cvode", "ida", "scipy", "jax", "jax_cvode", "casadi")
+
+
 def backend_for(integrator: str, options: dict):
     """The integrator object, or a refusal that says what to install.
 
@@ -98,6 +104,33 @@ def backend_for(integrator: str, options: dict):
     from PharmaPy.IntegratorBackends import (AssimuloBackend,
                                              AssimuloDAEBackend,
                                              ScipyBackend)
+
+    # The traced backends compile the vessel's right-hand side with JAX
+    # and hand the integrator an EXACT Jacobian, in place of the
+    # difference quotients the others build one column per state. That
+    # is the cost that stops full and full_recycle on plain SciPy, so
+    # jax is not a nicety here, it is the one route to those models that
+    # does not need SUNDIALS.
+    if integrator in ("jax", "casadi", "jax_cvode"):
+        need = "casadi" if integrator == "casadi" else "jax"
+        if importlib.util.find_spec(need) is None:
+            raise RuntimeError(
+                f"the {integrator} integrator needs {need}, which is not "
+                f"installed. It is a plain wheel -- pip install {need} "
+                f"(CPU is enough) -- and unlike Assimulo it needs no "
+                f"SUNDIALS and no Fortran compiler.")
+        from PharmaPy.TracedBackends import (CasadiBackend, JaxAssimuloBackend,
+                                             JaxBackend)
+        if integrator == "jax":
+            return JaxBackend(options=dict(options))
+        if integrator == "casadi":
+            return CasadiBackend(options=dict(options))
+        if importlib.util.find_spec("assimulo") is None:
+            raise RuntimeError(
+                "jax_cvode is CVode on the JAX-compiled right-hand side, "
+                "so it still needs Assimulo. Choose jax for the same "
+                "exact Jacobian on scipy's BDF.")
+        return JaxAssimuloBackend(options=dict(options))
 
     # PharmaPy imports Assimulo at solve time, not at construction, so
     # the object builds happily and the failure arrives half an hour in,
@@ -118,7 +151,7 @@ def backend_for(integrator: str, options: dict):
     if integrator == "scipy":
         return ScipyBackend()
     raise ValueError(f"unknown integrator {integrator!r}; expected one of "
-                     "cvode, ida, scipy")
+                     "cvode, ida, scipy, jax, jax_cvode, casadi")
 
 
 def solve(config: dict[str, Any], runs_dir: Path | None = None) -> dict:
@@ -232,7 +265,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--points", type=int, default=None,
                         help="saved time points; default the script's")
     parser.add_argument("--integrator", default="",
-                        choices=["", "cvode", "ida", "scipy"],
+                        choices=INTEGRATORS,
                         help="backend; scipy needs no Assimulo")
     parser.add_argument("--override", action="append", default=[],
                         metavar="MODULE.CONST=VALUE",

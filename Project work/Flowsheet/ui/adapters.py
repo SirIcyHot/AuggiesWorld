@@ -187,12 +187,44 @@ class Adapter:
         raise NotImplementedError
 
     def report(self, run, wall: float) -> str:
+        """The script's own printed report, captured.
+
+        print_report() has four signatures across the scripts, the same
+        way build_flowsheet() does, so this reads the signature rather
+        than assuming (run, wall):
+
+          lite/Coupled/Flowsheet          (run, wall)
+          lite/Coupled/Flowsheet_recycle  (run, wall, recycle, dae)
+          full/Coupled/Flowsheet          (cv, wall)
+          full/Coupled/Flowsheet_recycle  (base, cv, wall, dae)
+
+        Calling the default model's with two arguments is what produced
+        "print_report() missing 2 required positional arguments".
+        """
+        report = self.entry("print_report")
+        known = {"base": self.base_module(), "run": run, "cv": run,
+                 "wall": wall, "recycle": True,
+                 "dae": self.model.integrator == "IDA"}
+        args, unknown = [], []
+        for name, parameter in inspect.signature(report).parameters.items():
+            if parameter.default is not inspect.Parameter.empty:
+                continue
+            if name in known:
+                args.append(known[name])
+            else:
+                unknown.append(name)
+
         buffer = io.StringIO()
         with contextlib.redirect_stdout(buffer):
-            try:
-                self.entry("print_report")(run, wall)
-            except Exception as error:                  # a report is a bonus,
-                print(f"[report failed: {type(error).__name__}: {error}]")
+            if unknown:
+                print(f"[no report: {self.key}'s print_report() wants "
+                      f"{', '.join(unknown)} and nothing here knows what "
+                      f"to pass. Add it to ui/adapters.py:Adapter.report.]")
+            else:
+                try:
+                    report(*args)
+                except Exception as error:              # a report is a bonus,
+                    print(f"[report failed: {type(error).__name__}: {error}]")
         return buffer.getvalue()
 
     def balances(self, table: dict[str, dict]) -> dict:

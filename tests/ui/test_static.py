@@ -164,3 +164,76 @@ def test_the_transfer_law_is_expanded_not_just_named():
     assert "function transferLaw(" in app
     assert "first order in the moving mass" in app
     assert "zero order in the moving mass" in app
+
+
+# ------------------------------------------------- the second review
+def test_the_popover_is_placed_by_measurement():
+    """It opened below-left and ran off the window on a long heading.
+    A CSS rule cannot fix that: how close an (i) sits to the edge
+    depends on the length of the heading it follows."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function positionPop(" in app
+    assert "getBoundingClientRect" in app
+    assert "pointerenter" in app, "hover must place it too, not only click"
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert "left: calc(100% + 8px)" in css, "it should open beside the i"
+    assert ".info-wrap.flip .info-pop" in css
+    assert ":last-of-type .info-pop" not in css, \
+        "the old guess-by-sibling-position rule is back"
+
+
+def test_a_node_valued_row_is_appended_not_stringified():
+    """String(node) is "[object HTMLSpanElement]", which is what the
+    Transfer law row printed once its value grew a tooltip."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function dd(value)" in app
+    assert "value instanceof Node" in app
+    assert "make('dd', null, String(value))" not in app
+
+
+def test_only_the_proof_column_keeps_a_coloured_badge():
+    """Everywhere else the words stay and the coloured oval goes, so
+    the reader draws the conclusion rather than reading a verdict."""
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function badge(kind, text)" in app
+    assert "function flagFor(kind, text)" in app
+    # flagFor must not produce a .flag any more
+    body = app[app.index("function flagFor(kind, text)"):]
+    body = body[:body.index("function badge(")]
+    assert "'annot'" in body and "flag ${kind}" not in body
+    # and badge() is used only in the settings table
+    assert app.count("badge('warn', 'model sets this')") == 1
+    assert app.count("badge(kind, label)") == 1
+
+
+def test_the_log_axis_is_floored_a_fixed_number_of_decades_down():
+    """CR02R's E crystals pass through 1.5e-315 on the way up from
+    zero. Scaling to that gives a 300-decade axis whose labels overlap
+    into a smear and whose data is one line at the top."""
+    chart = (STATIC / "chart.js").read_text(encoding="utf-8")
+    assert "const DECADES = 6" in chart
+    assert "yMax / Math.pow(10, DECADES)" in chart
+    # and a log axis is no longer refused just because a series starts at 0
+    assert "options.logY && yMin > 0" not in chart
+
+
+def test_the_log_axis_thins_its_labels():
+    chart = (STATIC / "chart.js").read_text(encoding="utf-8")
+    body = chart[chart.index("function logTicks("):]
+    body = body[:body.index("\n}")]
+    assert "const most = 8" in body
+
+
+def test_the_plot_area_has_a_border():
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    body = css[css.index(".chart-body {"):]
+    body = body[:body.index("}")]
+    assert "border: 1px solid var(--text-primary)" in body
+
+
+def test_the_plots_headings_use_the_info_button():
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    for title in ('Crystals discharged, per unit', 'Temperature',
+                  'Dissolved species, per unit'):
+        assert f"heading('{title}'" in app, title
+        assert f"make('h3', null, '{title}'" not in app, title

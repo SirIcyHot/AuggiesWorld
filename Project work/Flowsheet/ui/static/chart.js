@@ -49,7 +49,15 @@ function logTicks(min, max) {
     const value = Math.pow(10, p);
     if (value >= min * 0.999 && value <= max * 1.001) out.push(value);
   }
-  return out.length > 1 ? out : [min, max];
+  if (out.length < 2) return [min, max];
+  // One label per decade is right for six decades and illegible for
+  // sixty: thin to at most eight so the labels never overlap.
+  const most = 8;
+  if (out.length > most) {
+    const step = Math.ceil(out.length / most);
+    return out.filter((_, i) => i % step === 0 || i === out.length - 1);
+  }
+  return out;
 }
 
 /* One tooltip element, reused: a chart per unit means many charts. */
@@ -96,9 +104,12 @@ export function lineChart(figure, options) {
   const box = options.width || 470;
   const height = options.height || 180;
   const labelEnds = options.labelEnds ?? series.length <= 4;
+  // A log axis labels decades: "1.0e-6" and "0.0001" are half again as
+  // wide as the "0.1" a linear axis gets, and at left: 48 they ran into
+  // the rotated axis title.
   const pad = {
     top: 8, right: labelEnds ? 44 : 10,
-    bottom: 26, left: 48,
+    bottom: 26, left: options.logY ? 62 : 48,
   };
   const plotWidth = box - pad.left - pad.right;
   const plotHeight = height - pad.top - pad.bottom;
@@ -116,7 +127,39 @@ export function lineChart(figure, options) {
   if (!Number.isFinite(xMin)) { xMin = 0; xMax = 1; }
   if (!Number.isFinite(yMin)) { yMin = 0; yMax = 1; }
 
-  const useLog = options.logY && yMin > 0 && yMax / Math.max(yMin, 1e-300) > 100;
+  /* Log y, when asked for.
+   *
+   * It used to need yMin > 0 and a span of two decades, so it did
+   * nothing at all on the plots it was meant for: a startup profile
+   * begins at exactly zero (crystals.F is 0 at t = 0 in every run), so
+   * yMin was 0 and the toggle was dead. A series is now plotted on a
+   * log axis whenever it has any positive value, with the floor at the
+   * smallest positive one and anything at or below zero drawn on that
+   * floor. Where nothing is positive there is no log axis to draw and
+   * the caller is told so, rather than the button doing nothing. */
+  let logFloor = Infinity;
+  for (const s of series) {
+    for (const [, y] of s.points) {
+      if (Number.isFinite(y) && y > 0 && y < logFloor) logFloor = y;
+    }
+  }
+  const canLog = Number.isFinite(logFloor) && logFloor > 0;
+  const useLog = !!options.logY && canLog;
+  if (useLog) {
+    /* Floor the axis a fixed number of decades below the top, not at
+     * the smallest positive number in the array.
+     *
+     * An integrator leaves dust: CR02R's E crystals pass through
+     * 1.5e-315 -- a denormal -- on their way up from zero, and CR01H's
+     * F through 8.9e-163. Scaling to those gives an axis 300 decades
+     * tall whose labels overlap into a black smear and whose real data
+     * is one flat line at the top. Six decades covers the rise and
+     * anything below is drawn on the floor, where it belongs: it is
+     * numerically zero, not a small measurement. */
+    const DECADES = 6;
+    yMin = Math.max(logFloor, yMax / Math.pow(10, DECADES));
+    if (yMax <= yMin) yMax = yMin * 10;
+  }
   if (!useLog) {
     if (yMin > 0) yMin = 0;                // a flow is read against zero
     if (yMax === yMin) yMax = yMin + 1;
@@ -239,6 +282,10 @@ export function lineChart(figure, options) {
   });
 
   body.appendChild(svg);
+  // So the Log y button can say why it did nothing on a plot where
+  // every value is zero, instead of looking broken.
+  figure.dataset.logAvailable = String(canLog);
+  figure.dataset.logApplied = String(useLog);
 
   if (series.length > 1) {
     const legend = document.createElement('div');

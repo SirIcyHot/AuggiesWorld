@@ -299,6 +299,41 @@ reconstructed from `run_full.log`: that prints only the main components
 of each stream at 4 significant figures, where the JSON stores every
 species.
 
+## Integrators
+
+| | needs | |
+|---|---|---|
+| CVode / IDA | Assimulo | SUNDIALS + a Fortran toolchain; conda-forge has a build |
+| LSODA (SciPy) | nothing | always there; a dense finite-difference Jacobian |
+| **jax** | `pip install jax` | scipy's BDF on a JAX-compiled RHS, **exact** Jacobian |
+| jax_cvode | jax **and** Assimulo | CVode on the compiled RHS |
+| casadi | `pip install casadi` | CasADi's CVODES |
+
+The Solver tab greys out whatever this machine has no package for, and
+a choice needing two packages is offered only when both are there.
+
+`jax` is the interesting one. What stops `full` and `full_recycle` on
+plain SciPy is the Jacobian: scipy's implicit methods always do a direct
+linear solve and build it column by column, one extra right-hand-side
+evaluation per state. The traced backends hand the integrator an exact
+Jacobian instead, and they need no SUNDIALS and no compiler.
+
+**It does not work on these flowsheets yet.** The trace fails at
+
+    Project work/CR01H/CR01H.py:160, in model
+        conc = np.asarray(conc)
+    TracerArrayConversionError
+
+Under a trace `conc` is a JAX tracer, and `np.asarray` forces it to a
+concrete array. `PharmaPy.xp` sets the two rules for code on the
+right-hand-side path: import `xp` as `np`, and write into arrays with
+`set_at` / `add_at` rather than in place. There are about eight such
+conversions across `CR01H`, `D01H`, `D01R` and `R01H`, plus the
+in-place writes in each `derivative`. That is a change to the model
+scripts, not to the UI, so it is left for you to decide -- but it is
+the one route to a crystal size distribution on a machine without
+Assimulo.
+
 ## Comparing two runs
 
 Pick a baseline in the header, next to the run picker. The Streams tab then
