@@ -2112,7 +2112,9 @@ function setSummary() {
   const note = run.solver_note || {};
   $('#run-summary').textContent =
     `${run.model} · ${(run.runtime_s / 3600).toFixed(1)} h`
-    + ` · ${run.points} points`
+    // An imported run has no saved-point count: it is one final-time
+    // stream table, not a profile. Say that rather than "null points".
+    + (run.points ? ` · ${run.points} points` : ' · final time only')
     + (note.states ? ` · ${note.states} states` : '')
     + (provenance.wall_s
       ? ` · ${(provenance.wall_s / 60).toFixed(2)} min wall` : '')
@@ -2273,7 +2275,7 @@ function renderSolver() {
     ['Tolerances', `rtol ${solver.rtol ?? 'script'} · `
       + `atol ${solver.atol ?? 'script'} · maxh ${solver.maxh ?? 'script'}`],
     ['Simulated time', `${(run.runtime_s / 3600).toFixed(2)} h`],
-    ['Saved points', run.points],
+    ['Saved points', run.points ?? 'final time only'],
     ['States', note.states ?? '--'],
     ['Live links', note.links ?? '--'],
     ['Transfer law', transferLaw(note)],

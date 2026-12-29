@@ -246,6 +246,59 @@ honest options today are CVode (`conda install -c conda-forge assimulo`)
 or `full_mom`, which answers the same mass question in minutes as
 moments rather than a size distribution.
 
+## The imported reference runs
+
+`python -m ui.backfill` imports each model's saved final-time stream
+table from the JSON next to its script, so the UI has something to show
+for a model nobody has solved here. One of those files is not what it
+claims.
+
+`full/Coupled/results_recycle/` holds two runs' artifacts. The scripts
+pass **one** `wall` to both `print_report` and `save_streams`, so a
+folder's log and its JSON must agree, and these do not:
+
+| | |
+|---|---|
+| `run_full.log` | CVode, 1025 states, 16.0 h, **570.1 min**, 3 tears |
+| `flowsheet_streams.json` | `wall_s` = **191 s** |
+
+Stream by stream, the specified feeds match the log to the digit —
+Feed C 0.2070, A push 0.1000, Feed B 3.8200, Feed L 1.5280 — and
+everything downstream is wrong:
+
+| stream | log | the JSON |
+|---|---|---|
+| `F01H cake` | 0.4343 g/s | 0.0642 |
+| `W02H cake` | 0.4345 | 0.0045 |
+| `F01R cake` | 0.5227 | **0** |
+| `W02R cake` | 0.4710 | **0** |
+| `W02H wash H makeup` | 0.0576 | **0** |
+
+The whole R train carries no solid at all: 11 of 31 streams have any,
+0.18 g/s in total, where `CR01H out` alone has 0.31 g/s in the log.
+Inputs right, nothing crystallized — that is a short `--runtime` check
+that never reached steady state, not a noisy run.
+
+So `backfill` compares the JSON's own `wall_s` against the wall time in
+a log **in the same folder** (the registry's quoted time is only the
+fallback where there is no log). More than a factor of two apart and the
+run is imported with `status: "unverified"` and a `provenance.mismatch`
+that the Solver tab prints. The status matters as much as the message:
+`runstore.find_by_hash` only offers an `"ok"` run as "this exact config
+is already solved", and handing back a run with empty cakes as the
+answer to a 16 h request is the worst thing this UI could do.
+
+Checked against every import, so the flag means something:
+`full_direct`, `full_mom`, `lite`, `lite_recycle` and `med` all agree
+with their folders. `full_recycle` is the only one flagged.
+
+**To fix it properly**, re-run on a machine with Assimulo —
+`python Flowsheet_recycle.py --no-show`, about 9.5 h on CVode — which
+overwrites the JSON from the same timer as the log. It cannot be
+reconstructed from `run_full.log`: that prints only the main components
+of each stream at 4 significant figures, where the JSON stores every
+species.
+
 ## Comparing two runs
 
 Pick a baseline in the header, next to the run picker. The Streams tab then

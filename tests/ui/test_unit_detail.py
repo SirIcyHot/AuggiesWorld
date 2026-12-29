@@ -263,6 +263,7 @@ def test_an_import_whose_wall_time_disagrees_is_flagged(ui, tmp_path):
     note = record["provenance"].get("mismatch")
     assert note, "the 179x disagreement is not flagged"
     assert "not the same run" in note
+    assert "run_full.log" in note, "cite the folder's own log, not a guess"
     assert record["provenance"]["runtime_s_assumed"] is True
 
 
@@ -294,3 +295,52 @@ def test_the_registry_quotes_the_log_in_the_folder_it_names(ui):
     model = models.MODELS["full_recycle"]
     assert model.wall_min == 570.0
     assert model.states == 1025
+
+
+def test_an_unverified_import_is_never_offered_as_a_solved_config(ui):
+    """runstore.find_by_hash hands back an "ok" run as "this exact
+    config is already solved". Handing back a run whose cakes are empty
+    as the answer to a 16 h request is the worst failure this UI has, so
+    a flagged import does not get that status.
+    """
+    import json
+    from pathlib import Path as P
+
+    from ui import models, runstore
+
+    folder = (P(models.FLOWSHEET_DIR) / "ui" / "runs"
+              / "imported-full_recycle")
+    if not folder.is_dir():
+        pytest.skip("imported runs are not in this checkout")
+    record = json.loads((folder / "run.json").read_text())
+    assert record["status"] == "unverified"
+    assert runstore.find_by_hash(record["hash"]) is None
+
+
+def test_the_unconverged_reference_is_what_the_flag_says_it_is(ui):
+    """The evidence behind the flag, so it cannot quietly stop being
+    true: in results_recycle/flowsheet_streams.json the specified feeds
+    match the log to the digit while the cakes are empty. A converged
+    16 h run of a plant with four filters has solids in its cakes.
+    """
+    import json
+    from pathlib import Path as P
+
+    from ui import models
+
+    path = (P(models.FLOWSHEET_DIR) / "full" / "Coupled" / "results_recycle"
+            / "flowsheet_streams.json")
+    if not path.is_file():
+        pytest.skip("results_recycle is not in this checkout")
+    streams = json.loads(path.read_text())["streams"]
+
+    def solid(name):
+        return sum(streams.get(name, {}).get("solid", {}).values())
+
+    # every cake on the R train is empty
+    for cake in ("F01R cake", "W02R cake"):
+        assert solid(cake) == 0.0, f"{cake} is not empty after all"
+    # while the specified feeds are present and right
+    for feed in ("Feed B", "Feed L", "Feed C"):
+        total = sum(streams[feed]["liquid"].values())
+        assert total > 0, feed

@@ -20,11 +20,31 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import assumptions as assumptions_mod
 from . import layout, models, runstore
+
+
+def _logged_wall(folder: Path) -> tuple[float | None, str]:
+    """The wall time a run log in this folder reports, in seconds.
+
+    The scripts print one summary line per solve, e.g. "Concurrent solve
+    on CVode: 1025 states, 511 saved points, t = 16.0 h, 570.1 min wall".
+    The last such line in the newest log is the run that folder is for.
+    """
+    best: tuple[float, str] | None = None
+    for log in sorted(folder.glob("*.log")):
+        try:
+            text = log.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        found = re.findall(r"([\d.]+)\s*min wall", text)
+        if found:
+            best = (float(found[-1]) * 60.0, log.name)
+    return best if best else (None, "")
 
 
 def saved_streams(key: str) -> tuple[Path | None, dict]:
@@ -146,29 +166,43 @@ def import_model(key: str, runs_dir: Path | None = None) -> str | None:
 
     model = models.MODELS.get(key)
 
-    # The JSON records the wall time of the run that wrote it. The
-    # registry records the wall time of the run the docstring quotes.
-    # Where those disagree by more than a factor of two they are not the
-    # same run, and presenting the stream values under the registry's
-    # number would date a short run as the quoted one. The import still
-    # happens -- the streams are real -- but it says so.
+    # Is this streams file from the run its folder's log describes?
     #
-    # full_recycle is the live example: results_recycle/flowsheet_streams
-    # .json carries wall_s = 191 s while run_full.log in the same folder
-    # reports 570.1 min, and flowsheet_profiles quotes 203 min, which is
-    # the D01R-at-20C variant in results_recycle_D01R20C.
+    # The scripts pass one `wall` to both print_report and save_streams,
+    # so a folder's log and its JSON must agree. Where they do not, the
+    # folder holds artifacts of two different runs and the JSON is
+    # whichever ran last -- usually a short --runtime check, whose
+    # numbers are nowhere near steady state.
+    #
+    # full/Coupled/results_recycle is the live case: the JSON says
+    # wall_s = 191 s and the log beside it says 570.1 min. Comparing
+    # them stream by stream, the specified feeds (Feed C, Feed B, A
+    # push) match to the digit while every cake is empty -- F01R cake
+    # and W02R cake are 0.52 and 0.47 g/s in the log and exactly zero
+    # in the JSON, and the whole R train carries no solid at all. That
+    # is an unconverged run, not a noisy one.
+    #
+    # The folder's own log is the authority; the registry's quoted wall
+    # time is the fallback where there is no log.
     saved_wall = saved.get("wall_s")
+    logged_wall, log_name = _logged_wall(path.parent)
     quoted_wall = (model.wall_min * 60.0) if model and model.wall_min else None
+    against, source = ((logged_wall, log_name) if logged_wall
+                       else (quoted_wall, "the registry"))
+
     mismatch = None
-    if saved_wall and quoted_wall:
-        ratio = max(saved_wall, quoted_wall) / min(saved_wall, quoted_wall)
+    if saved_wall and against:
+        ratio = max(saved_wall, against) / min(saved_wall, against)
         if ratio >= 2.0:
             mismatch = (
-                f"the streams file took {saved_wall / 60:.1f} min but the "
-                f"registry quotes {quoted_wall / 60:.0f} min for this model "
-                f"({ratio:.0f}x apart), so they are not the same run: the "
-                f"plant time shown for it is the registry's 16 h and "
-                f"not read from the file")
+                f"this streams file took {saved_wall / 60:.1f} min but "
+                f"{source} reports {against / 60:.1f} min for the same "
+                f"folder ({ratio:.0f}x apart), so they are not the same "
+                f"run. The scripts write both from one timer, so the "
+                f"folder holds two runs and this is whichever ran last "
+                f"-- most likely a short --runtime check that never "
+                f"reached steady state. Its plant time is the "
+                f"registry's 16 h and is not read from the file")
 
     config = {
         "model": key,
@@ -178,7 +212,11 @@ def import_model(key: str, runs_dir: Path | None = None) -> str | None:
         "overrides": {},
         "label": f"imported from {path.name}",
         "source": "imported",
-        "status": "ok",
+        # Not "ok": find_by_hash only offers an "ok" run as an already
+        # solved config, and a run this far from steady state must never
+        # be handed back as the answer to a 16 h request. The UI shows
+        # any other status in the run picker and the header.
+        "status": "unverified" if mismatch else "ok",
         "started": datetime.fromtimestamp(path.stat().st_mtime,
                                           timezone.utc).isoformat(
                                               timespec="seconds"),
