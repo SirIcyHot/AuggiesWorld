@@ -104,3 +104,58 @@ def test_the_title_names_the_run(exported):
 def test_it_refuses_a_run_that_is_not_there(tmp_path):
     with pytest.raises(SystemExit, match="no run"):
         standalone.build("nope", tmp_path)
+
+
+@pytest.fixture
+def small_run(tmp_path):
+    """The same minimal run as `exported`, but left on disk so payload()
+    can be called against it directly."""
+    folder = runstore.create("20260101-000000-lite-abc", tmp_path)
+    runstore.write_json(folder, "run.json", {
+        "id": "20260101-000000-lite-abc", "model": "lite", "status": "ok",
+        "runtime_s": 57600.0, "points": 11, "hash": "abc", "label": "",
+        "solver": {"integrator": "scipy"}, "overrides": {}})
+    for name, body in (("streams.json", {"species": [], "order": [],
+                                         "streams": {}, "balances": {}}),
+                       ("series.json", {"units": {}, "settling": {}}),
+                       ("units.json", {"species": [], "order": [],
+                                       "contested": {},
+                                       "captured_defaults": [],
+                                       "fingerprint": "abc", "units": {}}),
+                       ("assumptions.json", {"written": {}, "derived": [],
+                                             "argued_with": []})):
+        runstore.write_json(folder, name, body)
+    return "20260101-000000-lite-abc", tmp_path
+
+
+def test_the_export_says_which_build_made_it(small_run):
+    """A page carries the run's provenance.git_commit, which is the
+    commit the run was SOLVED at. A page can be exported from a later
+    commit, so that does not identify the build in front of you -- and
+    with several exports side by side that is the thing you need."""
+    run_id, runs = small_run
+    data = standalone.payload(run_id, runs)
+    assert data["exported"], "no export timestamp"
+    assert "ui_commit" in data and "ui_dirty" in data
+    assert isinstance(data["ui_dirty"], bool)
+
+
+def test_a_page_built_mid_edit_does_not_claim_a_clean_commit(
+        small_run, monkeypatch):
+    """git rev-parse HEAD answers the same whether or not the tree has
+    changes on top of it, so the stamp has to ask separately."""
+    from ui import export
+
+    run_id, runs = small_run
+    monkeypatch.setattr(export, "git_dirty", lambda repo=None: True)
+    assert standalone.payload(run_id, runs)["ui_dirty"] is True
+    monkeypatch.setattr(export, "git_dirty", lambda repo=None: False)
+    assert standalone.payload(run_id, runs)["ui_dirty"] is False
+
+
+def test_the_build_stamp_is_rendered_not_only_stored():
+    app = (Path(__file__).resolve().parents[2] / "Project work" / "Flowsheet"
+           / "ui" / "static" / "app.js").read_text(encoding="utf-8")
+    assert "'Page built'" in app
+    assert "'From UI commit'" in app
+    assert "uncommitted changes" in app

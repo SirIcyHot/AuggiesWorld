@@ -94,6 +94,9 @@ async function start() {
 
 function startOffline(data) {
   state.offline = true;
+  state.exported = data.exported || '';
+  state.uiCommit = data.ui_commit || '';
+  state.uiDirty = !!data.ui_dirty;
   state.models = data.models;
   state.plant = data.plant;
   state.registry = data.registry;
@@ -1778,6 +1781,21 @@ function offlineNote() {
     + 'settings each unit was built with, and the assumptions. To change '
     + 'a parameter and see what happens, open the run in the server '
     + '(python -m ui.server) where this was exported from.'));
+  // Which build produced THIS file. The run's own commit is on the
+  // Assumptions tab and is a different thing: the commit it was solved
+  // at. With several exports side by side this is what tells them
+  // apart.
+  const kv = make('dl', 'kv');
+  for (const [key, value] of [
+    ['Page built', (state.exported || '').replace('T', ' ')
+      .replace('+00:00', ' UTC') || 'unknown'],
+    ['From UI commit', ((state.uiCommit || '').slice(0, 12) || 'unknown')
+      + (state.uiDirty ? ' + uncommitted changes' : '')],
+  ]) {
+    kv.appendChild(make('dt', null, key));
+    kv.appendChild(make('dd', null, value));
+  }
+  panel.appendChild(kv);
   return panel;
 }
 

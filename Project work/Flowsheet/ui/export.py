@@ -63,6 +63,22 @@ def git_commit(repo: Path | None = None) -> str | None:
     return out.stdout.strip() or None
 
 
+def git_dirty(repo: Path | None = None) -> bool:
+    """Does the checkout have changes the commit does not describe?
+
+    Without this, a page built mid-edit stamps itself with the last
+    commit and looks like that build, which is wrong precisely while
+    you are iterating and comparing exports.
+    """
+    repo = repo or models.PROJECT_DIR
+    try:
+        out = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return bool(out.stdout.strip())
+
+
 def provenance(wall_s: float | None = None,
                started: str | None = None) -> dict:
     pharmapy = None

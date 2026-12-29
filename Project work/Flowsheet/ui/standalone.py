@@ -29,7 +29,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import layout, models, prove, registry, runstore, server
+from . import export, layout, models, prove, registry, runstore, server
 
 STATIC = Path(__file__).resolve().parent / "static"
 
@@ -57,6 +57,13 @@ def payload(run_id: str, runs_dir: Path | None = None) -> dict:
         "plant": layout.plant(),
         "registry": built,
         "exported": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        # The commit of the code that BUILT this page, which is not the
+        # run's provenance.git_commit -- that is the commit the run was
+        # solved at, and the page can be exported from a later one. With
+        # several exports in a folder this is the only way to tell which
+        # build of the UI you are looking at.
+        "ui_commit": export.git_commit() or "",
+        "ui_dirty": export.git_dirty(),
     }
 
 
