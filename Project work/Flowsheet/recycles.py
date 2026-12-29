@@ -81,10 +81,17 @@ def recycle_share(filtrate_j, target_j, fraction=None):
     fraction = RECYCLE_FRACTION if fraction is None else fraction
     filtrate_j = np.maximum(np.asarray(filtrate_j, dtype=float), 0.0)
     target_j = np.asarray(target_j, dtype=float)
+    # No boolean-mask indexing and no branch: target_j[over] has a length
+    # that depends on the values, which a trace cannot record. Over the
+    # whole array instead, with inf where the species is not over -- so
+    # min() is inf when nothing is over and the minimum() falls back to
+    # `fraction`, which is what the branch did. Where a species IS over,
+    # fraction * filtrate > target, so its ratio is below fraction and
+    # the minimum() picks it. Identical either way.
     over = (target_j > 0.0) & (fraction * filtrate_j > target_j)
-    if not over.any():
-        return float(fraction)
-    return float(np.min(target_j[over] / filtrate_j[over]))
+    safe = np.where(filtrate_j > 0.0, filtrate_j, 1.0)
+    return np.minimum(np.min(np.where(over, target_j / safe, np.inf)),
+                      fraction)
 
 
 def whole_recycle(filtrate_j, target_j, fraction=None):
@@ -109,11 +116,16 @@ def split_ab(liquid_j, names):
 
 def mixed_temp(parts):
     """Mass-weighted temperature of (temp, mass_j) parts."""
-    masses = [float(np.sum(m)) for _, m in parts]
+    # as_float, not float: it converts exactly as float() did outside a
+    # trace -- so the arithmetic here is bit-for-bit what it was -- and
+    # lets a tracer through. where(), not a branch; safe keeps the
+    # unused side finite.
+    masses = [np.as_float(np.sum(m)) for _, m in parts]
     total = sum(masses)
-    if total <= 0.0:
-        return float(parts[0][0])
-    return sum(float(t) * m for (t, _), m in zip(parts, masses)) / total
+    safe = np.where(total > 0.0, total, 1.0)
+    weighted = sum(np.as_float(t) * m
+                   for (t, _), m in zip(parts, masses)) / safe
+    return np.where(total > 0.0, weighted, np.as_float(parts[0][0]))
 
 
 # ------------------------------------------------------------ the CR01H feed
@@ -163,12 +175,12 @@ class RecycleFeed(CoupledInlet):
         temp, liquid = self.filtrate()
         liquid = np.maximum(np.asarray(liquid, dtype=float), 0.0)
         share = recycle_share(liquid, self.target)
-        self._last_split = (share, float(liquid.sum()))
-        return {"temp": float(temp), "recycle": share * liquid}
+        self._last_split = (share, np.as_float(liquid.sum()))
+        return {"temp": np.as_float(temp), "recycle": share * liquid}
 
     @staticmethod
     def physical(values):
-        return {"temp": float(values["temp"]),
+        return {"temp": np.as_float(values["temp"]),
                 "recycle": np.maximum(np.asarray(values["recycle"],
                                                  dtype=float), 0.0)}
 
@@ -178,17 +190,23 @@ class RecycleFeed(CoupledInlet):
         recycled = np.maximum(values["recycle"], 0.0)
         fresh = makeup(self.target, recycled)
         mixed = fresh + recycled
-        total = float(mixed.sum())
+        total = np.as_float(mixed.sum())
         self.served = SimpleNamespace(temp=values["temp"], recycled=recycled,
                                       fresh=fresh)
-        if self._last_split is not None:
+        # The split log is for the report, and a trace runs once on
+        # symbols that are not a time step -- recording those would put
+        # tracers in the log and plot nonsense. is_traced is xp's own
+        # escape hatch for exactly this.
+        if self._last_split is not None and not np.is_traced(
+                (time, self._last_split)):
             self.share_log.append((float(time), *self._last_split))
+        safe = np.where(total > 0.0, total, 1.0)
         return {
             "temp": mixed_temp([(self.feed_temp, fresh),
                                 (values["temp"], recycled)]),
             "mass_flow": total,
-            "mass_frac": (mixed / total if total > 0
-                          else self.target / self.target.sum()),
+            "mass_frac": np.where(total > 0.0, mixed / safe,
+                                  self.target / self.target.sum()),
         }
 
     def __deepcopy__(self, memo):
