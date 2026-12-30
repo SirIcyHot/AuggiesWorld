@@ -159,6 +159,23 @@ MODELS: dict[str, Model] = {
                         "digit. Choose casadi on the Solver tab.",
                   recommended="fast on casadi",
                   scipy_impractical=True),
+    "full_nutsche": Model(
+        "full_nutsche", "full", "Coupled", module="Flowsheet_nutsche",
+        adapter="full", wall_min=168.0, wall_on="casadi", states=1556,
+        scipy_impractical=True,
+        notes="The full model with the two Nutsche filter pairs in place "
+              "of all four ContinuousFilters: N01HA/N01HB on CR02H and "
+              "N01RA/N01RB on D01R, each pair tiling the cycle so the "
+              "feed never stops. D02H and D02R are gone -- a Nutsche "
+              "washes the cake it just made -- while D01H and D03R stay, "
+              "because D03R gives every species its own kinetics and that "
+              "is what keeps J solid. Reports every 30 s, not 120 s, and "
+              "every rate is a cycle mean: a vessel fed by a Nutsche "
+              "spikes at each discharge, D01H's outlet by 130 % of its "
+              "own mean. Measured 10 h of plant in 105 min on casadi; "
+              "the 16 h figure here is extrapolated from that, not "
+              "measured, and no run has yet reached 16 h.",
+        recommended="the filters you are costing"),
     "full_mom": Model("full_mom", "full", "Coupled", module="Flowsheet_mom",
                       adapter="full", wall_min=8.5, states=159,
                       notes="Population balances as moments mu0..mu3."),

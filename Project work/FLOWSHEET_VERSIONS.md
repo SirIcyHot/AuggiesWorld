@@ -118,6 +118,8 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
 | `full/Coupled/Flowsheet_alg.py` | **Whole flowsheet:** all 8 vessels in one, links as algebraic states (IDA) |
 | `full/Coupled/Flowsheet_mom.py`, `_mom_dae.py`, `_mom_alg.py` | **Whole flowsheet:** all 8 vessels in one, on moments |
 | `full/Coupled/Flowsheet_preconditioned_archive.py` | **Whole flowsheet:** all 8 vessels in one (archived) |
+| `full/Coupled/Flowsheet_nutsche.py` | **Whole flowsheet:** 10 members -- the 8 vessels less D02H and D02R, plus two Nutsche pairs |
+| `full/Coupled/Flowsheet_cfilter.py`, `Flowsheet_recycle_cfilter.py` | **Whole flowsheet:** all 8 vessels in one, frozen with ContinuousFilter (archived) |
 | `flowsheet_visual.py` | Not a model: draws each model's map from its saved streams (re-solves `full/Coupled/Flowsheet.py` only with `--solve`) |
 | `full/Sequential/Flowsheet.py` | **Individual:** one per unit, 8 in sequence |
 | `full/Sequential/Flowsheet_direct.py` | **Individual:** one per unit, 8 in sequence |
@@ -216,6 +218,73 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
   was slower than plain GMRES.
 - **Not maintained.** It predates CR02R (it still has R02R) and does not
   follow `Flowsheet.py`. Results would go to `results_preconditioned/`.
+
+#### `full/Coupled/Flowsheet_nutsche.py` — Nutsche filters instead of ContinuousFilters
+- **Coupling:** one ConcurrentVessel. **Solids:** population balances.
+- Patches `Flowsheet.py` and drives its `build_flowsheet`, as the other
+  variants do. Ten members: `CR01H, CR02H, N01HA, N01HB, D01H, CR02R, D01R,
+  N01RA, N01RB, D03R`.
+- **All four ContinuousFilters are gone.** No `build_filter()` call survives.
+  `F01H` and `F01R` are still imported, but only for database lookups
+  (`solid_density`, `mixed_density`, `solid_densities`,
+  `crystal_number_flow`).
+- **Two chambers per position**, offset by one fill, so the feed never stops:
+  `switch_feed` on the H pair, and the R pair hand-wired (below). D02H and
+  D02R are gone with their filters -- a Nutsche washes the cake it just made,
+  so there is no intermediate cake and no separate wash vessel.
+- **D01H and D03R stay.** Folding them in as `resuspend` steps was considered
+  and only half of it works. D01H would fit: it dissolves 0.14 % of the F it
+  carries (0.3567 g/s solid in, 0.3562 out), so it is a resuspension already.
+  D03R cannot: it dissolves D and E while J stays solid, and a `resuspend`
+  step carries ONE `dissolution_rate` for the ONE solid phase a Nutsche has.
+  Keeping D01H also keeps CR02R's buffer -- without it CR02R would take a
+  pulse every 300 s.
+- **The R side needs two couplings, the H side none.** D01R carries three
+  solid phases and a Nutsche carries one, so::
+
+      D01R (3 solids) --merge--> N01R (1 mixed) --split--> D03R (3 solids)
+
+  `MergedCakeInlet` merges, `MixedCakeInlet` splits. The split is
+  `D03R.split_cake`'s own formula, `n_i = n_mix . w_i . rho_mix / rho_i`,
+  whose factors sum to 1.000 so the cake's volume is unchanged and each
+  species carries its share of the mass. The merge is `n_mix = sum_i n_i
+  rho_i / rho_mix`, which keeps the total crystal mass exact.
+  `MergedCakeInlet` subclasses `SlurryInlet`, not `SwitchedInlet`, because a
+  vessel's `outlet_values()` publishes solid 0 only -- a plain
+  `SwitchedInlet` on D01R would silently drop E and J -- and it applies the
+  feed valve itself through `xp.of_time`, with `check_switching` still called
+  on the pair.
+- **Reports every 30 s (`REPORT_STEP`), not 120 s, and every rate is a cycle
+  mean.** A vessel fed by a Nutsche does not run steadily, it spikes at each
+  discharge: D01H's outlet was measured swinging 130 % of its own cycle mean,
+  0.502 g/s between discharges against 1.44 g/s at one. The base's 120 s grid
+  puts five points in a 600 s cycle and either lands on a spike or misses it.
+- **Its own `stream_table`, `UNIT_BALANCES`, `PLANT_IN` and `PLANT_OUT`**, since
+  the base's call `filter_streams` on the four filters. Cake rows come from
+  `cycle_log`'s last complete cycle (cycle-exact, no startup); filtrate rows
+  from the cumulative receiver totals divided by elapsed time (exact
+  integrals, but averaged over the whole run, startup included). Read a
+  filtrate row against its balance, not on its own.
+- **Solves on casadi; SciPy cannot carry it** (still inside two cycles after
+  10 min). 1556 states. Measured 10 h of plant in 105 min. **No run has yet
+  reached 16 h** -- it needs about 2.8 h, past the limit available here.
+- Chamber closure is machine-precision: balances 1e-14 to 1e-16, and crystal
+  mass across the couplings closes to -2.2e-13 g on the H pair and
+  +4.3e-16 g on the R pair.
+- **Open:** both ContinuousFilters assumed `SOLIDS_LOSS = 0.01` where a
+  Nutsche loses none, so the swap changes the product rate by about 1 %.
+
+#### `full/Coupled/Flowsheet_cfilter.py`, `Flowsheet_recycle_cfilter.py` — archived, ContinuousFilter
+- **Coupling:** one ConcurrentVessel. Frozen copies of `Flowsheet.py` and
+  `Flowsheet_recycle.py` as they stood at `33536ea`, kept so the
+  ContinuousFilter pair survives the Nutsche swap.
+- They sit in the SAME directory as the live pair on purpose: `HERE =
+  Path(__file__).resolve().parent` and `PROJECT = HERE.parents[2]`, so a
+  subfolder would break every unit import.
+- `Flowsheet_recycle_cfilter.py` loads the ARCHIVED base, not the live one,
+  so the pair stays self-consistent. Verified to carry the same eight
+  members, the same `RUNTIME`, `SOLVER_OPTIONS` and `UNIT_BALANCES` as the
+  live pair.
 
 #### `full/Sequential/Flowsheet.py` — population balances, sequential (was `Flowsheet_sequential/Flowsheet_sequential.py`)
 - **Coupling:** one ConcurrentVessel per unit. **Solids:** population balances.
@@ -1508,3 +1577,33 @@ slowest, the compile dominating a run this short.
 All nine suites after the continuous work: 141 passed, 767.56 s. Three
 modules now trace - NutscheFilter_Refactored, CarouselFilter_Refactored and
 continuous_filter_mpv - and nothing is committed.
+
+**2026-12-30 - Nutsche filters wired into the full flowsheet.** New
+`full/Coupled/Flowsheet_nutsche.py`: both pairs in, all four
+ContinuousFilters out, D01H and D03R kept. New `N01H/` and `N01R/` hold the
+standalone chamber studies the wiring was built on, and
+`Flowsheet_cfilter.py` / `Flowsheet_recycle_cfilter.py` archive the
+ContinuousFilter pair at `33536ea`.
+
+The R side turned out to need a pair of couplings rather than one, because
+D01R carries three solid phases and a Nutsche carries one: `MergedCakeInlet`
+on the way in, `MixedCakeInlet` on the way out. Collapsing D03R to one mixed
+population instead would have undone `7cc2975`, since each species carries
+its own `CrystKinetics` and that is what keeps J solid.
+
+Two measurements worth keeping. The chambers reproduce the standalone
+studies: N01H 109.289 g per cake at LOD 0.1545 against phase 0's 109.2897 g
+and 0.1502, N01R at LOD 0.0666 against 0.0667 -- so `F01H.CAKE_MOISTURE =
+0.15` is vindicated by cake physics while `F01R`'s 0.30 is about 4.5x too
+wet. And a vessel fed by a Nutsche spikes: D01H's outlet swings 130 % of its
+own cycle mean. The first 10 h checkpoint reported D01H 77 % above the base
+purely because every checkpoint fell on a multiple of 7200 s -- twelve whole
+cycles -- and so sampled just after a discharge every time, measured at
++100.5 % of the mean. The balances caught it; the fix was to cycle-average
+the vessel outlets as the cakes already were, and to report every 30 s.
+
+Everything upstream of the chambers agrees with the base to 0.03 %, CR01H's
+closure matching the repository's own IDA run digit for digit. Downstream is
+not yet comparable: no run has reached 16 h, which needs about 2.8 h of wall
+against the 2 h available, and the 10 h checkpoint predates the averaging
+fix. 192 UI tests and 7 coupling tests pass.

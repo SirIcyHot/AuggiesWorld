@@ -153,7 +153,8 @@ def test_the_models_worth_recommending_say_why(ui):
 
     flagged = {key: model.recommended
                for key, model in models.MODELS.items() if model.recommended}
-    assert set(flagged) == {"lite_recycle", "full_recycle", "full"}
+    assert set(flagged) == {"lite_recycle", "full_recycle", "full",
+                            "full_nutsche"}
     # full_recycle is the only runnable model with both population
     # balances and the recycle, which is what a CSD-driven filtration
     # calculation needs.
@@ -234,7 +235,10 @@ def test_the_models_scipy_cannot_carry_are_marked(ui):
     from ui import models
 
     marked = {k for k, m in models.MODELS.items() if m.scipy_impractical}
-    assert marked == {"full", "full_recycle", "full_dae"}
+    # full_nutsche joins them by measurement, not by family: SciPy was
+    # still inside two of its cycles after 10 minutes, where casadi does
+    # 10 h of plant in 105 min.
+    assert marked == {"full", "full_recycle", "full_dae", "full_nutsche"}
     assert not models.MODELS["full_direct"].scipy_impractical
     assert not models.MODELS["full_mom"].scipy_impractical
 

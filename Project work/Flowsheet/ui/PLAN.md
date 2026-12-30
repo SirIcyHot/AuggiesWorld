@@ -230,14 +230,14 @@ and belong in the scripts.
 Each phase ends with something you can look at, and I will not start the next
 until the previous one is verified.
 
-**Phase 0 — data contract.** `export.py` + `series.py`: turn a solved
+**Phase 0 — data contract.** *(done)* `export.py` + `series.py`: turn a solved
 flowsheet into `streams.json`, `units.json`, `series.json` and `report.txt`,
 reusing the `flowsheet_map_cache.json` shape so the existing visual script and
 the UI read one format. Backfill the exporter over the saved runs so there is
 data to build against. *Verified by:* schema test, plus the exported streams
 matching `print_report` to the last digit.
 
-**Phase 1 — read-only UI.** All six tabs over a saved run, no Run button.
+**Phase 1 — read-only UI.** *(done)* All six tabs over a saved run, no Run button.
 Already useful: the stream table, the profiles and the assumptions in one
 place. *Verified by:* it renders the saved `full` run and the saved `lite` run,
 and the numbers match the saved JSON.

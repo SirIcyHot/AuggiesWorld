@@ -599,6 +599,50 @@ def pair_streams(cv, side, species, elapsed):
     return out
 
 
+#: Report step for this variant [s]. The base reports every 120 s, which
+#: is useless here: a vessel fed by a Nutsche does not run at a steady
+#: rate, it spikes at each discharge. D01H's outlet was MEASURED swinging
+#: 130 % of its own cycle mean -- 0.502 g/s between discharges, 1.44 g/s
+#: at one -- and a 120 s grid puts only five points in a 600 s cycle, so
+#: it either lands on a spike or misses it. 30 s gives twenty, and matches
+#: maxh = 15 s at two integrator steps per reported point.
+REPORT_STEP = 30.0
+RUNTIME = BASE.RUNTIME
+#: ui.runner._default_points reads this off the module, so the variant
+#: reports on its own grid rather than inheriting the base's 481 points.
+REPORT_POINTS = int(round(RUNTIME / REPORT_STEP)) + 1
+
+
+def cycle_mean(base, unit, species, cycle=None):
+    """A vessel's outlet averaged over the last whole cycle [kg/s].
+
+    Downstream of a Nutsche this is the only honest way to state a rate.
+    Reading the outlet at one instant is what made the first 10 h
+    checkpoint report D01H 77 % above the base: every checkpoint fell on a
+    multiple of 7200 s, which is exactly twelve cycles, so every one of
+    them sampled just after a discharge -- MEASURED at +100.5 % of the
+    cycle mean. The cakes were already averaged this way; the vessels were
+    not, and mixing the two bases is what the balances caught.
+    """
+    cycle = CYCLE_TIME if cycle is None else cycle
+    time = np.asarray(unit.result.time, dtype=float)
+    window = time >= time.max() - cycle
+    if window.sum() < 2:
+        return base.from_outlet(base.outlet_at(unit), species)
+    index = np.flatnonzero(window)
+    entries = [base.from_outlet(base.outlet_at(unit, int(i)), species)
+               for i in index]
+    # Trapezoid over the window, so an uneven grid cannot bias it.
+    span = time[index]
+    weight = np.gradient(span)
+    weight = weight / weight.sum()
+    liquid = sum(w * np.ravel(e.liquid) for w, e in zip(weight, entries))
+    solids = {s: float(sum(w * e.solids[s] for w, e in zip(weight, entries)))
+              for s in species}
+    temp = float(sum(w * e.temp for w, e in zip(weight, entries)))
+    return base.stream(temp, liquid, solids.items())
+
+
 def stream_table(cv, elapsed=None) -> dict:
     """Every stream at the final time, in process order.
 
@@ -611,9 +655,8 @@ def stream_table(cv, elapsed=None) -> dict:
     """
     elapsed = float(BASE.RUNTIME if elapsed is None else elapsed)
     names = BASE.species_names()
-    entries = {name: BASE.from_outlet(
-        BASE.outlet_at(unit), BASE.UNIT_CRYSTALS.get(
-            name, tuple(BASE.D03R.CRYSTAL_SPECIES)))
+    entries = {name: cycle_mean(BASE, unit, BASE.UNIT_CRYSTALS.get(
+        name, tuple(BASE.D03R.CRYSTAL_SPECIES)))
         for name, unit in cv.members.items()
         if not isinstance(unit, NutscheFilter)}
     h = pair_streams(cv, "H", ("F",), elapsed)
