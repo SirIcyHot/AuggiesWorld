@@ -713,3 +713,50 @@ UNIT_BALANCES = {
              ("N01R cake", "Filtrate 2", "N01R wash filtrate")),
     "D03R": (("N01R cake", "Feed L"), ("D03R product",)),
 }
+
+
+def pulse_stats(cv, cycle=None):
+    """How hard each vessel downstream of a chamber pulses [kg/s].
+
+    The cycle mean in ``stream_table`` is the right quantity to compare
+    with the base -- at steady state it must equal the base's steady rate,
+    or mass is not conserved -- but on its own it HIDES the thing that
+    makes this flowsheet different from the base, so it is reported
+    alongside the peak rather than instead of it.
+
+    The pulse is real, not an artefact of reporting. MEASURED on D01H:
+    the vessel holds its volume to 1.85 % over a cycle while its outlet
+    flow swings 185 %, so it is passing the discharge straight through.
+    Charging it ten times as much barely helps -- 186 % to 165 %, with the
+    volume held to 0.61 % -- because a constant-volume vessel damps
+    composition, not flow. Damping the flow would need surge volume with
+    the level free to move, which is a different vessel, not a bigger
+    charge.
+
+    So: `mean` is what to compare, `peak` and `swing_pct` are what to
+    design for, and a downstream vessel sized on the mean alone would be
+    undersized by `peak / mean`.
+    """
+    cycle = CYCLE_TIME if cycle is None else cycle
+    out = {}
+    for name, unit in cv.members.items():
+        if isinstance(unit, NutscheFilter):
+            continue
+        species = BASE.UNIT_CRYSTALS.get(
+            name, tuple(BASE.D03R.CRYSTAL_SPECIES))
+        time = np.asarray(unit.result.time, dtype=float)
+        window = np.flatnonzero(time >= time.max() - cycle)
+        if window.size < 2:
+            continue
+        totals = np.array([
+            BASE.total(BASE.from_outlet(BASE.outlet_at(unit, int(i)), species))
+            for i in window])
+        mean = float(totals.mean())
+        out[name] = {
+            "mean": mean, "peak": float(totals.max()),
+            "trough": float(totals.min()),
+            "swing_pct": (float(totals.max() / totals.min() - 1.0) * 100.0
+                          if totals.min() > 0 else None),
+            "peak_over_mean": float(totals.max() / mean) if mean else None,
+            "points_in_cycle": int(window.size)}
+    return out

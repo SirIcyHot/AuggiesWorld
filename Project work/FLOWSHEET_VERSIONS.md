@@ -254,11 +254,43 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
   `SwitchedInlet` on D01R would silently drop E and J -- and it applies the
   feed valve itself through `xp.of_time`, with `check_switching` still called
   on the pair.
-- **Reports every 30 s (`REPORT_STEP`), not 120 s, and every rate is a cycle
-  mean.** A vessel fed by a Nutsche does not run steadily, it spikes at each
-  discharge: D01H's outlet was measured swinging 130 % of its own cycle mean,
-  0.502 g/s between discharges against 1.44 g/s at one. The base's 120 s grid
-  puts five points in a 600 s cycle and either lands on a spike or misses it.
+- **Reports every 30 s (`REPORT_STEP`), not 120 s.** The base's 120 s grid
+  puts five points in a 600 s cycle and either lands on a spike or misses it;
+  30 s gives twenty, and matches `maxh = 15 s` at two integrator steps per
+  reported point.
+- **The discharge pulse is REAL, and a bigger charge does not absorb it.**
+  A vessel fed by a Nutsche does not run steadily: D01H's outlet sits at
+  0.502 g/s between discharges and spikes to 1.44 g/s at one, twice a cycle
+  as the two chambers alternate. Measured, with D01H charged as built and at
+  ten times that:
+
+  | D01H charge | `vessel_vol` swing | outlet flow swing |
+  |---|---|---|
+  | 1 kg (as built) | 1.85 % | 185.3 % |
+  | 10 kg | 0.61 % | 164.6 % |
+
+  Ten times the charge moves the pulse only from 186 % to 165 %, and the
+  first column says why: the vessel holds its VOLUME nearly constant, so
+  whatever enters leaves, and the outlet flow is slaved to the inlet. A
+  bigger tank damps composition, not flow. Damping the flow needs surge
+  volume with the level free to rise and fall -- a different vessel
+  configuration, not a larger charge -- so **increasing the dissolver
+  charge is not the fix**, and the pulse propagates downstream by design.
+- **Rates are cycle means, and this is a reporting choice that must be read
+  as one.** At steady state a cycle mean MUST equal the base's steady rate
+  or mass is not conserved, so it is the quantity to compare -- but it hides
+  the pulse, which is the thing that makes this flowsheet different. So
+  `pulse_stats()` reports `peak`, `trough`, `swing_pct` and `peak_over_mean`
+  beside the mean. Compare on the mean; **size equipment on the peak.** A
+  downstream vessel sized on the mean alone is undersized by `peak / mean`.
+- **What the first 10 h checkpoint's "+76.61 % on D01H out" actually was.**
+  Not a mechanism: a peak compared against a mean. It breaks down as
+  +0.7045 g/s, being +0.3130 g/s of solid F (0.6692 against 0.3562) and
+  +0.3913 g/s of dissolved H (0.9471 against 0.5558) -- the cake and its
+  held wash solvent, each roughly doubled, which is exactly one discharge
+  passing through. Every checkpoint fell on a multiple of 7200 s, twelve
+  whole cycles, so every one sampled just after a discharge, measured at
+  +100.5 % of the cycle mean.
 - **Its own `stream_table`, `UNIT_BALANCES`, `PLANT_IN` and `PLANT_OUT`**, since
   the base's call `filter_streams` on the four filters. Cake rows come from
   `cycle_log`'s last complete cycle (cycle-exact, no startup); filtrate rows
@@ -271,8 +303,22 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
 - Chamber closure is machine-precision: balances 1e-14 to 1e-16, and crystal
   mass across the couplings closes to -2.2e-13 g on the H pair and
   +4.3e-16 g on the R pair.
-- **Open:** both ContinuousFilters assumed `SOLIDS_LOSS = 0.01` where a
-  Nutsche loses none, so the swap changes the product rate by about 1 %.
+- **Nutsche TODO** (opened 2026-12-30):
+  - [ ] **Solids loss.** Both ContinuousFilters assumed `SOLIDS_LOSS = 0.01`
+        where a Nutsche loses none, so the swap changes the product rate by
+        about 1 %. Decide whether the Nutsche should lose fines through the
+        cloth (the Carousel TODO's phase 4 asks the same question) or whether
+        the filters' 1 % was always an allowance rather than a measurement.
+  - [ ] **Surge capacity for the discharge pulse.** The pulse is real and a
+        bigger dissolver charge does not absorb it (above). If the real plant
+        is not meant to pass a 185 % flow swing to CR02R, that needs a surge
+        vessel with a level-free outlet, which this flowsheet has nowhere.
+  - [ ] **A 16 h run.** None has finished: it needs about 2.8 h of wall
+        against the 2 h available here. 10 h reaches in about 105 min.
+  - [ ] **`F01R.CAKE_MOISTURE`.** The R cake comes out at LOD 0.0666 against
+        the 0.30 assumed, about 4.5x too wet, on a 2.5 mm cake.
+  - [ ] **Re-export the R-side CSD.** `W01R/design_feed_csd.json` recorded
+        J's shape when J was effectively absent, before `7cc2975`.
 
 #### `full/Coupled/Flowsheet_cfilter.py`, `Flowsheet_recycle_cfilter.py` — archived, ContinuousFilter
 - **Coupling:** one ConcurrentVessel. Frozen copies of `Flowsheet.py` and

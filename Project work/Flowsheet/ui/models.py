@@ -170,9 +170,13 @@ MODELS: dict[str, Model] = {
               "washes the cake it just made -- while D01H and D03R stay, "
               "because D03R gives every species its own kinetics and that "
               "is what keeps J solid. Reports every 30 s, not 120 s, and "
-              "every rate is a cycle mean: a vessel fed by a Nutsche "
-              "spikes at each discharge, D01H's outlet by 130 % of its "
-              "own mean. Measured 10 h of plant in 105 min on casadi; "
+              "every rate is a cycle mean, reported beside the peak: a "
+              "vessel fed by a Nutsche spikes at each discharge, D01H's "
+              "outlet flow by 185 % of trough. That pulse is real -- the "
+              "vessel holds its volume to 1.85 %, so the outlet tracks the "
+              "inlet, and charging it 10x only moves the swing to 165 %. "
+              "Compare on the mean; size on the peak. Measured 10 h of "
+              "plant in 105 min on casadi; "
               "the 16 h figure here is extrapolated from that, not "
               "measured, and no run has yet reached 16 h.",
         recommended="the filters you are costing"),

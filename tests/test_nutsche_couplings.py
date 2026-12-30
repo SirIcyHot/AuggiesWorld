@@ -147,3 +147,27 @@ def test_every_balance_row_is_a_plant_row_or_a_unit_outlet(nutsche):
     for unit, (ins, _) in nutsche.UNIT_BALANCES.items():
         for row in ins:
             assert row in produced, f"{unit} is fed by {row}, which nothing makes"
+
+
+def test_the_report_step_resolves_a_cycle(nutsche):
+    """120 s puts five points in a 600 s cycle and the discharge spike is
+    60-90 s wide, so it is either hit or missed. 30 s gives twenty."""
+    assert nutsche.REPORT_STEP == 30.0
+    points_per_cycle = nutsche.CYCLE_TIME / nutsche.REPORT_STEP
+    assert points_per_cycle >= 20
+    # ui.runner._default_points reads this off the module
+    assert nutsche.REPORT_POINTS == int(
+        round(nutsche.RUNTIME / nutsche.REPORT_STEP)) + 1
+
+
+def test_the_pulse_is_reported_beside_the_mean(nutsche):
+    """A cycle mean is what compares with the base, but on its own it
+    hides the pulse, so pulse_stats keeps the peak alongside."""
+    assert callable(nutsche.pulse_stats)
+    doc = nutsche.pulse_stats.__doc__
+    # the measurement that says a bigger charge is NOT the fix, so it
+    # cannot be quietly lost: 1.85 % volume against 185 % flow, and 165 %
+    # still at ten times the charge.
+    for fact in ("1.85", "185", "165", "surge"):
+        assert fact in doc, fact
+    assert "size for" in doc or "design for" in doc
