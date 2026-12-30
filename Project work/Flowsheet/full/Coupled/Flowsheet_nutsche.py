@@ -76,6 +76,7 @@ import time as clock
 from pathlib import Path
 
 from PharmaPy import xp as np  # numpy outside a trace
+from PharmaPy import xp  # for of_time, which a trace needs for the valve
 
 from PharmaPy.ConcurrentVessel import StreamLink
 from PharmaPy.Mechanisms import OneDFVMMechanism
@@ -88,7 +89,8 @@ sys.path.insert(0, str(PROJECT.parent / "CustomUnitOps"))
 
 from flowsheet_tiers import load  # noqa: E402
 from NutscheFilter_Refactored import (NutscheFilter, Step,  # noqa: E402
-                                      switch_feed)
+                                      check_switching, switch_feed)
+from continuous_filter import SlurryFlow, stream_from_flow  # noqa: E402
 
 #: The base flowsheet, loaded at import because MixedCakeInlet has to
 #: subclass its AlgebraicInlet -- a plain object in a DynamicInlet slot is
@@ -161,7 +163,7 @@ CHAMBERS = {"H": ("N01HA", "N01HB"), "R": ("N01RA", "N01RB")}
 #: or its volume exact, not both, whenever the live D/E/J split drifts
 #: from R_CRYSTAL_SHARES. Mass is the one to keep: the flowsheet's
 #: balances are in mass.
-NUTSCHE_SIDES = ("H",)
+NUTSCHE_SIDES = ("H", "R")
 
 #: The R cake's crystal composition, by mass. A Nutsche fixes its solid
 #: composition at build time (``cake.solid_frac`` is read once from the
@@ -272,8 +274,10 @@ def chamber(base, side: str, start_time: float) -> NutscheFilter:
     else:
         species = tuple(base.D03R.CRYSTAL_SPECIES)
         grid, solvent = base.R_CRYSTAL_SIZE_GRID, "H"
+        # Weighted by the real D/E/J split, not equally: this density is
+        # what MergedCakeInlet divides by to keep the cake's mass exact.
         density = base.F01R.mixed_density(
-            {s: 1.0 for s in species},
+            {s: R_CRYSTAL_SHARES[s] for s in species},
             base.F01R.solid_densities(base.DB_PATH, species))
 
     unit = NutscheFilter(
@@ -323,16 +327,16 @@ def build_flowsheet(base):
         makeup=base.CR02R.makeup_stream(names)))
     d01r = base.with_true_slurry_feed(
         base.D01R.build_crystallizer(base.product_template(names)))
-    d02r = base.with_true_slurry_feed(
-        base.D02R.build_dissolver(base.cake_template_r(names, base.D02R)))
     d03r = base.with_true_slurry_feed(
         base.D03R.build_dissolver(base.cake_template_r(names, base.D03R)))
 
     members = {"CR01H": cr01, "CR02H": cr02}
     for name, start in zip(CHAMBERS["H"], (0.0, FILL_TIME)):
         members[name] = chamber(base, "H", start)
-    members.update({"D01H": d01h, "CR02R": cr02r, "D01R": d01r,
-                    "D02R": d02r, "D03R": d03r})
+    members.update({"D01H": d01h, "CR02R": cr02r, "D01R": d01r})
+    for name, start in zip(CHAMBERS["R"], (0.0, FILL_TIME)):
+        members[name] = chamber(base, "R", start)
+    members["D03R"] = d03r
 
     cv = base.ConcurrentVessel(
         members,
@@ -357,16 +361,62 @@ def build_flowsheet(base):
     base.attach(cv, StreamLink("CR02R", "D01R", inlet=0, name="CR02R->D01R"),
                 base.SlurryInlet(cr02r, base.D01R.SOLID_SPECIES),
                 base.product_template(names))
-    # The R side keeps its ContinuousFilter splits; see NUTSCHE_SIDES.
-    base.attach(cv, StreamLink("D01R", "D02R", inlet=0, name="F01R"),
-                base.SlurryInlet(d01r, base.D02R.CRYSTAL_SPECIES,
-                                 base.F01R.build_filter()),
-                base.cake_template_r(names, base.D02R))
-    base.attach(cv, StreamLink("D02R", "D03R", inlet=0, name="F02R"),
-                base.SlurryInlet(d02r, base.D03R.CRYSTAL_SPECIES,
-                                 base.F02R.build_filter()),
-                base.cake_template_r(names, base.D03R))
+    # The R pair. switch_feed cannot be used: it installs its own
+    # SwitchedInlet, and this link needs the three-solid read as well as
+    # the valve, so MergedCakeInlet does both. The guarantee switch_feed
+    # enforces is kept by calling its checker directly.
+    species = tuple(base.D03R.CRYSTAL_SPECIES)
+    densities = base.F01R.solid_densities(base.DB_PATH, species)
+    r_chambers = [members[name] for name in CHAMBERS["R"]]
+    check_switching([unit.schedule for unit in r_chambers],
+                    list(CHAMBERS["R"]))
+    for name, unit in zip(CHAMBERS["R"], r_chambers):
+        base.attach(
+            cv, StreamLink("D01R", name, inlet=None, name=f"D01R->{name}",
+                           # Bookkeeping only, as switch_feed does it:
+                           # _check_links refuses links summing to more than
+                           # all of a source's outlet, while the real
+                           # metering is the feed valve in the coupling.
+                           fraction=1.0 / len(CHAMBERS["R"])),
+            MergedCakeInlet(d01r, species, unit.schedule,
+                            float(unit.Phases[1].getDensity()), densities),
+            r_feed_template(base, names))
+    # ... and out again, split back into D03R's three solids.
+    for name, inlet in zip(CHAMBERS["R"], (0, None)):
+        base.attach(
+            cv, StreamLink(name, "D03R", inlet=inlet, name=f"{name} cake"),
+            MixedCakeInlet(members[name], species, R_CRYSTAL_SHARES,
+                           densities),
+            base.cake_template_r(names, base.D03R))
     return cv
+
+
+def r_feed_template(base, names) -> object:
+    """Inlet template for an R chamber: a liquid and ONE mixed solid.
+
+    attach builds the sink's connection from this rather than from a copy
+    of the source's outlet, which is the whole point -- D01R's outlet
+    carries three solids and the chamber has one phase to put them in.
+    """
+    species = tuple(base.D03R.CRYSTAL_SPECIES)
+    liquid = np.zeros(len(names))
+    liquid[names.index("H")] = 1.0e-4
+    solid_frac = np.zeros(len(names))
+    for name, share in R_CRYSTAL_SHARES.items():
+        solid_frac[names.index(name)] = share
+    density = base.F01R.mixed_density(
+        {s: R_CRYSTAL_SHARES[s] for s in species},
+        base.F01R.solid_densities(base.DB_PATH, species))
+    flow = SlurryFlow(
+        path_thermo=str(base.DB_PATH), name_species=list(names),
+        temp=base.D01R.CRYSTALLIZER_TEMPERATURE, liquid_mass_j=liquid,
+        name_solv="H",
+        x_grid=np.asarray(base.R_CRYSTAL_SIZE_GRID, dtype=float),
+        crystal_flow=base.F01R.crystal_number_flow(1.0e-4, density),
+        solid_mass_frac=solid_frac, solid_density=density,
+        kv=base.D03R.CRYSTAL_KV, target_components=list(species),
+        solvent_name="H")
+    return stream_from_flow(flow, include_solid=True)
 
 
 def r_split_factors(base):
@@ -406,3 +456,68 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+class MergedCakeInlet(BASE.SlurryInlet):
+    """Feeds a Nutsche chamber from a crystallizer with several solids.
+
+    The other half of the R swap. D01R carries a D, an E and a J; a
+    Nutsche carries exactly one solid phase, so the three populations have
+    to arrive as one. This does both jobs the link needs:
+
+    MERGE. ``SlurryInlet`` already does the hard part -- it reads every
+    population through ``SlurryShape`` and ``_state_value_at`` (the
+    vessel's own ``outlet_values()`` publishes solid 0 only, which is why
+    a plain ``SwitchedInlet`` on D01R would silently drop E and J) and
+    normalises each per m3 of stream. This adds the one step after::
+
+        n_mix = sum_i n_i . rho_i / rho_mix
+
+    which keeps the TOTAL CRYSTAL MASS exact: rho_mix (n_mix @ vol) =
+    sum_i rho_i (n_i @ vol). The approximation is on the other side. A
+    Nutsche fixes its solid density at build, so when the live D/E/J split
+    drifts from ``R_CRYSTAL_SHARES`` the cake's volume is off by the same
+    ratio the mass is kept by. Mass is the one to keep: the flowsheet's
+    balances are in mass, and the cake's volume only sets its depth, which
+    the duty times are insensitive to here (carousel_sizing puts the R
+    deliquor at 3.5 s against a 90 s window).
+
+    SWITCH. ``switch_feed`` cannot be used on this link, because it
+    installs its own ``SwitchedInlet``. So the feed valve is applied here,
+    exactly as that class does it -- through ``xp.of_time``, because the
+    valve is a function of time alone and this runs inside a traced
+    right-hand side. ``build_flowsheet`` still calls ``check_switching``
+    on the pair, so the guarantee switch_feed enforces (the valves add up
+    to one at all times, or slurry is lost or invented) is not given up.
+    """
+
+    def __init__(self, source, sink_species, schedule, sink_density,
+                 densities):
+        # Every source species is a sink species: nothing may dissolve on
+        # the way in. SlurryInlet's `dissolve` list is empty as a result.
+        super().__init__(source, sink_species)
+        self.schedule = schedule
+        #: rho_i / rho_mix, in the source's solid order
+        self.weights = [densities[s] / sink_density for s in self.sink_species]
+
+    def live_values(self):
+        values = super().live_values()
+        # super() leaves self.solids as one normalised population per
+        # species, in sink_species order; collapse them into the single
+        # population the chamber carries.
+        merged = sum(n * w for n, w in zip(self.solids, self.weights))
+        self.solids = [merged]
+        values["distrib"] = merged
+        return values
+
+    def evaluate_inputs(self, time):
+        if self.frozen is not None:
+            self.last_served = self.frozen
+        else:
+            values = dict(self.live_values())
+            values["vol_flow"] = (
+                values["vol_flow"]
+                * xp.of_time(self.schedule.feed_opening, time))
+            self.last_served = self.physical(values)
+        return {name: value.copy() if isinstance(value, np.ndarray) else value
+                for name, value in self.last_served.items()}
