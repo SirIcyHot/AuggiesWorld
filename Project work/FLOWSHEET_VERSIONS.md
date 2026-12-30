@@ -309,10 +309,45 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
         about 1 %. Decide whether the Nutsche should lose fines through the
         cloth (the Carousel TODO's phase 4 asks the same question) or whether
         the filters' 1 % was always an allowance rather than a measurement.
-  - [ ] **Surge capacity for the discharge pulse.** The pulse is real and a
-        bigger dissolver charge does not absorb it (above). If the real plant
-        is not meant to pass a 185 % flow swing to CR02R, that needs a surge
-        vessel with a level-free outlet, which this flowsheet has nowhere.
+  - [ ] **Averaging level control, and how much of the pulse it buys.**
+        PharmaPy already has the mechanism: a continuous vessel's outlet is
+        set by `DefaultContinuousVesselVolume`, which requests `inlet + K (V
+        - V_target)` with `tau = 0.01 x residence_time` by default -- tight
+        level control, which is why the outlet tracks the inlet. Passing
+        `tau` explicitly turns it into averaging level control, so this is a
+        tuning change, not new code:
+        `unit.controller = DefaultContinuousVesselVolume(tau=...)`.
+
+        Measured on D01H over 2400 s of plant, four cycles from empty:
+
+        | D01H controller | volume swing | outlet swing | cycle mean |
+        |---|---|---|---|
+        | default (0.01 x tau_res) | 1.85 % | 186.2 % | 0.7161 g/s |
+        | `tau` = 600 s (1 cycle) | 8.04 % | 142.2 % | 0.7065 g/s |
+        | `tau` = 3000 s (5 cycles) | 10.68 % | *155.3 %* | *0.6178 g/s* |
+
+        One cycle of `tau` clearly works: the level starts absorbing (1.85 %
+        to 8.04 %) and the outlet swing drops, with the cycle mean unchanged
+        as it must be. **The 3000 s row is NOT a steady-state measurement**
+        and should not be read as "worse": five cycles of time constant
+        needs far more than four cycles of run to judge, and at 2400 s that
+        vessel is still inside its own startup -- its level rises
+        monotonically and its mean is 14 % low, so it is still filling
+        rather than cycling.
+        - [ ] Re-measure a long `tau` on a run long enough to judge it
+              (>= 5 time constants), which for 3000 s means about 4 h of
+              plant before the window even opens.
+        - [ ] Decide `tau` against the real trade: a long time constant also
+              means the vessel takes that long to settle, and approaching
+              steady state is already what the 16 h run spends its wall time
+              on.
+        - [ ] Pair it with headroom. A level can only absorb what it has room
+              to swing in, and D01H holds 1 kg. The earlier finding that a
+              10x charge alone does nothing (1.85 % to 0.61 % volume, 186 %
+              to 165 % flow) stands, because the tight default gave the level
+              no freedom to use that volume -- but charge AND `tau` together
+              is the untested combination, and it is what "surge capacity"
+              actually means.
   - [ ] **A 16 h run.** None has finished: it needs about 2.8 h of wall
         against the 2 h available here. 10 h reaches in about 105 min.
   - [ ] **`F01R.CAKE_MOISTURE`.** The R cake comes out at LOD 0.0666 against
