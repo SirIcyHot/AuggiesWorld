@@ -90,6 +90,14 @@ from flowsheet_tiers import load  # noqa: E402
 from NutscheFilter_Refactored import (NutscheFilter, Step,  # noqa: E402
                                       switch_feed)
 
+#: The base flowsheet, loaded at import because MixedCakeInlet has to
+#: subclass its AlgebraicInlet -- a plain object in a DynamicInlet slot is
+#: not picked up by the ConcurrentVessel's evaluation ordering, and
+#: CoupledInlet.__deepcopy__ would flatten it in the results replay.
+#: Importing it also applies its unit-module grid overrides, which every
+#: vessel here depends on.
+BASE = load("full", "Coupled", "Flowsheet")
+
 # ------------------------------------------------------------- the schedule
 FILL_TIME = 300.0        # s; with two chambers the cycle is 2 x this
 FILTER_TIME = 30.0       # s  (sizing: H 18.4 s, R 29.2 s)
@@ -120,15 +128,103 @@ CHAMBERS = {"H": ("N01HA", "N01HB"), "R": ("N01RA", "N01RB")}
 
 
 # --------------------------------------------------------------- the R side
-#: The R side still uses F01R, D02R and F02R. A Nutsche carries exactly ONE
-#: solid phase, and D03R carries THREE -- a D, an E and a J, built by
-#: ``D03R.cake_stream`` out of ``split_cake``. D01H carries one, which is why
-#: the H side wires straight in and this one does not. Settling it is a
-#: modelling decision, not plumbing: either D03R takes a single mixed
-#: population (as F01R, W01R and the Nutsche all do internally, with each
-#: species' mass kept exact by its share of the crystal mass), or the cake
-#: is split back into three on the way out. Phase 0 is in Project work/N01R.
+#: Both sides now. The H side wires straight in: a Nutsche carries exactly
+#: ONE solid phase and D01H also carries one. D03R carries THREE -- a D, an
+#: E and a J -- so the mixed cake is split on the way out (MixedCakeInlet).
+#:
+#: It is split rather than D03R being given one mixed solid, because D03R
+#: gives EVERY species its own CrystKinetics: its own Apelblat solubility,
+#: its own nucleation, growth and dissolution. That is how J stays inert
+#: while D and E dissolve -- GROWTH["J"] and DISSOLUTION["J"] are zero,
+#: which is what commit 7cc2975 established. One phase carries one kinetics
+#: object, so collapsing the three would dissolve J at D and E's rate and
+#: the product would carry dissolved J instead of solid J.
+#:
+#: THE R SIDE DOES NOT SOLVE YET, and the reason is a second shape
+#: mismatch, on the INLET. D01R is a crystallizer with three solid phases,
+#: so the link hands the chamber a three-solid stream and PharmaPy stops
+#: with "NutscheFilter is fed a solid phase but has none to receive it".
+#: So the R swap needs a pair of couplings, not one:
+#:
+#:   D01R (3 solids) --merge--> N01R (1 mixed) --split--> D03R (3 solids)
+#:
+#: ``MixedCakeInlet`` below is the SPLIT, and it builds and reports correct
+#: factors. The MERGE is the missing piece, and it is harder than the
+#: split: summing three populations into one is easy (n_mix = sum n_i
+#: rho_i / rho_mix, which keeps the total mass exact), but it has to
+#: compose with ``switch_feed``, which installs its own ``SwitchedInlet``
+#: coupling to route the feed to whichever chamber is filling. One
+#: coupling has to do both jobs.
+#:
+#: It also carries an approximation worth stating. A Nutsche fixes its
+#: solid density at build time, so a merge can keep the cake's mass exact
+#: or its volume exact, not both, whenever the live D/E/J split drifts
+#: from R_CRYSTAL_SHARES. Mass is the one to keep: the flowsheet's
+#: balances are in mass.
 NUTSCHE_SIDES = ("H",)
+
+#: The R cake's crystal composition, by mass. A Nutsche fixes its solid
+#: composition at build time (``cake.solid_frac`` is read once from the
+#: phase), as the carousel does, so this is a constant where the real D/E/J
+#: shares drift a little with the upstream crystallizers. Taken from D01R
+#: out in the 16 h run 20261229-194623: D 0.1540, E 0.1713, J 0.0321 g/s.
+R_CRYSTAL_SHARES = {"D": 0.4309, "E": 0.4793, "J": 0.0898}
+
+
+class MixedCakeInlet(BASE.AlgebraicInlet):
+    """Serves D03R's three solids from a Nutsche's one mixed population.
+
+    A Nutsche discharges one solid phase whose crystals are a mixture; D03R
+    wants a D, an E and a J, each with its own kinetics. The split is
+    ``D03R.split_cake``'s, as a scalar per species::
+
+        n_i(x) = n_mix(x) . w_i . rho_mix / rho_i
+
+    Each species takes its share of the crystal VOLUME, and those shares sum
+    to one, so the total crystal volume is unchanged and species i carries
+    exactly w_i of the crystal mass. The liquid, temperature and volumetric
+    flow pass through untouched.
+
+    This is not a SlurryInlet. SlurryInlet reads a vessel's population
+    states through SlurryShape, which takes one species per solid phase from
+    ``pbm.target_ind[0]`` -- for a mixed solid that is only its first
+    species, and asking for the other two raises. A Nutsche's cake is
+    published by the unit itself through ``outlet_values()``, already
+    per m3 of the cake stream, so this reads that instead and only
+    redistributes it.
+    """
+
+    follows_state = True
+
+    def __init__(self, source, sink_species, shares, densities):
+        super().__init__(source)
+        self.sink_species = tuple(sink_species)
+        #: w_i rho_mix / rho_i, one per sink solid, in the sink's solid order
+        mixed_density = sum(shares[s] for s in self.sink_species) / sum(
+            shares[s] / densities[s] for s in self.sink_species)
+        self.factors = [shares[s] * mixed_density / densities[s]
+                        for s in self.sink_species]
+        self.solids = None
+        self.controllable = ()
+        self.parent_instance = None
+
+    def live_values(self):
+        if self.source is None:
+            raise RuntimeError("This cake inlet was copied without its "
+                               "source; solve through the ConcurrentVessel.")
+        values = self.source.outlet_values()
+        distrib = np.maximum(np.asarray(values["distrib"], dtype=float), 0.0)
+        self.solids = [distrib * factor for factor in self.factors]
+        return {"vol_flow": np.maximum(values["vol_flow"], 0.0),
+                "mole_conc": np.maximum(
+                    np.asarray(values["mole_conc"], dtype=float), 0.0),
+                "temp": np.as_float(values["temp"]),
+                # One trajectory stands for all of a connection's solids;
+                # SolidCakeInlet then serves each its own, as in the base.
+                "distrib": np.mean(np.stack(self.solids), axis=0)}
+
+    def evaluate_inputs(self, time):
+        return self.live_values()
 
 
 def steps(side: str) -> list[Step]:
@@ -196,7 +292,11 @@ def chamber(base, side: str, start_time: float) -> NutscheFilter:
                          temp=base.CAKE_TEMPERATURE_DESIGN,
                          name_solv=solvent, verbose=False)
     solid_frac = np.zeros(len(names))
-    solid_frac[[names.index(s) for s in species]] = 1.0 / len(species)
+    if side == "R":
+        for name, share in R_CRYSTAL_SHARES.items():
+            solid_frac[names.index(name)] = share
+    else:
+        solid_frac[[names.index(s) for s in species]] = 1.0 / len(species)
     solid = SolidPhase(str(base.DB_PATH), mass=0.0, mass_frac=solid_frac,
                        temp=base.CAKE_TEMPERATURE_DESIGN, verbose=False)
     solid.mechanisms = OneDFVMMechanism(
@@ -257,6 +357,7 @@ def build_flowsheet(base):
     base.attach(cv, StreamLink("CR02R", "D01R", inlet=0, name="CR02R->D01R"),
                 base.SlurryInlet(cr02r, base.D01R.SOLID_SPECIES),
                 base.product_template(names))
+    # The R side keeps its ContinuousFilter splits; see NUTSCHE_SIDES.
     base.attach(cv, StreamLink("D01R", "D02R", inlet=0, name="F01R"),
                 base.SlurryInlet(d01r, base.D02R.CRYSTAL_SPECIES,
                                  base.F01R.build_filter()),
@@ -266,6 +367,21 @@ def build_flowsheet(base):
                                  base.F02R.build_filter()),
                 base.cake_template_r(names, base.D03R))
     return cv
+
+
+def r_split_factors(base):
+    """The split a Nutsche's R cake would need, for the record.
+
+    Each species takes its share of the crystal volume, w_i rho_mix /
+    rho_i; the three sum to one, so the cake's volume is unchanged and
+    species i carries exactly w_i of its mass. Checked against
+    D03R.split_cake's formula.
+    """
+    species = tuple(base.D03R.CRYSTAL_SPECIES)
+    densities = base.F01R.solid_densities(base.DB_PATH, species)
+    inlet = MixedCakeInlet.__new__(MixedCakeInlet)
+    MixedCakeInlet.__init__(inlet, None, species, R_CRYSTAL_SHARES, densities)
+    return dict(zip(species, inlet.factors))
 
 
 def run_flowsheet(runtime: float | None = None, points: int | None = None):
