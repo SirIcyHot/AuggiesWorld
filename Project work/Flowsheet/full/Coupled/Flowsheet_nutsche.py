@@ -76,6 +76,7 @@ import time as clock
 from pathlib import Path
 
 from PharmaPy import xp as np  # numpy outside a trace
+from types import SimpleNamespace  # noqa: E402
 from PharmaPy import xp  # for of_time, which a trace needs for the valve
 
 from PharmaPy.ConcurrentVessel import StreamLink
@@ -521,3 +522,151 @@ class MergedCakeInlet(BASE.SlurryInlet):
             self.last_served = self.physical(values)
         return {name: value.copy() if isinstance(value, np.ndarray) else value
                 for name, value in self.last_served.items()}
+
+
+# ---------------------------------------------------------------- reporting
+#
+# The base's stream_table cannot be reused: it calls filter_streams on
+# F01H, F02H, F01R and F02R, and all four are gone. The rows they produced
+# are now INSIDE the chambers, which raises a reporting question the base
+# never had.
+#
+# A ContinuousFilter is a steady split, so its rows are rates and that is
+# that. A Nutsche is a batch: it discharges a cake every CYCLE_TIME and
+# sends filtrate only during its filter and wash steps. So every row below
+# is a rate averaged over a whole cycle, which is the only quantity
+# comparable with the base's.
+#
+# Two different averages are used, because they have different exactness:
+#
+# CAKES come from cycle_log, which records each discharge as it happens.
+# Dividing the LAST COMPLETE CYCLE by CYCLE_TIME gives a cycle-exact rate
+# at the state the plant has reached -- no startup in it.
+#
+# FILTRATES come from the cumulative receiver totals in inventory(), which
+# the solver integrates exactly whatever the report grid is. Dividing by
+# the elapsed time averages over the WHOLE RUN, startup included. That is
+# deliberate: the per-receiver instantaneous outputs (filtrate_mass_flow
+# and friends) are sampled on the 120 s report grid, and the filter and
+# wash steps are 30 s and 40 s, so averaging those would miss most of the
+# flow. An exact cumulative with a known startup bias beats an
+# instantaneous average on too coarse a grid.
+#
+# So: cake rows are steady-state, filtrate rows carry the startup of the
+# run. On the H side that is about two cycles in ninety-six; on the R side
+# D01R fills over hours, so its filtrate rows read low until the run is
+# long enough. Check a filtrate row against the balance, never on its own.
+
+def pair_streams(cv, side, species, elapsed):
+    """The cake and the two filtrates of one chamber pair [kg/s].
+
+    Both chambers of a pair do the same job half a cycle apart, so the
+    pair's rate is the sum of the two -- each contributes one cake per
+    CYCLE_TIME.
+    """
+    names = list(BASE.species_names())
+    cake_solid = {s: 0.0 for s in species}
+    cake_liquid = np.zeros(len(names))
+    receivers = {}
+    temp = float("nan")
+
+    for name in CHAMBERS[side]:
+        unit = cv.members[name]
+        if unit.cycle_log:
+            last = unit.cycle_log[-1]
+            temp = float(last["discharged_temp"])
+            # One mixed population in, D03R's three species out: the cake's
+            # solid mass splits by the same shares MixedCakeInlet uses.
+            total = float(last["discharged_solids"])
+            for s in species:
+                share = (R_CRYSTAL_SHARES[s] if side == "R"
+                         else 1.0 / len(species))
+                cake_solid[s] += total * share / CYCLE_TIME
+            cake_liquid += (np.asarray(last["discharged_liquid"], dtype=float)
+                            / CYCLE_TIME)
+        for receiver, amounts in unit.inventory()["receiver_liquid"].items():
+            if receiver == "cake":
+                continue
+            row = receivers.setdefault(receiver, np.zeros(len(names)))
+            row += np.asarray(amounts, dtype=float) / elapsed
+
+    out = {"cake": BASE.stream(temp, cake_liquid, cake_solid.items())}
+    for receiver, row in receivers.items():
+        # A filtrate carries no crystals: the solids_loss a ContinuousFilter
+        # had is zero here, which is one of the differences the comparison
+        # against the base is meant to show.
+        out[receiver] = BASE.stream(temp, row, ())
+    return out
+
+
+def stream_table(cv, elapsed=None) -> dict:
+    """Every stream at the final time, in process order.
+
+    Mirrors the base's row names wherever a stream survives the swap, so
+    the two tables can be put side by side. The rows that go are F01H
+    cake, W02H cake, F01R cake and W02R cake -- a Nutsche washes the cake
+    it just made, so there is no intermediate cake to report -- and what
+    was "Filtrate 1" plus "W02H filtrate" is now the two receivers of the
+    H pair.
+    """
+    elapsed = float(BASE.RUNTIME if elapsed is None else elapsed)
+    names = BASE.species_names()
+    entries = {name: BASE.from_outlet(
+        BASE.outlet_at(unit), BASE.UNIT_CRYSTALS.get(
+            name, tuple(BASE.D03R.CRYSTAL_SPECIES)))
+        for name, unit in cv.members.items()
+        if not isinstance(unit, NutscheFilter)}
+    h = pair_streams(cv, "H", ("F",), elapsed)
+    r = pair_streams(cv, "R", tuple(BASE.D03R.CRYSTAL_SPECIES), elapsed)
+
+    table = {
+        "Feed A": BASE.fresh_feed(BASE.CR01H.make_feed(
+            BASE.DB_PATH, BASE.CR01H.FEED_A, BASE.CR01H.FLOW_A, names,
+            BASE.CR_SOLVENT)),
+        "Feed C": BASE.fresh_feed(BASE.CR01H.make_feed(
+            BASE.DB_PATH, BASE.CR01H.FEED_B, BASE.CR01H.FLOW_B, names,
+            BASE.CR_SOLVENT)),
+        "CR01H out": entries["CR01H"],
+        "A push": BASE.fresh_feed(BASE.CR01H.make_feed(
+            BASE.DB_PATH, BASE.CR02H.FEED_A_PUSH, BASE.CR02H.FLOW_A_PUSH,
+            names, BASE.CR_SOLVENT)),
+        "CR02H out": entries["CR02H"],
+        "N01H wash H": BASE.fresh_feed(BASE.D02H.h_stream(names)),
+        "N01H cake": h["cake"],
+        "Filtrate 1": h["filtrate"],
+        "N01H wash filtrate": h["wash_filtrate"],
+        "Feed H": BASE.fresh_feed(BASE.D01H.h_stream(names)),
+        "D01H out": entries["D01H"],
+        "CR02R makeup": BASE.fresh_feed(BASE.CR02R.makeup_stream(names)),
+        "CR02R out": entries["CR02R"],
+        "Feed B": BASE.fresh_feed(BASE.D01R.antisolvent_stream(names)),
+        "D01R out": entries["D01R"],
+        "N01R wash B": BASE.fresh_feed(BASE.D02R.b_stream(names)),
+        "N01R cake": r["cake"],
+        "Filtrate 2": r["filtrate"],
+        "N01R wash filtrate": r["wash_filtrate"],
+        "Feed L": BASE.fresh_feed(BASE.D03R.l_stream(names)),
+        "D03R product": entries["D03R"],
+    }
+    return table
+
+
+PLANT_IN = ("Feed A", "Feed C", "A push", "N01H wash H", "Feed H",
+            "CR02R makeup", "Feed B", "N01R wash B", "Feed L")
+PLANT_OUT = ("Filtrate 1", "N01H wash filtrate", "Filtrate 2",
+             "N01R wash filtrate", "D03R product")
+#: One entry per unit, as the base has, with the two filter/wash pairs
+#: collapsed into one block each -- a Nutsche does both jobs, so there is
+#: no cake between them to balance on.
+UNIT_BALANCES = {
+    "CR01H": (("Feed A", "Feed C"), ("CR01H out",)),
+    "CR02H": (("CR01H out", "A push"), ("CR02H out",)),
+    "N01H": (("CR02H out", "N01H wash H"),
+             ("N01H cake", "Filtrate 1", "N01H wash filtrate")),
+    "D01H": (("N01H cake", "Feed H"), ("D01H out",)),
+    "CR02R": (("D01H out", "CR02R makeup"), ("CR02R out",)),
+    "D01R": (("CR02R out", "Feed B"), ("D01R out",)),
+    "N01R": (("D01R out", "N01R wash B"),
+             ("N01R cake", "Filtrate 2", "N01R wash filtrate")),
+    "D03R": (("N01R cake", "Feed L"), ("D03R product",)),
+}

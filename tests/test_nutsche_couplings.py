@@ -119,3 +119,31 @@ def test_the_r_feed_links_do_not_claim_more_than_d01r_has(nutsche):
     cv = nutsche.build_flowsheet(nutsche.BASE)
     sent = sum(l.fraction for l in cv.links if l.source == "D01R")
     assert sent == pytest.approx(1.0)
+
+
+def test_the_reporting_constants_no_longer_name_the_filters(nutsche):
+    """The variant's own stream table, balances and plant rows must not
+    mention a unit the swap removed -- D02H, D02R or any of the four
+    ContinuousFilters. The base's names are kept wherever a stream
+    survives, so the two tables can be read side by side."""
+    rows = set(nutsche.PLANT_IN) | set(nutsche.PLANT_OUT)
+    for ins, outs in nutsche.UNIT_BALANCES.values():
+        rows.update(ins)
+        rows.update(outs)
+    gone = ("D02H", "D02R", "F01H", "F02H", "F01R", "F02R", "W02H", "W02R")
+    for row in rows:
+        assert not any(name in row for name in gone), row
+    # every member that is not a chamber still gets a balance
+    assert set(nutsche.UNIT_BALANCES) == {
+        "CR01H", "CR02H", "N01H", "D01H", "CR02R", "D01R", "N01R", "D03R"}
+
+
+def test_every_balance_row_is_a_plant_row_or_a_unit_outlet(nutsche):
+    """A balance can only be checked if each row it names is produced
+    somewhere: a fresh feed, or the outlet of some unit."""
+    produced = set(nutsche.PLANT_IN)
+    for ins, outs in nutsche.UNIT_BALANCES.values():
+        produced.update(outs)
+    for unit, (ins, _) in nutsche.UNIT_BALANCES.items():
+        for row in ins:
+            assert row in produced, f"{unit} is fed by {row}, which nothing makes"
