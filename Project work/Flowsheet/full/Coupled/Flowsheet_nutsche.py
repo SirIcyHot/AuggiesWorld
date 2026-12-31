@@ -314,8 +314,16 @@ def chamber(base, side: str, start_time: float) -> NutscheFilter:
     return unit
 
 
-def build_flowsheet(base):
-    """The base flowsheet with the H filters replaced by a Nutsche pair."""
+def build_flowsheet(base, drum=None):
+    """The base flowsheet with the H filters replaced by a Nutsche pair.
+
+    ``drum`` is the hook for phase 1 of ``NUTSCHE_STARTUP_PLAN.md``: a
+    callable ``drum(base, names)`` returning a holdup vessel to sit between
+    D01H and CR02R. Default None leaves the flowsheet exactly as it was --
+    the member list, the links and every measured result are unchanged --
+    because a member has to be in the dict before ``ConcurrentVessel`` is
+    constructed, so the insertion cannot be done by re-wiring afterwards.
+    """
     names = base.species_names()
 
     cr01 = base.CR01H.build_reactor(base.DB_PATH)
@@ -334,7 +342,15 @@ def build_flowsheet(base):
     members = {"CR01H": cr01, "CR02H": cr02}
     for name, start in zip(CHAMBERS["H"], (0.0, FILL_TIME)):
         members[name] = chamber(base, "H", start)
-    members.update({"D01H": d01h, "CR02R": cr02r, "D01R": d01r})
+    members["D01H"] = d01h
+    # In PROCESS order, not appended at the end. A member listed after its
+    # consumer is evaluated after it, and CR02R then reads the drum's
+    # outlet_values() before the drum's controller has published vol_flow --
+    # which fails as a bare KeyError deep in live_outlet.
+    v01h = None if drum is None else drum(base, names)
+    if v01h is not None:
+        members["V01H"] = v01h
+    members.update({"CR02R": cr02r, "D01R": d01r})
     for name, start in zip(CHAMBERS["R"], (0.0, FILL_TIME)):
         members[name] = chamber(base, "R", start)
     members["D03R"] = d03r
@@ -356,9 +372,25 @@ def build_flowsheet(base):
                            name="N01HA cake"))
     cv.add_link(StreamLink(CHAMBERS["H"][1], "D01H", inlet=None,
                            name="N01HB cake"))
-    base.attach(cv, StreamLink("D01H", "CR02R", inlet=0, name="D01H->CR02R"),
-                base.SlurryInlet(d01h, ("F",)),
-                base.cake_template_f01h(names))
+    if v01h is None:
+        base.attach(cv,
+                    StreamLink("D01H", "CR02R", inlet=0, name="D01H->CR02R"),
+                    base.SlurryInlet(d01h, ("F",)),
+                    base.cake_template_f01h(names))
+    else:
+        # D01H -> V01H -> CR02R. Both carry the same single F solid, so the
+        # same cake template shapes both sinks.
+        base.attach(cv,
+                    # inlet=None APPENDS: the drum is built with no feed
+                    # connection, so there is no index 0 to replace.
+                    StreamLink("D01H", "V01H", inlet=None,
+                               name="D01H->V01H"),
+                    base.SlurryInlet(d01h, ("F",)),
+                    base.cake_template_f01h(names))
+        base.attach(cv,
+                    StreamLink("V01H", "CR02R", inlet=0, name="V01H->CR02R"),
+                    base.SlurryInlet(v01h, ("F",)),
+                    base.cake_template_f01h(names))
     base.attach(cv, StreamLink("CR02R", "D01R", inlet=0, name="CR02R->D01R"),
                 base.SlurryInlet(cr02r, base.D01R.SOLID_SPECIES),
                 base.product_template(names))
