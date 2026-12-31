@@ -535,12 +535,57 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
         752.7 s by 12 h); extrapolating the 10 h run's average rate predicted
         123 min and was pessimistic for exactly that reason.
 
-        **Every balance is identical to three decimals against the 10 h run**
-        (D01H -11.602 % both times, CR01H +1.885 % both times) and so is every
-        pulse figure (D01H 2.22x, D03R 1.35x, CR02R 1.25x, D01R 1.12x). Six
-        more hours of plant changed nothing, which is the result: the plant
-        was already at cyclic steady state at 10 h. The premise that D01H
-        needed settling was mistaken -- see the correction above.
+        **CORRECTION: "every balance is identical to three decimals against
+        the 10 h run" was too strong.** CR01H, CR02H, D01H, CR02R and D01R
+        are (D01H -11.602 % both times, CR01H +1.885 % both times), and so is
+        every pulse figure. But **N01H moved 0.551 % to 0.345 %** and N01R
+        0.237 % to 0.353 %, which was visible in the very table I wrote that
+        sentence under. The conclusion that the plant was at cyclic steady
+        state by 10 h survives -- see the convergence study below, which is
+        what settled it -- but the sentence overstated the evidence.
+
+        **How long does a run need? Measured, by keeping all five
+        checkpoints of a 10 h run instead of overwriting one file:**
+
+        | elapsed | worst holdup vs 10 h | median | worst balance | wall |
+        |---|---|---|---|---|
+        | 2 h | 100.00 % | 12.728 % | 3.693 % (Plant) | 23.6 min |
+        | 4 h | 37.23 % | 0.965 % | 1.644 % (D03R) | 43.8 min |
+        | **6 h** | **5.28 %** (D03R solid D) | **0.250 %** | 0.372 % (N01H) | **63.1 min** |
+        | 8 h | 2.47 % (D03R solid D) | 0.031 % | 0.142 % (N01H) | 81.2 min |
+        | 10 h | - | - | - | 98.9 min |
+
+        And 10 h against the separate 16 h run: worst holdup **0.638 %**,
+        median 0.013 %. So 10 h is settled; the question is only how much
+        less will do.
+
+        **6 h is enough for everything except the R-side crystal inventory.**
+        The H side is finished by 6 h -- CR01H, CR02H and D01H identical, and
+        the H cake identical at 109.289 g and LOD 0.1545. What is still
+        moving is D03R's and CR02R's solids, 2-5 %, which is the product. So
+        6 h for H-side work and quick iteration (saves 36 min, 36 %); 8 h if
+        the product matters (2.5 %, saves 18 min); 10 h to quote a number.
+
+        **N01H's residual is a reporting artifact, not slow convergence.** It
+        decays as **1/elapsed almost exactly** -- against 0.551 x 10/t
+        anchored at 10 h, the six measured points land within 0.9 % across an
+        eightfold span of time:
+
+        | h | 2 | 4 | 6 | 8 | 10 | 16 |
+        |---|---|---|---|---|---|---|
+        | measured | 2.730 % | 1.383 % | 0.923 % | 0.693 % | 0.551 % | 0.345 % |
+        | 1/t fit | 2.755 % | 1.378 % | 0.918 % | 0.689 % | 0.551 % | 0.344 % |
+
+        That is the signature of a cumulative average carrying a fixed
+        startup transient, and `pair_streams` builds the filtrate rows
+        exactly that way -- cumulative `receiver_liquid` divided by elapsed.
+        So N01H is steady; the residual simply never reaches zero, it decays
+        as 1/t forever. Do NOT read it as the filter still settling, and do
+        not wait for it.
+        - [ ] Average the filtrate rows over a window rather than
+              cumulatively from t = 0, so a startup transient stops being
+              carried for the whole run. The cake rows already do this (last
+              whole cycle from `cycle_log`); only the filtrates do not.
   - [ ] **Fix `D01H out`, and distrust every pulse figure measured at 30 s.**
         Tested by solving 1800 s at a 5 s report grid and recomputing the same
         cycle mean on coarser subsamples of that one trajectory:
