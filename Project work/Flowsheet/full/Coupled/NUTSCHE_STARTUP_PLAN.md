@@ -22,29 +22,53 @@ All measured, not assumed.
 |---|---|---|
 | base `D01H out`, total | **0.9196 g/s** | base 16 h run, balance closes to 1.7e-6 |
 | base `D01H out`, solid | 0.3562 g/s (**38.7 %**) | same |
-| base `D01H out`, volumetric | **0.86486 mL/s = 3.1135 L/h** | same |
+| ~~base `D01H out`, volumetric~~ | ~~0.86486 mL/s~~ **WRONG IN KIND** | `record_volume` DERIVES it from mass and densities |
+| D01H `outlet_vol_flow` | **0.4766 mL/s = 1.7158 L/h** | measured, 900 s of the nutsche flowsheet |
 | nutsche D01H true throughput | **0.9309 g/s** | conservation; holdup constant 10 h to 16 h |
 | storage to flatten the pulse | **40.78 g ≈ 0.040 L** | integral of (inlet − mean) over a cycle, 5 s trace |
 
-Fill time at 3.1135 L/h, which is what gates the whole run:
+**The volumetric figure was wrong in kind and the fill times double.** The
+UI's `volume_Ls` is a reporting construct computed from mass and densities;
+the model acts on `outlet_vol_flow`, which is a different quantity and 1.82x
+smaller. What fills the drum is D01H's actual discharge, 0.4766 mL/s:
 
 | drum target | fill time | R side operating in a 10 h run |
 |---|---|---|
-| 0.5 L | 0.16 h (10 min) | 9.8 h |
-| 1 L | 0.32 h (19 min) | 9.7 h |
-| **5 L** | **1.61 h** | **8.4 h** |
-| **10 L** | **3.21 h** | **6.8 h** |
+| 0.5 L | 0.29 h (17 min) | 9.7 h |
+| 1 L | 0.58 h (35 min) | 9.4 h |
+| **5 L** | **2.91 h** | **7.1 h** |
+| **10 L** | **5.83 h** | **4.2 h** |
+
+That makes the fill cost materially worse than this plan first said: a 10 L
+drum would spend more of a 10 h run filling than operating.
 
 ## Phases
 
-### Phase 0 — decide the setpoint (no code)
-The outlet is to be "whatever D01H's outlet was before nutsche addition":
-**0.86486 mL/s**. Note this is 1.2 % *below* the nutsche's own throughput
-(0.9196 against 0.9309 g/s), so the drum level does not sit still — it ramps
-at about **+0.038 L/h**, roughly **0.6 L over a 16 h run**. That is within a
-5–10 L drum but it must be reported, not mistaken for a leak. If a flat level
-matters more than comparability with the base, set 0.87550 mL/s (the nutsche's
-own rate) instead; the two objectives are different and only one can be had.
+### Phase 0 — decide the setpoint (no code) *(done, and corrected)*
+"Whatever D01H's outlet was before nutsche addition", as the model means it:
+**0.4766 mL/s**, not the 0.86486 mL/s this plan first gave. Take any
+volumetric setpoint from `outlet_vol_flow`, never from the UI's `volume_Ls`.
+
+### Phase 1 — the drum *(built; DOES NOT HOLD ITS LEVEL)*
+`Flowsheet_nutsche_drum.py`. V01H builds, solves at 1669 states, and holds
+its outlet exactly — but the level runs 5.0 L to 6.23 L in 900 s (+4.9 L/h).
+Instrumented over 300 s: in 0.4766, out 0.8649, dV/dt **+1.3719 mL/s** where
+the flows account for only **−0.3882**, leaving **+1.76 mL/s** of volume
+source inside the vessel.
+
+Leading hypothesis, NOT a conclusion: `_outlet_fields` says a population
+crosses as a number **density per m3 of slurry**, and the drum is 5.2x
+D01H's volume, so a density sized for 0.95 L applied to a 5 L vessel would
+deposit several times the crystals actually sent. Magnitude is roughly
+consistent (~0.25 mL/s of solids in, ~5x is ~1.3 against 1.76 observed) but
+not exactly, so it is unproven. **If it holds, inserting any
+differently-sized vessel into this flowsheet has the same trap.**
+- [ ] Settle this before phase 2. Correcting the setpoint alone does not fix
+      it: at 0.4766 mL/s the outlet roughly matches the inlet, so the source
+      remains and the drum still fills.
+- [ ] Check it directly by comparing the crystal mass leaving D01H against
+      the crystal mass arriving in V01H over the same window. If they differ
+      by the volume ratio, the hypothesis is confirmed.
 
 ### Phase 1 — the drum, ungated
 `V01H`, a `MultiPhaseVessel` between D01H and CR02R, `controller=None`, outlet
