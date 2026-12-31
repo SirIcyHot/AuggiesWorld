@@ -378,19 +378,26 @@ def build_flowsheet(base, drum=None):
                     base.SlurryInlet(d01h, ("F",)),
                     base.cake_template_f01h(names))
     else:
-        # D01H -> V01H -> CR02R. Both carry the same single F solid, so the
-        # same cake template shapes both sinks.
+        # D01H -> V01H -> CR02R. A slurry drum carries the same single F
+        # solid at both ends, so the same cake template shapes both sinks.
+        # A drum may instead declare its own shape, which is what lets a
+        # LIQUID-ONLY drum be swapped in without editing this: it sets
+        # feed_solids/outlet_solids to () and gets liquid templates.
+        feed_solids = getattr(v01h, "feed_solids", ("F",))
+        send_solids = getattr(v01h, "outlet_solids", ("F",))
+        shape = (lambda solids: base.cake_template_f01h(names) if solids
+                 else base.liquid_template(names, "H"))
         base.attach(cv,
                     # inlet=None APPENDS: the drum is built with no feed
                     # connection, so there is no index 0 to replace.
                     StreamLink("D01H", "V01H", inlet=None,
                                name="D01H->V01H"),
-                    base.SlurryInlet(d01h, ("F",)),
-                    base.cake_template_f01h(names))
+                    base.SlurryInlet(d01h, feed_solids),
+                    shape(feed_solids))
         base.attach(cv,
                     StreamLink("V01H", "CR02R", inlet=0, name="V01H->CR02R"),
-                    base.SlurryInlet(v01h, ("F",)),
-                    base.cake_template_f01h(names))
+                    base.SlurryInlet(v01h, send_solids),
+                    shape(send_solids))
     base.attach(cv, StreamLink("CR02R", "D01R", inlet=0, name="CR02R->D01R"),
                 base.SlurryInlet(cr02r, base.D01R.SOLID_SPECIES),
                 base.product_template(names))

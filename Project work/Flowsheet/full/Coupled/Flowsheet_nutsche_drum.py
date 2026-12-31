@@ -60,17 +60,35 @@ With the outlet set to D01H's measured 0.4766 mL/s, in and out are now
 EXACTLY equal and the level still climbs 5.0 to 6.06 L in 600 s. A vessel
 whose net volumetric flow is zero cannot gain volume physically, and
 1.76 mL/s of real crystallization would be ~2.5 g/s of solids -- nearly
-three times the entire plant's throughput. So this is very probably
-``vessel_vol`` being computed inconsistently for a vessel whose population
-grows, rather than a physical effect. That is a statement about where to
-look next, not a diagnosis.
+three times the entire plant's throughput.
 
-**Phase 1 is NOT validated. Do not build phase 2 on it.** Settling this
-needs PharmaPy-side understanding of how vessel_vol and the population
-interact, which the simpler route may sidestep entirely: a drum carrying no
-population balance at all. That is not obviously right either, since D01H's
-outlet is 38.7 % solids and a liquid-only drum would have to do something
-deliberate with them.
+**The third test identified it: the population.** A LIQUID-ONLY drum, same
+size, same fixed outlet, same everything but carrying no population
+balance, conserves volume *exactly*:
+
+    slurry drum, live kinetics   +1.7616 mL/s
+    liquid-only drum             +0.0000 mL/s
+
+So ``vessel_vol`` is being computed inconsistently for a holdup vessel
+whose population grows. Not a physical effect, and not the handover.
+
+The liquid-only drum is not the answer either, for two measured reasons.
+It dissolves **100 %** of the crystals reaching it -- ``SlurryInlet``
+documents that a source solid the sink has no phase for dissolves into the
+liquid, so mass is conserved but F leaves as solution instead of crystals,
+which is a different process, not a simplification. And D01H's outlet is
+38.7 % solids, so even working perfectly a liquid-only drum could damp at
+most **61.3 %** of the stream; the solid 38.7 % would bypass it undamped.
+
+The obvious middle path -- keep the population, zero the kinetics, an inert
+holdup that only convects its crystals -- **cannot be built this way.**
+Reassigning ``CrystKinetics`` after the fact raises "phase_connections
+already defined", because that setter is also what wires the population to
+the liquid; and zeroing the rate constants before ``build_dissolver`` runs
+leaves the solid ``distrib`` 0-dimensional, which fails in
+``SlurryShape.absolute``.
+
+**Phase 1 is NOT validated. Do not build phase 2 on it.**
 """
 from __future__ import annotations
 

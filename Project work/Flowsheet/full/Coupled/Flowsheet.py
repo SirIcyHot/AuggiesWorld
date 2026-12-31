@@ -393,12 +393,16 @@ class SlurryInlet(AlgebraicInlet):
         safe_cake = np.where(cake_flow > 0.0, cake_flow, 1.0)
         self.solids = [wet_cake * n / safe_cake for n in kept]
 
-        return {
-            "vol_flow": cake_flow,
-            "mole_conc": conc,
-            "temp": temp,
-            "distrib": np.mean(np.stack(self.solids), axis=0),
-        }
+        values = {"vol_flow": cake_flow, "mole_conc": conc, "temp": temp}
+        if self.solids:
+            values["distrib"] = np.mean(np.stack(self.solids), axis=0)
+        # No sink solids means no distrib to publish, and np.stack([]) raises.
+        # Mass is still conserved: with sink_species empty every source solid
+        # is in self.dissolve, so it dissolves into the liquid rather than
+        # vanishing. That is the documented behaviour of this class, but note
+        # it is a real process change, not a free simplification -- a
+        # liquid-only sink dissolves 100 % of the crystals reaching it.
+        return values
 
 
 class SolidCakeInlet:
