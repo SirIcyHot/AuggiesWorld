@@ -403,6 +403,38 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
         tuning change, not new code:
         `unit.controller = DefaultContinuousVesselVolume(tau=...)`.
 
+        **Over 12 cycles (7200 s), with a cycle-on-cycle drift column so a
+        case that has not settled says so, the default reads:**
+
+        | vessel | level swing | peak/mean | outlet swing | drift per cycle |
+        |---|---|---|---|---|
+        | D01H | 2.20 % | 2.22x | 260.8 % | **+5.21 %** |
+        | D03R | 0.19 % | 1.16x | 22.9 % | +1.92 % |
+
+        Two things follow. D01H is **still settling at 12 cycles**, so any
+        `tau` comparison on it has to be read against that drift rather than
+        as a steady-state number. And **the two vessels do not have the same
+        problem**: D03R is five times the volume on a comparable throughput,
+        its level barely moves (0.19 %), and it passes only 1.16x. It may
+        need no tuning at all, and tuning both together may be the wrong
+        move.
+
+        **`tau` = 300 s does not solve, and not for want of steps.** It fails
+        with CVODES `CV_TOO_MUCH_WORK` -- at the default 500 steps it died at
+        t = 1918 s, and at 50000 steps, a hundred times the budget, it died
+        at t = 2708 s. Moving the failure 800 s rules out a step shortage:
+        something about a weak level loop on these vessels makes the solve
+        genuinely intractable, and that is NOT yet understood. It is strange
+        on its face, since `tau` = 300 s is a *weaker* controller than the
+        default's ~10 s and ought to be less stiff, not more.
+        - [ ] Find out why a weak level loop breaks the solve. The obvious
+              suspect is the positivity limiter engaging as a level wanders,
+              which would make the right-hand side non-smooth, but that is a
+              guess and has not been checked.
+        - [ ] Order any future sweep with the promising cases FIRST: this one
+              lost its three remaining cases because the failing case burned
+              the wall budget before dying.
+
         Measured on D01H over 2400 s of plant, four cycles from empty:
 
         | D01H controller | volume swing | outlet swing | cycle mean |
