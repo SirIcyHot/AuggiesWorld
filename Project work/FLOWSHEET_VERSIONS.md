@@ -419,14 +419,28 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
         need no tuning at all, and tuning both together may be the wrong
         move.
 
-        **`tau` = 300 s does not solve, and not for want of steps.** It fails
-        with CVODES `CV_TOO_MUCH_WORK` -- at the default 500 steps it died at
-        t = 1918 s, and at 50000 steps, a hundred times the budget, it died
-        at t = 2708 s. Moving the failure 800 s rules out a step shortage:
-        something about a weak level loop on these vessels makes the solve
-        genuinely intractable, and that is NOT yet understood. It is strange
-        on its face, since `tau` = 300 s is a *weaker* controller than the
-        default's ~10 s and ought to be less stiff, not more.
+        **Half the `tau` values tried do not solve at all**, failing with
+        CVODES `CV_TOO_MUCH_WORK`:
+
+        | `tau` | charge | outcome |
+        |---|---|---|
+        | default (~10 s) | 1 kg | solves 7200 s |
+        | 300 s | 1 kg | **fails** t = 1918 s (500 steps) / t = 2708 s (50000) |
+        | 600 s | 1 kg | **fails** t = 2413 s |
+        | 600 s | 10 kg | **fails** t = 2220 s |
+        | 1200 s | 1 kg | solves 7200 s |
+
+        **It is not a step shortage.** Raising `max_num_steps` from 500 to
+        50000, a hundred times the budget, moved the 300 s failure only from
+        t = 1918 s to t = 2708 s.
+
+        **And it is not monotonic in `tau`**, which is what makes it strange:
+        ~10 s works, 300 s and 600 s fail, 1200 s works again. A weaker
+        level loop ought to be *less* stiff, not more, so "weak control is
+        harder to integrate" does not survive the 1200 s row either. Every
+        failure lands between t = 1900 s and t = 2700 s -- cycles 4 to 5 of a
+        600 s cycle -- so whatever it is, it is a feature of that window and
+        not of `tau` alone. This is NOT understood.
         - [ ] Find out why a weak level loop breaks the solve. The obvious
               suspect is the positivity limiter engaging as a level wanders,
               which would make the right-hand side non-smooth, but that is a
@@ -435,36 +449,52 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
               lost its three remaining cases because the failing case burned
               the wall budget before dying.
 
-        Measured on D01H over 2400 s of plant, four cycles from empty:
+        **The answer on the engineering question: averaging level control
+        does not fix the discharge pulse.** `tau` = 1200 s is the only
+        working alternative, measured over the same 12 cycles:
 
-        | D01H controller | volume swing | outlet swing | cycle mean |
-        |---|---|---|---|
-        | default (0.01 x tau_res) | 1.85 % | 186.2 % | 0.7161 g/s |
-        | `tau` = 600 s (1 cycle) | 8.04 % | 142.2 % | 0.7065 g/s |
-        | `tau` = 3000 s (5 cycles) | 10.68 % | *155.3 %* | *0.6178 g/s* |
+        | D01H | level swing | peak/mean | outlet swing | mean | drift/cycle |
+        |---|---|---|---|---|---|
+        | default | 2.20 % | **2.22x** | 260.8 % | 0.8224 g/s | +5.21 % |
+        | `tau` = 1200 s | 7.19 % | **2.18x** | 160.8 % | 0.9773 g/s | +0.37 % |
 
-        One cycle of `tau` clearly works: the level starts absorbing (1.85 %
-        to 8.04 %) and the outlet swing drops, with the cycle mean unchanged
-        as it must be. **The 3000 s row is NOT a steady-state measurement**
-        and should not be read as "worse": five cycles of time constant
-        needs far more than four cycles of run to judge, and at 2400 s that
-        vessel is still inside its own startup -- its level rises
-        monotonically and its mean is 14 % low, so it is still filling
-        rather than cycling.
-        - [ ] Re-measure a long `tau` on a run long enough to judge it
-              (>= 5 time constants), which for 3000 s means about 4 h of
-              plant before the window even opens.
+        The outlet swing looks much better -- 260.8 % down to 160.8 % -- and
+        that is the number not to be fooled by. **Peak/mean goes 2.22x to
+        2.18x: essentially unchanged.** Since swing here is
+        (max - min)/min, back out the ends and the reason is plain: the
+        trough rises from 0.506 to 0.817 g/s while the peak does not fall at
+        all (1.826 to 2.131 g/s). The level loop fills in the quiet part of
+        the cycle; it does not touch the discharge spike. Equipment is sized
+        on the peak, so there is nothing here to size on.
+
+        That is the honest answer to "can the level controller average the
+        inlet into a constant outlet": no. The peak is set by the discharge
+        event itself, and a vessel holding its volume to a few percent
+        passes it through whatever the time constant.
+
+        **RETRACTED -- the earlier 2400 s table.** It read `tau` = 600 s at
+        142.2 % outlet swing and called one cycle of `tau` a clear
+        improvement. That run ended at t = 2400 s and the 600 s case is now
+        known to fail at t = 2413 s, thirteen seconds later: the measurement
+        stopped inside the window where the solve was already coming apart,
+        so the number is not trustworthy and the conclusion drawn from it was
+        wrong. The 3000 s row of that table was already flagged as unsettled
+        and is likewise dropped. Only the 12-cycle numbers above should be
+        quoted.
         - [ ] Decide `tau` against the real trade: a long time constant also
               means the vessel takes that long to settle, and approaching
               steady state is already what the 16 h run spends its wall time
               on.
-        - [ ] Pair it with headroom. A level can only absorb what it has room
-              to swing in, and D01H holds 1 kg. The earlier finding that a
-              10x charge alone does nothing (1.85 % to 0.61 % volume, 186 %
-              to 165 % flow) stands, because the tight default gave the level
-              no freedom to use that volume -- but charge AND `tau` together
-              is the untested combination, and it is what "surge capacity"
-              actually means.
+        - [ ] Pair it with headroom -- **at 1200 s, the only `tau` that
+              solves**. Charge AND `tau` together was tried at `tau` = 600 s
+              with a 10 kg charge and did not solve (failed t = 2220 s), so
+              that combination is still unmeasured rather than ruled out. The
+              earlier finding that a 10x charge alone does nothing (1.85 % to
+              0.61 % volume, 186 % to 165 % flow) stands. Note the prize is
+              smaller than it looked: `tau` = 1200 s alone leaves peak/mean
+              at 2.18x against the default's 2.22x, so headroom would have to
+              do nearly all the work for "surge capacity" to mean anything
+              here.
   - [ ] **A 16 h run.** None has finished: at the 10 h run's measured rate
         (76.7 min) 16 h needs about 2.0 h, right at the limit available
         here. It is needed to settle D01H, which is still filling at 10 h.
