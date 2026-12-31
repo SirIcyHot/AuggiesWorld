@@ -520,11 +520,42 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
         more hours of plant changed nothing, which is the result: the plant
         was already at cyclic steady state at 10 h. The premise that D01H
         needed settling was mistaken -- see the correction above.
-  - [ ] **Fix `D01H out` in the stream table.** It reads 11.6 % low against
-        what conservation requires. Confirm the 30 s `REPORT_STEP` grid is the
-        cause by recomputing the same cycle mean off a finer solve, then raise
-        the grid for this unit or integrate its pulse exactly. Until then the
-        D01H row and the plant balance that uses it are both understated.
+  - [ ] **Fix `D01H out`, and distrust every pulse figure measured at 30 s.**
+        Tested by solving 1800 s at a 5 s report grid and recomputing the same
+        cycle mean on coarser subsamples of that one trajectory:
+
+        | grid | peak | cycle mean | peak/mean | swing |
+        |---|---|---|---|---|
+        | 5 s | 2.4039 | 0.6608 g/s | **3.64x** | 380.3 % |
+        | 10 s | 2.4039 | 0.6584 g/s | 3.65x | 380.3 % |
+        | 15 s | 2.3126 | 0.6523 g/s | 3.55x | 362.1 % |
+        | **30 s** | **1.2465** | **0.6192 g/s** | **2.01x** | 149.0 % |
+
+        The discharge rises from 0.50 to 2.40 g/s in **15 s** and spends only
+        50 s of the 600 s cycle above twice the mean. **A 30 s grid cannot
+        sample a 15 s rise** -- at best one point lands on it -- so it halves
+        the apparent peak, 2.4039 to 1.2465 g/s.
+
+        Two consequences, and the second is the bigger one:
+        - The cycle mean reads **6.3 % low** at 30 s. That is the right sign
+          for the balance but only about half the 11.6 % conservation
+          requires, so the grid is confirmed as *a* cause and not yet the
+          whole of it. The residual may simply be that this test ran 3 cycles
+          from startup rather than at the 16 h operating point, where a larger
+          cake makes a sharper pulse; settling that needs the same test on a
+          settled run, which costs a full re-solve.
+        - **Every peak/mean quoted anywhere above is a 30 s figure and
+          understates the peak by about 1.8x.** D01H's reported 2.22x is
+          really nearer 3.6x. The tau sweep's 2.22x against 2.18x was
+          therefore comparing two aliased numbers, and no conclusion about
+          `tau` should rest on either. Size on ~3.6x, not 2.2x.
+        - [ ] Do not simply drop `REPORT_STEP` to 5 s: that solve ran at
+              0.17 s wall per s plant against 0.128 at 30 s, which puts 16 h
+              near 150 min and over the limit. Either report D01H alone on a
+              fine grid, or integrate its discharge analytically from
+              `cycle_log`, which is already exact.
+        - [ ] Have `pulse_stats` state the grid it measured on, so a peak read
+              off it is never mistaken for the real one.
   - [ ] **`CV_TOO_MUCH_WORK` is NOT about `tau`.** Reproduced at the *default*
         controller on a 5 s report grid, which rules out the weak-level-loop
         framing recorded under the tau sweep above. The common factor across
