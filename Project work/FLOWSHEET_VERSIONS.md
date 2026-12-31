@@ -344,6 +344,36 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
   phases. The +5 % on D, E and J is the right order for losing two
   `SOLIDS_LOSS = 0.01` stages (about +2 %) on top of a run not yet settled.
 
+- **Why the product lost its H: two mechanisms, not one.** The cake going
+  into D03R, nutsche 10 h against the base's W02R cake:
+
+  | cake liquid | nutsche | base |
+  |---|---|---|
+  | B | 99.99 % | 87.37 % |
+  | H | **0.01 %** | 10.29 % |
+  | A | 0.00 % | 1.76 % |
+  | I, G | 0.00 % | 0.57 % |
+  | liquid per solid | 0.0713 | 0.4286 (**0.166x**) |
+
+  The COMPOSITION is the wash: every species but the wash solvent is
+  displaced, H from 10.29 % to 0.01 %, on a wash ratio of 1.37 kg B per kg
+  of solid. That is the right reading of "no H in the product".
+
+  The AMOUNT is not the wash, and reading it that way inverts the
+  mechanism: B falls 80 % because the cake is six times drier per kg of
+  solid, and B is the wash solvent, so a *better* wash leaves MORE of it,
+  not less. The drop comes from the deliquoring step and from
+  `F01R.CAKE_MOISTURE = 0.30` having been an assumption rather than a
+  measurement -- the cake really comes out at LOD 0.0666.
+
+  **What this rests on.** 99.99 % displacement is the wash model behaving
+  exactly as designed: a dilution wash, `r = exp(-V_w / (eps H_c))`, on a
+  2.5 mm cake, with no channelling and no axial dispersion. A real cake of
+  that depth would do worse, and how much worse is precisely the open
+  "1D wash with axial dispersion (Destro phase 2)" item on the Carousel
+  TODO. So the mechanism is right and the number is optimistic; treat it as
+  an upper bound on wash performance until that item is closed.
+
 - **The pulse attenuates downstream.** Peak over cycle mean at 10 h: D01H
   2.22x (swing 261 %), D03R 1.35x, CR02R 1.25x, D01R 1.12x, and CR02H and
   CR01H 1.00x as they are upstream of any chamber. So D01H takes the brunt
