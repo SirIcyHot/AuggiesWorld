@@ -27,6 +27,34 @@ and ``drum_report`` prints it so it is never mistaken for a leak.
 
 PharmaPy units: ``Phases.vol`` and ``vol_flow`` are m3 and m3/s. A 1 kg
 charge of H in D01H reads 9.5329e-4 m3, which is how that was pinned.
+
+NOT YET WORKING -- read before using
+------------------------------------
+The drum builds and solves, and its outlet is held exactly, but **it does
+not hold its level**. Instrumented over 300 s with the outlet at the old
+0.86486 mL/s setpoint:
+
+    D01H outlet   0.4766 mL/s      (in)
+    V01H outlet   0.8649 mL/s      (out, the fixed setpoint, applied exactly)
+    drum dV/dt   +1.3719 mL/s
+    in - out     -0.3882 mL/s
+    unexplained  +1.7601 mL/s
+
+So the volume grows while the flows say it should drain: there is a volume
+SOURCE inside the vessel of about 1.76 mL/s, and the level ran 5.0 to
+6.23 L in 900 s (+4.9 L/h), heading for overflow.
+
+The leading hypothesis is the population handover. ``_outlet_fields``
+states that a population crosses between units "as the solver holds it, a
+number DENSITY per m3 of slurry". The drum is 5.2x D01H's volume, so a
+density sized for D01H's 0.95 L, applied to a 5 L vessel, would deposit
+several times the crystal inventory that was actually sent, and the extra
+solids are the extra volume. The magnitude is roughly consistent -- the
+inlet carries ~0.25 mL/s of solids, and ~5x that is ~1.3 mL/s against the
+1.76 observed -- but roughly is not exactly, so this is a hypothesis and
+NOT a conclusion. If it holds, inserting any vessel of a different size
+into this flowsheet has the same trap, which would matter well beyond the
+drum.
 """
 from __future__ import annotations
 
@@ -58,8 +86,13 @@ BASE = NUT.BASE
 #: phase 2 -- see the plan's closing section.
 DRUM_VOLUME = 5.0e-3
 
-#: Outlet [m3/s]: the base flowsheet's D01H outlet, held constant.
-OUTLET_VOL_FLOW = 8.6486e-7
+#: Outlet [m3/s]. CORRECTED: 8.6486e-7 was wrong IN KIND. That came from
+#: the UI reference's `volume_Ls`, which `record_volume` DERIVES from mass
+#: and densities -- a reporting construct, not the vessel's own discharge.
+#: The model's own `outlet_vol_flow` for D01H, measured over 900 s of the
+#: nutsche flowsheet, is 0.4766 mL/s. The two are not the same quantity and
+#: differ by 1.82x.
+OUTLET_VOL_FLOW = 4.766e-7
 
 #: Drum geometry [m]. Only used for heat transfer area, and h_conv is 0.
 DRUM_DIAMETER = 0.2
