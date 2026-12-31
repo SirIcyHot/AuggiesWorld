@@ -64,6 +64,14 @@ are cached. `CR02R_plant_id.py` makes the files this notebook reads from
 | `closed_loop_jacket.npz` | closed loop, PharmaPy's PI jacket loop at default tuning, set point −1 K at 6 h |
 
 To regenerate them, run the commands in the next cell from a terminal.
+
+**Which vessel these numbers describe.** The cached files were last
+regenerated on **2026-12-31**, on the vessel as it stands after the R-side
+scale of 2026-12-10 (`R_SIDE_SCALE = 0.191`, a 15.28 kg charge, about
+14.6 L). Everything below, prose included, refers to that vessel. The
+earlier version of this notebook described the pre-scale vessel (about
+76 L), whose plant was $0.958/(201\,s + 1)$ against the $0.966/(118\,s+1)$
+fitted here.
 """)
 
 code(r"""
@@ -180,7 +188,7 @@ with the Akaike information criterion,
 $\mathrm{AIC} = N \ln(\mathrm{SSE}/N) + 2p$: lower is better, and it
 penalises extra parameters.
 
-**No drift correction.** The remaining pre-step creep (3.6 mK/h) is the
+**No drift correction.** The remaining pre-step creep (2.0 mK/h) is the
 tail of the start-up and decays, so subtracting a linear trend would
 distort the data rather than clean it: it doubles the first-order fit
 error. Over the 3 h window the creep is worth a few mK, small next to
@@ -493,11 +501,36 @@ of the plant:
   terms. (`OneDFVMMechanism(limiter="van_albada")` is the smooth
   alternative.)
 
-Their PBH measures are about $10^{-7}$ of the dominant mode's, so the jacket
-barely excites them and the temperature barely sees them. Feedback from $T$ to $u$ cannot
-move them either, which is why they reappear unchanged in the closed loop.
-For the temperature loop the plant behaves as a stable system, and the
-nonlinear simulation confirms it: the distributions stay bounded.
+**How visible they are, and why the PBH screen no longer settles it.** On
+the pre-scale vessel these modes were about $10^{-7}$ of the dominant
+mode's PBH measure, far under the $10^{-5}$ threshold used above, so the
+screen could be read as saying the loop neither excites nor sees them. On
+the current vessel the largest of them reaches $1.7\times10^{-4}$, above
+that threshold, and it doubles in about 12 min. **The screen therefore
+reports the open-loop model as not input-output stable, and the earlier
+claim that every visible mode is stable no longer holds.**
+
+Three things say this is still the discretization artefact described
+above rather than a plant instability, but none of them is the PBH screen:
+
+- The eigenvectors are unchanged in character: every right-half-plane mode
+  still lives on three adjacent bins at the leading edge of a product's
+  distribution (`solid1/2/3.distrib[22:26]` above), and none touches the
+  temperature or the species masses.
+- The residual at the operating point, $|f(x_0)|/|x_0| = 1.7\times10^{-4}$,
+  is the same as on the pre-scale vessel: the linearization point is no
+  more stationary than it was, and the fronts are steeper in a vessel with
+  a quarter of the residence time.
+- The closed-loop screen below still passes (max Re of the visible modes is
+  negative), and the nonlinear simulation stays bounded over the whole 12 h
+  run, with the distributions well behaved.
+
+The honest reading is that these modes are an artefact of taking a
+finite-difference Jacobian at a steep, moving front with a non-smooth flux
+limiter, and that on this vessel the PBH measure is no longer small enough
+to dismiss them on that ground alone. Rerunning the linearization with
+`OneDFVMMechanism(limiter="van_albada")`, or at a point driven closer to
+steady state, would settle it.
 """)
 
 md(r"""
@@ -693,15 +726,15 @@ fig.tight_layout()
 
 md(r"""
 **Why the Nyquist curve is a straight line.** PharmaPy's default puts the
-PI zero at $-1/T_i = -1/\tau_{ht}$ (217 s), right on top of the plant pole
-($\tau = 201$ s). With the pole and zero cancelling,
+PI zero at $-1/T_i = -1/\tau_{ht}$ (125 s), close to the plant pole
+($\tau = 118$ s). With the pole and zero nearly cancelling,
 $$L(s) = K_c K\,\frac{T_i s + 1}{T_i s\,(\tau s + 1)} \approx \frac{K_c K}{T_i\,s} = \frac{\omega_c}{s},$$
 which is a pure integrator. Its Nyquist plot runs down the negative
 imaginary axis at a constant phase of −90°. That gives PM ≈ 90°, no −180°
 crossing (GM = ∞), and $|1 + L| \ge 1$ everywhere ($M_s = 1$). This is
 exactly what IMC tuning aims for, with
-$\omega_c = K_c K / T_i \approx 4 \times 0.96 / 217 \approx 0.018$ rad/s.
-The delay margin (≈ 84 s) is the real robustness limit: an unmodelled
+$\omega_c = K_c K / T_i \approx 4 \times 0.97 / 125 \approx 0.031$ rad/s.
+The delay margin (≈ 48 s) is the real robustness limit: an unmodelled
 lag of that size, such as a sensor or a slow jacket, would destabilize
 the loop.
 """)
@@ -744,16 +777,22 @@ print(f"closed loop, modes with relative PBH > 1e-5: max Re = "
 
 md(r"""
 Reading the poles:
-- **−0.0196 1/s** is the designed closed-loop pole. It sits at
-  $\approx \omega_c$, a closed-loop time constant of about 50 s, or
+- **−0.0334 1/s** is the designed closed-loop pole. It sits at
+  $\approx \omega_c$, a closed-loop time constant of about 30 s, or
   $\tau_{ht}/4$, which matches PharmaPy's `closed_loop_fraction = 0.25`.
-- **−0.0045 1/s** sits almost on the PI zero ($-1/217$).
-- **−0.0002 1/s** sits almost on the plant's slow zero.
+- **−0.0078 1/s** sits near the PI zero ($-1/125$); on this vessel the
+  cancellation is not exact, because $\tau_{ht}$ (125 s) and the plant pole
+  (118 s) no longer coincide as closely as they did before the R-side
+  scale.
+- **−0.0004 1/s** sits almost on the plant's slow zero.
 
 Poles sitting next to zeros contribute almost nothing to the response. The
-full model's dominant closed-loop poles (PBH ranking) are the same, and the
-crystal-front eigenvalues stay where they were, since feedback through $T$
-cannot reach them.
+full model's dominant closed-loop poles (PBH ranking) are the same two fast
+poles, with a third at −0.0228 1/s. The crystal-front eigenvalues are no
+longer returned bit-for-bit unchanged by feedback (the equality check above
+reports `False`), but they stay in the same place to the accuracy of the
+eigensolver on a matrix this non-normal, and in closed loop none of them
+passes the $10^{-5}$ PBH screen.
 """)
 
 md(r"""
@@ -941,31 +980,36 @@ md(r"""
   ($\tau_a < 0$, at $s = +1/|\tau_a|$). That makes the plant
   **non-minimum phase**, which fundamentally limits how fast any controller
   can push D's yield. A common rule caps the closed-loop bandwidth at about
-  $|z|/2$, roughly a 1 h time constant here.
+  $|z|/2$, roughly a 1.4 h time constant here.
 """)
 
 md(r"""
 ## Summary
 
-- **Stability.** CR02R is open-loop stable at its operating point for
-  everything the jacket can reach. The 9 slightly unstable eigenvalues of
-  the 818-state Jacobian sit on the crystal-size fronts. They come from the
-  not-quite-steady point and the van Leer limiter, and they are about
-  $10^{-7}$ less controllable and observable than the temperature mode.
+- **Stability, with one caveat.** The nonlinear model is well behaved at
+  its operating point, and in closed loop every mode above the $10^{-5}$
+  PBH threshold is stable. But the open-loop screen no longer passes: 11
+  eigenvalues of the 818-state Jacobian have a positive real part, and the
+  largest reaches a relative PBH measure of $1.7\times10^{-4}$, above that
+  threshold, doubling in about 12 min. They sit on the crystal-size fronts,
+  as before, and come from the not-quite-steady point and the van Leer
+  limiter, so they are still believed to be a discretization artefact — but
+  on this vessel that is an argument from where they live, not from how
+  small they are.
 - **The jacket-to-temperature plant is first order.**
-  - $G(s) \approx 0.958 / (201 s + 1)$, with no dead time.
+  - $G(s) \approx 0.966 / (118 s + 1)$, with no dead time.
   - The time constant matches $K\,m c_p/(UA)$ to 3 %, the temperature row of
-    the Jacobian (200.4 s) and the dominant PBH mode (200.5 s).
+    the Jacobian (118.4 s) and the dominant PBH mode (118.0 s).
   - A lead-lag model adds a nearly cancelling slow pole and zero (about
     0.1 % of the gain).
-  - On the −4 K validation step every model is within about 5 mK, which is
-    the size of the plant's nonlinearity (gain 0.9587 vs 0.9571).
-- **PharmaPy's default PI loop is IMC tuning.** Its zero cancels the plant
-  pole, so $L \approx \omega_c/s$, with PM ≈ 90°, GM = ∞, $M_s$ = 1 and an
-  84 s delay margin. The ~9 % overshoot comes from the set-point
+  - On the −4 K validation step every model is within about 2.3 mK, which is
+    the size of the plant's nonlinearity (gain 0.9659 vs 0.9651).
+- **PharmaPy's default PI loop is IMC tuning.** Its zero nearly cancels the
+  plant pole, so $L \approx \omega_c/s$, with PM ≈ 91°, GM = ∞, $M_s$ = 1
+  and a 48 s delay margin. The ~9 % overshoot comes from the set-point
   feedforward, not from the loop.
 - **The linear closed-loop prediction matches the nonlinear PharmaPy run**
-  on a −1 K step: same overshoot (8.9 %) and the same 10 min settling.
+  on a −1 K step: same overshoot (9.2 %) and the same 6 min settling.
 - **Crystal yield is a harder plant.** It is slow, and for D it is
   non-minimum phase. Controlling yield directly (for example cascade:
   yield → temperature set point → jacket) would have to respect that
