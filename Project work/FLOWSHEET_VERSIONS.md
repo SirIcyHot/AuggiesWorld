@@ -303,6 +303,61 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
 - Chamber closure is machine-precision: balances 1e-14 to 1e-16, and crystal
   mass across the couplings closes to -2.2e-13 g on the H pair and
   +4.3e-16 g on the R pair.
+- **First comparable run: 10 h, finished 2026-12-31.** 10 h of plant in
+  76.7 min on casadi, 1556 states, no errors, every chamber closing between
+  8e-14 and 2e-11. Reported on the 30 s grid with cycle means, so this run
+  supersedes the 10 h checkpoint that preceded the averaging fix. **Balances
+  close:** Plant +0.242 %, against +6.007 % before the fix.
+
+  | balance | nutsche 10 h |
+  |---|---|
+  | CR01H | +1.885 % (the base's own reaction closure, to the digit) |
+  | CR02H | +0.007 % |
+  | N01H | +0.551 % |
+  | D01H | **-11.602 %** -- still filling, see below |
+  | CR02R | +1.462 % |
+  | D01R | +0.032 % |
+  | N01R | +0.237 % |
+  | D03R | +0.870 % |
+  | Plant | **+0.242 %** |
+
+  Against the base's 16 h run, CR01H and CR02H agree to **+0.00 %**, CR02R to
+  -1.09 % and D01R to -0.51 %.
+
+- **The product is cleaner, and that is the swap's real effect.** D03R
+  product, nutsche 10 h against base 16 h:
+
+  | | nutsche | base | |
+  |---|---|---|---|
+  | liquid B | 0.0262 | 0.1312 | **-80.0 %** |
+  | liquid H | 0.0000 | 0.0155 | **-100 %** |
+  | liquid A | 0.0000 | 0.0026 | -100 % |
+  | liquid D | 0.1597 | 0.1516 | +5.4 % |
+  | liquid E | 0.1776 | 0.1685 | +5.4 % |
+  | solid J | 0.0331 | 0.0315 | +5.1 % |
+
+  The mother liquor is essentially gone from the cake. That follows from the
+  cake itself: the R cake comes out at LOD 0.0666 where `F01R.CAKE_MOISTURE`
+  assumed 0.30, so it carries about 4.5x less liquid, and a real displacement
+  wash with a deliquoring step removes what a fixed-moisture split left
+  behind. **J stays solid**, which is the whole reason D03R kept its three
+  phases. The +5 % on D, E and J is the right order for losing two
+  `SOLIDS_LOSS = 0.01` stages (about +2 %) on top of a run not yet settled.
+
+- **The pulse attenuates downstream.** Peak over cycle mean at 10 h: D01H
+  2.22x (swing 261 %), D03R 1.35x, CR02R 1.25x, D01R 1.12x, and CR02H and
+  CR01H 1.00x as they are upstream of any chamber. So D01H takes the brunt
+  and by D01R it is modest; D03R's 1.35x is its own chamber's discharge, not
+  something propagated. A vessel sized on the mean alone is undersized by
+  that factor.
+
+- **D01H has NOT reached steady state at 10 h**, which is why its balance is
+  -11.6 % and its outlet 10.5 % below the base's. It is accumulating
+  0.1080 g/s: 0.0622 g/s of liquid H and 0.0446 g/s of solid F, both about
+  12 %, so its crystal inventory is still filling. The base needed the full
+  16 h to settle, and this run stopped at 10. **Read D01H and anything
+  downstream of it as not yet converged**, not as a mechanism.
+
 - **Nutsche TODO** (opened 2026-12-30):
   - [ ] **Solids loss.** Both ContinuousFilters assumed `SOLIDS_LOSS = 0.01`
         where a Nutsche loses none, so the swap changes the product rate by
@@ -348,8 +403,9 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
               no freedom to use that volume -- but charge AND `tau` together
               is the untested combination, and it is what "surge capacity"
               actually means.
-  - [ ] **A 16 h run.** None has finished: it needs about 2.8 h of wall
-        against the 2 h available here. 10 h reaches in about 105 min.
+  - [ ] **A 16 h run.** None has finished: at the 10 h run's measured rate
+        (76.7 min) 16 h needs about 2.0 h, right at the limit available
+        here. It is needed to settle D01H, which is still filling at 10 h.
   - [ ] **`F01R.CAKE_MOISTURE`.** The R cake comes out at LOD 0.0666 against
         the 0.30 assumed, about 4.5x too wet, on a 2.5 mm cake.
   - [ ] **Re-export the R-side CSD.** `W01R/design_feed_csd.json` recorded
