@@ -314,7 +314,7 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
   | CR01H | +1.885 % (the base's own reaction closure, to the digit) |
   | CR02H | +0.007 % |
   | N01H | +0.551 % |
-  | D01H | **-11.602 %** -- still filling, see below |
+  | D01H | **-11.602 %** -- a reporting artifact, see below |
   | CR02R | +1.462 % |
   | D01R | +0.032 % |
   | N01R | +0.237 % |
@@ -381,12 +381,23 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
   something propagated. A vessel sized on the mean alone is undersized by
   that factor.
 
-- **D01H has NOT reached steady state at 10 h**, which is why its balance is
-  -11.6 % and its outlet 10.5 % below the base's. It is accumulating
-  0.1080 g/s: 0.0622 g/s of liquid H and 0.0446 g/s of solid F, both about
-  12 %, so its crystal inventory is still filling. The base needed the full
-  16 h to settle, and this run stopped at 10. **Read D01H and anything
-  downstream of it as not yet converged**, not as a mechanism.
+- **CORRECTED by the 16 h run -- D01H's -11.6 % is a reporting artifact, not
+  accumulation.** This section first read the gap as the vessel still filling
+  (0.0622 g/s of liquid H and 0.0446 g/s of solid F, both about 12 %) and told
+  the reader to treat D01H and everything downstream as not yet converged.
+  That was wrong, and it was wrong because the gap was read as accumulation
+  without ever checking the holdup over time. **D01H's holdup is identical at
+  10 h and 16 h** -- liquid H 0.000947 kg, solid F 0.000669 kg, unchanged to
+  every digit stored -- so no mass is accumulating anywhere in it.
+
+  With a constant holdup, conservation forces outlet = inlet. The balance rows
+  are `N01H cake` 0.4309 + `Feed H` 0.5000 = 0.9309 g/s in, against
+  `D01H out` 0.8229 g/s. The cake row is exact `cycle_log` bookkeeping and
+  `Feed H` is a specified constant, so **`D01H out` is the row that is wrong,
+  by 11.6 %**, and the true cycle mean must be 0.9309 g/s. D01H is the one
+  unit with a 2.22x discharge pulse and the table averages it on the 30 s
+  `REPORT_STEP` grid, which is the obvious suspect. The fix is in the
+  reporting layer, not the flowsheet.
 
 - **Nutsche TODO** (opened 2026-12-30):
   - [ ] **Solids loss.** Both ContinuousFilters assumed `SOLIDS_LOSS = 0.01`
@@ -495,9 +506,31 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
               at 2.18x against the default's 2.22x, so headroom would have to
               do nearly all the work for "surge capacity" to mean anything
               here.
-  - [ ] **A 16 h run.** None has finished: at the 10 h run's measured rate
-        (76.7 min) 16 h needs about 2.0 h, right at the limit available
-        here. It is needed to settle D01H, which is still filling at 10 h.
+  - [x] **A 16 h run -- done, and it answers the question by showing there
+        was nothing to settle.** 16.00 h in 111.8 min, 1556 states, zero
+        errors, 96/95 discharges per chamber pair, chamber balances 5e-14 to
+        1e-11. It fitted inside the 2 h limit only because the segments speed
+        up as the plant settles (993.7 s for the first 2 h of plant down to
+        752.7 s by 12 h); extrapolating the 10 h run's average rate predicted
+        123 min and was pessimistic for exactly that reason.
+
+        **Every balance is identical to three decimals against the 10 h run**
+        (D01H -11.602 % both times, CR01H +1.885 % both times) and so is every
+        pulse figure (D01H 2.22x, D03R 1.35x, CR02R 1.25x, D01R 1.12x). Six
+        more hours of plant changed nothing, which is the result: the plant
+        was already at cyclic steady state at 10 h. The premise that D01H
+        needed settling was mistaken -- see the correction above.
+  - [ ] **Fix `D01H out` in the stream table.** It reads 11.6 % low against
+        what conservation requires. Confirm the 30 s `REPORT_STEP` grid is the
+        cause by recomputing the same cycle mean off a finer solve, then raise
+        the grid for this unit or integrate its pulse exactly. Until then the
+        D01H row and the plant balance that uses it are both understated.
+  - [ ] **`CV_TOO_MUCH_WORK` is NOT about `tau`.** Reproduced at the *default*
+        controller on a 5 s report grid, which rules out the weak-level-loop
+        framing recorded under the tau sweep above. The common factor across
+        every failure now looks like the report grid or plain proximity to a
+        stiffness cliff, not the controller. `max_num_steps` 200000 is the
+        working mitigation; CVODES defaults to 500.
   - [ ] **`F01R.CAKE_MOISTURE`.** The R cake comes out at LOD 0.0666 against
         the 0.30 assumed, about 4.5x too wet, on a 2.5 mm cake.
   - [ ] **Re-export the R-side CSD.** `W01R/design_feed_csd.json` recorded
