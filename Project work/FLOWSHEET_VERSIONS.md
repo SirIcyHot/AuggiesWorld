@@ -478,10 +478,31 @@ folder), and `CR02R_D01R` puts `Flowsheet/full/Coupled` on `sys.path`.
         the cycle; it does not touch the discharge spike. Equipment is sized
         on the peak, so there is nothing here to size on.
 
-        That is the honest answer to "can the level controller average the
-        inlet into a constant outlet": no. The peak is set by the discharge
-        event itself, and a vessel holding its volume to a few percent
-        passes it through whatever the time constant.
+        **Why, and it is structural rather than a limit of averaging.**
+        `DefaultContinuousVesselVolume` says it in its own docstring: "The
+        outlet request is `inlet + K * (V - V_target)`". The *instantaneous*
+        inlet is fed forward to the outlet, and `tau` scales only K, the level
+        trim. So the discharge pulse reaches the outlet through the
+        feedforward path by construction, and no value of `tau` can attenuate
+        it -- which is exactly what the 2.22x-to-2.18x measurement shows.
+
+        **The swings are NOT too big for a vessel to absorb.** Integrating
+        (inlet - mean) over a cycle from the 5 s trace, holding the outlet
+        exactly constant at the cycle mean needs the vessel to store a swing
+        of only **40.78 g** -- a **4.08 %** level swing on D01H's 1 kg charge.
+        `tau` = 1200 s already produces a 7.19 % level swing, so the headroom
+        is there with room to spare; the level simply is not being used to
+        absorb the pulse.
+
+        So an averaging controller of the right *shape* would work: replace
+        the instantaneous inlet feedforward with a running average of past
+        inlets and keep the level term, i.e. `<inlet> + K (V - V_target)`.
+        That is a different controller, not a retuning of this one.
+        - [ ] Implement and test it. The storage arithmetic says 4.08 % of
+              level buys a constant outlet, against 7.19 % already available,
+              so it should work -- but that is arithmetic on one startup
+              cycle, not a solved result, and the CV_TOO_MUCH_WORK cliff sits
+              near this vessel.
 
         **RETRACTED -- the earlier 2400 s table.** It read `tau` = 600 s at
         142.2 % outlet swing and called one cycle of `tau` a clear
