@@ -28,11 +28,10 @@ and ``drum_report`` prints it so it is never mistaken for a leak.
 PharmaPy units: ``Phases.vol`` and ``vol_flow`` are m3 and m3/s. A 1 kg
 charge of H in D01H reads 9.5329e-4 m3, which is how that was pinned.
 
-NOT YET WORKING -- read before using
-------------------------------------
-The drum builds and solves, and its outlet is held exactly, but **it does
-not hold its level**. Instrumented over 300 s with the outlet at the old
-0.86486 mL/s setpoint:
+Phase 1's first attempt did not hold its level
+----------------------------------------------
+Kept because the diagnosis matters. Instrumented over 300 s with the
+outlet at the old 0.86486 mL/s setpoint and an F-bearing charge:
 
     D01H outlet   0.4766 mL/s      (in)
     V01H outlet   0.8649 mL/s      (out, the fixed setpoint, applied exactly)
@@ -44,17 +43,34 @@ So the volume grows while the flows say it should drain: there is a volume
 SOURCE inside the vessel of about 1.76 mL/s, and the level ran 5.0 to
 6.23 L in 900 s (+4.9 L/h), heading for overflow.
 
-The leading hypothesis is the population handover. ``_outlet_fields``
-states that a population crosses between units "as the solver holds it, a
-number DENSITY per m3 of slurry". The drum is 5.2x D01H's volume, so a
-density sized for D01H's 0.95 L, applied to a 5 L vessel, would deposit
-several times the crystal inventory that was actually sent, and the extra
-solids are the extra volume. The magnitude is roughly consistent -- the
-inlet carries ~0.25 mL/s of solids, and ~5x that is ~1.3 mL/s against the
-1.76 observed -- but roughly is not exactly, so this is a hypothesis and
-NOT a conclusion. If it holds, inserting any vessel of a different size
-into this flowsheet has the same trap, which would matter well beyond the
-drum.
+**TWO hypotheses tested, both refuted, cause still unknown.**
+
+1. *The population handover.* A population crosses between units as a
+   number density per m3 of slurry, so a density sized for D01H's 0.95 L
+   applied to a 5 L drum should deposit several times the crystals sent.
+   Refuted: over the first 300 s D01H discharges **0.0000 g** of solid --
+   the first N01H discharge is AT 300 s -- yet the drum discharged 1.4375 g
+   and built its population from zero. Nothing was handed over.
+2. *Dissolved F in the charge.* The first charge carried 0.0887 % dissolved
+   F, and the drum does reach a positive supersaturation where D01H sits at
+   -1. Refuted: charging pure H leaves the source at **+1.7616 mL/s**
+   against +1.7601 with F. It changed nothing.
+
+With the outlet set to D01H's measured 0.4766 mL/s, in and out are now
+EXACTLY equal and the level still climbs 5.0 to 6.06 L in 600 s. A vessel
+whose net volumetric flow is zero cannot gain volume physically, and
+1.76 mL/s of real crystallization would be ~2.5 g/s of solids -- nearly
+three times the entire plant's throughput. So this is very probably
+``vessel_vol`` being computed inconsistently for a vessel whose population
+grows, rather than a physical effect. That is a statement about where to
+look next, not a diagnosis.
+
+**Phase 1 is NOT validated. Do not build phase 2 on it.** Settling this
+needs PharmaPy-side understanding of how vessel_vol and the population
+interact, which the simpler route may sidestep entirely: a drum carrying no
+population balance at all. That is not obviously right either, since D01H's
+outlet is 38.7 % solids and a liquid-only drum would have to do something
+deliberate with them.
 """
 from __future__ import annotations
 
@@ -97,12 +113,16 @@ OUTLET_VOL_FLOW = 4.766e-7
 #: Drum geometry [m]. Only used for heat transfer area, and h_conv is 0.
 DRUM_DIAMETER = 0.2
 
-#: Liquid composition of the charge, as mass fractions of the base's own
-#: `D01H out` liquid (A 0.0010, B 0.0060, F 0.0005, H 0.5558 g/s of a
-#: 0.5634 g/s total). Charging at the composition the drum will run at
-#: saves ~2 turnovers, about 3 h, of it washing itself in.
-CHARGE_COMPOSITION = {"A": 0.0010 / 0.5634, "B": 0.0060 / 0.5634,
-                      "F": 0.0005 / 0.5634}
+#: Liquid composition of the charge. EMPTY, i.e. pure H, exactly as D01H is
+#: charged (``D01H.INITIAL_COMPOSITION = {}``).
+#:
+#: It was first set to the base's own `D01H out` liquid composition, to save
+#: the drum ~2 turnovers of washing itself in. Pure H is kept because it
+#: matches D01H and needs no defending -- but NOT because it fixed anything:
+#: with a pure-H charge the drum's volume source is unchanged at
+#: +1.7616 mL/s against +1.7601 before, so the dissolved F was not the cause.
+#: See the note below.
+CHARGE_COMPOSITION = {}
 
 RUNTIME = NUT.RUNTIME
 REPORT_STEP = NUT.REPORT_STEP
