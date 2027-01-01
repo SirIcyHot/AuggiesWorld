@@ -56,7 +56,40 @@ So the pulse is flattened nearly out of existence at D01H and the relief
 propagates downstream. Extending to 3600 s (six cycles) puts D01H at 1.11x,
 so this is the controller working and not a startup artifact.
 
-WHAT IS NOT SETTLED: the level has not come back to target. Per cycle it
+THE LEVEL DOES SETTLE -- Ti was not the problem, the run was too short.
+The default ``integral_time = 4/Kc`` is exactly critical damping: the level
+is an integrating process, so with the bias filtered the error obeys
+e'' + Kc e' + (Kc/Ti) e = 0, and Ti = 4/Kc puts a double root at -Kc/2.
+Settling is then about 8/Kc = 8 tau, which at tau = 1200 s is 9600 s =
+2.67 h. The run that "failed to settle" was 1 h, i.e. 0.37 of a settling
+time. Measured over 4 h (24 cycles), level against target:
+
+    cycle     1      4      8     13     18     24
+    vs target -0.06 +18.64 +33.50 +23.83 +13.82 +8.25 %
+
+It overshoots to +33.50 % at cycle 8 and then recovers monotonically, still
+falling 5.5 mL/cycle at cycle 24 -- a critically damped integrating loop
+doing exactly what the algebra says, not a runaway. The damping also keeps
+improving as it settles: D01H reaches **1.07x** at the last cycle, against
+1.12x at 1800 s. And the outlet mean converges to 0.884 mL/s against the
+base flowsheet's 0.865, which is an independent check that the controller
+is not throttling throughput.
+
+tau is the real trade-off, not Ti. Shortening tau settles the level faster
+in principle (8 tau) but feeds the pulse back through the Kc(V - V*) trim,
+since V swings with the pulse, and costs a great deal of integration: at
+tau = 600 s the same 4 h run took over 2.8x the wall time of tau = 1200 s.
+
+ONE COMPARISON IS NOT YET VALID. In the 4 h run D03R reads 1.71x against a
+1.09x baseline, which looks like a regression but probably is not: that
+baseline was measured at 1200-1800 s and this figure at 13800-14400 s, and
+the R side is barely running in the first window and fully established in
+the second. It is the same trap as the cycle-mean comparison below. A stock
+controller run at the SAME horizon is what settles it; until that is in
+hand, do not claim either that D03R regressed or that it did not.
+
+Superseded note, kept so the reasoning is visible: the level has not come
+back to target. Per cycle it
 runs 0.9527, 0.9828, 1.0526, 1.1310, 1.1972, 1.2426 L -- still climbing at
 +0.045 L/cycle after six cycles, ~30 % above the target the controller
 adopted at its first evaluation. The integral should remove that, but
